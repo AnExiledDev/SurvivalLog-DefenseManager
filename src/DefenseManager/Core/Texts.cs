@@ -60,6 +60,7 @@ public static class Texts
     public static readonly Phrase PointsUnreadable = new("Your Survival Points or Defense level could not be read", "无法读取你的生存点或防御等级");
     public static readonly Phrase BuyHidden = new("It doesn't show on the Layout screen yet. It unlocks at Defense level {0}", "「规划模式」中还不显示，防御等级达到 {0} 级后解锁");
     public static readonly Phrase BuyNeedsLevel = new("Unlocks at Defense level {0}", "防御等级达到 {0} 级后解锁");
+    public static readonly Phrase BuyNotNextToOwned = new("It has to be next to a square you own", "需与你已拥有的格子相邻");
     public static readonly Phrase BuyShort = new("Not enough Survival Points, you have {0}", "生存点不足，你有 {0} 点");
 
     public static readonly Phrase NothingRepaired = new("Nothing repaired.", "没有修理任何防御设施。");
@@ -276,7 +277,7 @@ public static class Texts
             NoSave, Unreadable, NoGame, NoSwitch, NotSaved, DefenseSet, DefenseFollowsType, TypeSet, TypeFollowsGlobal,
             AlwaysOn, WaveOnly, Proximity, GameDefault, Saved,
             ActionsOff, AlreadyYours, CantBuy, Bought, NotBought, NotOwned, SameSquare, MoveQueued, NotMoved, Moving, PlanGone, NotCancelled,
-            Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyShort,
+            Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyNotNextToOwned, BuyShort,
         };
 
         foreach (var counted in Counts)

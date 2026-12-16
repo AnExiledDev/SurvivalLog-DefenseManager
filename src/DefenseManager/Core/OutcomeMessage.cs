@@ -69,6 +69,7 @@ public static class OutcomeMessage
         BuyVerdict.Unreadable => Texts.PointsUnreadable.Pick(isChinese),
         BuyVerdict.Hidden hidden => Texts.BuyHidden.Say(isChinese, hidden.Level),
         BuyVerdict.NeedsLevel needs => Texts.BuyNeedsLevel.Say(isChinese, needs.Level),
+        BuyVerdict.NotNextToOwned => Texts.BuyNotNextToOwned.Pick(isChinese),
         BuyVerdict.Short shortOf => Texts.BuyShort.Say(isChinese, shortOf.Have),
         _ => throw new InvalidOperationException("unknown buy verdict " + verdict),
     };

@@ -7,9 +7,19 @@ namespace DefenseManager.Core;
 /// <summary>
 /// One square of the home's defense grid, from the game's map slots: its slot name, the game's row number for it (1 next
 /// to the house, higher further out), its centre on the ground, whether the player owns it, and the Survival Points it
-/// costs when they do not, and the Defense level the game asks before it lets the player buy it (0 when it asks none).
+/// costs when they do not, the Defense level the game asks before it lets the player buy it (0 when it asks none), and
+/// whether it is next to a square the player owns, which the game also asks before it sells one.
 /// </summary>
-public sealed record YardSquare(string Name, int Row, double X, double Z, bool IsOwned, int Price, int RequiredLevel = 0);
+public sealed record YardSquare(string Name, int Row, double X, double Z, bool IsOwned, int Price, int RequiredLevel = 0, bool IsNextToOwned = true);
+
+/// <summary>
+/// What a square costs. The game takes the player's discount off its ring's price for each square, but never charges
+/// less than 1 point.
+/// </summary>
+public static class SquarePrice
+{
+    public static int Of(int ringPrice, int discount) => discount > 0 ? Math.Max(1, ringPrice - discount) : ringPrice;
+}
 
 public enum WallFeatureKind
 {

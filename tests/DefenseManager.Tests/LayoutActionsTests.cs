@@ -58,6 +58,55 @@ public class LayoutActionsTests
         Assert.Equal(new BuyVerdict.NeedsLevel(3), Judge(Game(points: 0, level: 2), "s4"));
     }
 
+    /// <summary>One owned square, the one next to it for sale, and a third that is next to no owned square.</summary>
+    private static FakeGame Apart(int points = 100, int level = 2) => new()
+    {
+        Yard = new Yard(
+            new[]
+            {
+                new YardSquare("s1", 1, -1.4, 0, true, 0),
+                new YardSquare("s2", 1, -0.7, 0, false, 50, RequiredLevel: 2),
+                new YardSquare("s3", 1, 0, 0, false, 50, RequiredLevel: 2, IsNextToOwned: false),
+            },
+            Array.Empty<WallFeature>()),
+        SurvivalPoints = points,
+        DefenseLevel = level,
+    };
+
+    [Fact]
+    public void A_square_next_to_no_owned_square_cannot_be_bought_yet()
+    {
+        Assert.Equal(new BuyVerdict.NotNextToOwned(), Judge(Apart(), "s3"));
+        Assert.Equal(new BuyVerdict.Allowed(), Judge(Apart(), "s2"));
+    }
+
+    [Fact]
+    public void The_level_is_checked_before_the_neighbours_and_the_neighbours_before_the_points()
+    {
+        Assert.Equal(new BuyVerdict.NeedsLevel(2), Judge(Apart(level: 1), "s3"));
+        Assert.Equal(new BuyVerdict.NotNextToOwned(), Judge(Apart(points: 10), "s3"));
+    }
+
+    [Fact]
+    public void A_square_next_to_no_owned_square_never_reaches_the_games_purchase()
+    {
+        var game = Apart();
+
+        Assert.Equal(new DefenseOutcome.BuyRefused(new BuyVerdict.NotNextToOwned()), DefenseRun.Buy(game, "s3"));
+        Assert.Empty(game.Bought);
+    }
+
+    [Theory]
+    [InlineData(25, 0, 25)]
+    [InlineData(25, -3, 25)]
+    [InlineData(25, 5, 20)]
+    [InlineData(5, 5, 1)]
+    [InlineData(5, 10, 1)]
+    public void A_discount_comes_off_each_square_but_never_below_one_point(int ringPrice, int discount, int price)
+    {
+        Assert.Equal(price, SquarePrice.Of(ringPrice, discount));
+    }
+
     [Fact]
     public void Points_or_a_level_that_could_not_be_read_promise_nothing()
     {
@@ -131,6 +180,8 @@ public class LayoutActionsTests
         Assert.Equal("It doesn't show on the Layout screen yet. It unlocks at Defense level 3", OutcomeMessage.WhyNotBuy(new BuyVerdict.Hidden(3)));
         Assert.Equal("Not enough Survival Points, you have 10", OutcomeMessage.WhyNotBuy(new BuyVerdict.Short(50, 10)));
         Assert.Equal("Squares can't be bought during a zombie wave", OutcomeMessage.WhyNotBuy(new BuyVerdict.WaveLocked()));
+        Assert.Equal("It has to be next to a square you own", OutcomeMessage.WhyNotBuy(new BuyVerdict.NotNextToOwned()));
+        Assert.Equal("需与你已拥有的格子相邻", OutcomeMessage.WhyNotBuy(new BuyVerdict.NotNextToOwned(), isChinese: true));
         Assert.Equal("Can't buy that square. Unlocks at Defense level 2.", OutcomeMessage.Describe(new DefenseOutcome.BuyRefused(new BuyVerdict.NeedsLevel(2))));
         Assert.Equal("Square bought for 50 Survival Points.", OutcomeMessage.Describe(new DefenseOutcome.Bought(50)));
     }

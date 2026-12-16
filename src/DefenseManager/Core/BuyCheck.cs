@@ -24,6 +24,9 @@ public abstract record BuyVerdict
     /// <summary>The game shows the square but sells it only at this Defense level.</summary>
     public sealed record NeedsLevel(int Level) : BuyVerdict;
 
+    /// <summary>The game sells a square only next to one the player owns already.</summary>
+    public sealed record NotNextToOwned : BuyVerdict;
+
     /// <summary>The square costs more Survival Points than the player has.</summary>
     public sealed record Short(int Price, int Have) : BuyVerdict;
 }
@@ -42,6 +45,7 @@ public static class BuyCheck
         if (survey.SurvivalPoints is not { } points || survey.DefenseLevel is not { } level) return new BuyVerdict.Unreadable();
         if (square.RequiredLevel >= level + 2) return new BuyVerdict.Hidden(square.RequiredLevel);
         if (square.RequiredLevel > level) return new BuyVerdict.NeedsLevel(square.RequiredLevel);
+        if (!square.IsNextToOwned) return new BuyVerdict.NotNextToOwned();
         if (points < square.Price) return new BuyVerdict.Short(square.Price, points);
 
         return new BuyVerdict.Allowed();

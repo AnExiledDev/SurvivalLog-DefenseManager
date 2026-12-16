@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.7
+
+- Made for Survival Log 1.2.24311.
+- Square prices on the Yard tab now count your discounts, the same as the Layout screen.
+- A square that isn't next to one you own shows why it can't be bought yet, since the game now only sells squares next to yours.
+- Fixed: the device attack rate was lost on devices from a loaded save and on devices that got a part put in or taken out.
+
 ## 0.12.6
 
 - The power check makes less garbage for the game to clean up.
