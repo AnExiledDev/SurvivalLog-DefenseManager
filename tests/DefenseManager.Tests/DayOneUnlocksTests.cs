@@ -9,6 +9,7 @@ public class DayOneUnlocksTests
     private static readonly UnlockSettings WindowsOn = new(false, true, false);
     private static readonly UnlockSettings FortsOn = new(false, false, true);
     private static readonly UnlockSettings DoorsAndWindows = new(true, true, false);
+    private static readonly UnlockSettings AllOn = new(true, true, true);
 
     [Fact]
     public void With_every_setting_off_a_run_is_left_as_the_game_made_it()
@@ -118,6 +119,43 @@ public class DayOneUnlocksTests
 
         Assert.Equal(new[] { "UpgradeDoorAdv" }, game.Tags);
         Assert.Equal(new[] { 110 }, game.Recipes);
+    }
+
+    /// <summary>
+    /// The Veteran's first event gives every door, window and fortification upgrade on day 1. A run where the mod gave
+    /// them a few hours earlier keeps all of them when the settings are turned off.
+    /// </summary>
+    [Fact]
+    public void The_veterans_first_event_makes_every_grant_the_games_to_keep()
+    {
+        var game = new FakeUnlockGame();
+
+        DayOneUnlocks.Run(game, AllOn);
+        game.FiredEvents.Add(71005);
+
+        DayOneUnlocks.Run(game, UnlockSettings.None);
+
+        Assert.Equal(new[] { "FixDoorAdv", "FixWindowAdv", "UpgradeDoorAdv", "UpgradeDoorAdv2" }, game.GameTags.OrderBy(t => t, StringComparer.Ordinal));
+        Assert.Equal(new[] { 100, 101, 110, 313 }, game.Recipes.OrderBy(r => r));
+        Assert.Equal(new[] { 313 }, game.CraftUnlocks);
+        Assert.Empty(game.Markers);
+    }
+
+    /// <summary>The event leaves the record once it is over, but the tag it gave stays, so the grants still stay.</summary>
+    [Fact]
+    public void The_veterans_start_tag_keeps_every_grant_after_his_first_event_is_over()
+    {
+        var game = new FakeUnlockGame();
+
+        DayOneUnlocks.Run(game, AllOn);
+        game.Tags.Add("TAG_VET_GOAL_BASE");
+
+        DayOneUnlocks.Run(game, UnlockSettings.None);
+
+        Assert.Equal(new[] { "FixDoorAdv", "FixWindowAdv", "TAG_VET_GOAL_BASE", "UpgradeDoorAdv", "UpgradeDoorAdv2" }, game.GameTags.OrderBy(t => t, StringComparer.Ordinal));
+        Assert.Equal(new[] { 100, 101, 110, 313 }, game.Recipes.OrderBy(r => r));
+        Assert.Equal(new[] { 313 }, game.CraftUnlocks);
+        Assert.Empty(game.Markers);
     }
 
     [Fact]

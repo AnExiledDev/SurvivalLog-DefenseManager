@@ -85,8 +85,9 @@ public interface IUnlockGame
 
 /// <summary>
 /// Gives the door, window and fortification upgrades from the start of a story run instead of on the game's days
-/// (2 and 5 for doors, 13 and 14 for windows, 54 for fortifications), and takes back what it gave when a setting is
-/// turned off. The game's events still fire on their days; their rewards find the grant already there.
+/// (2 and 5 for doors, 13 and 14 for windows, 54 for fortifications; the Veteran gets all of them on day 1), and takes
+/// back what it gave when a setting is turned off. The game's events still fire on their days; their rewards find the
+/// grant already there.
 /// </summary>
 public static class DayOneUnlocks
 {
@@ -99,6 +100,11 @@ public static class DayOneUnlocks
     private static readonly int[] WindowRepairEvents = { 40633, 52633, 62633 };
     private static readonly int[] WindowRecipeEvents = { 40634, 52634, 62634 };
     private static readonly int[] FortificationEvents = { 40415, 51505, 62415 };
+
+    // The Veteran's first event (71005, day 1) gives every grant here at its start, with the tag TAG_VET_GOAL_BASE,
+    // which nothing takes away again. Either one means the game gave them.
+    private const int VeteranStartEvent = 71005;
+    private const string VeteranStartTag = "TAG_VET_GOAL_BASE";
 
     public static IReadOnlyList<UnlockGrant> All { get; } = new[]
     {
@@ -202,6 +208,8 @@ public static class DayOneUnlocks
 
     private static bool GameGave(IUnlockGame game, UnlockGrant grant)
     {
+        if (game.HasEventFired(VeteranStartEvent) || game.Has(new Grant.Tag(VeteranStartTag))) return true;
+
         foreach (var id in grant.SourceEvents)
         {
             if (game.HasEventFired(id)) return true;

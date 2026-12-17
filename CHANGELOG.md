@@ -7,6 +7,7 @@
 - Fixed: a defense you upgrade now keeps the power mode you set for it, instead of switching to its type's mode.
 - Wave only and Proximity no longer count the zombies that wander by the front door between waves. They never attack, and before this they kept those defenses on all day.
 - The crawler dodge chances also cover the new High-Speed Chainsaw, which crawlers dodge every time in the base game. The Lethal Chainsaw already hits them.
+- Fixed: on a Veteran run, turning an Unlocks setting off no longer takes away the door and window upgrades his story gives him on day 1.
 
 ## 0.12.7
 

@@ -53,7 +53,7 @@ The defense and type settings belong to a save file. A game that carries on unde
 | `WindowUpgradesFromDayOne` | `false` | Gives the window's Advanced Repair, Advanced Reinforce and Reinforce Window options, with the Window Repair Kit and All-Purpose Strengthener recipes, from the first day of a story run. The base game gives them on days 13 and 14. |
 | `FortificationsFromDayOne` | `false` | Gives the Reinforce Fortifications option on doors and windows, and lets the craft table make Fortification Reinforcement Components, from the first day of a story run. The base game gives it on day 54. |
 
-These only work in story runs, once the disaster has happened. Endless runs already start with all of it, and challenge and tutorial runs are left alone. The mod checks every few seconds, so a run gets them within a few seconds of loading.
+These only work in story runs, once the disaster has happened. Endless runs already start with all of it, and so does the Veteran on his first day. Challenge and tutorial runs are left alone. The mod checks every few seconds, so a run gets them within a few seconds of loading.
 
 Turning a setting off takes back what the mod gave in the loaded run, but never what the game has given by then (from its story event, or from the work desk manual for the repair recipes). The All-Purpose Strengthener belongs to both doors and windows, so it stays while either is on. What the mod gave is kept in the save, with a marker for each so the mod knows what it gave. It stays there if you remove the mod.
 
