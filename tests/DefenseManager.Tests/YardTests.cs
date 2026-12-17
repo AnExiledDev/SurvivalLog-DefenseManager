@@ -131,4 +131,47 @@ public class YardTests
         Assert.Null(yard.PlaceAt(new Spot(-19.025, 0, 0.6)));
         Assert.Null(yard.PlaceAt(new Spot(-25, 0, 0)));
     }
+
+    /// <summary>
+    /// A 2x2 block of squares, 0.7 apart. Since 1.2 a defense can cover all four, and the game stands it at their
+    /// middle, as near one square as another.
+    /// </summary>
+    public static Yard Block() => new(
+        new[]
+        {
+            new YardSquare("a1", 1, 0, 0, true, 0), new YardSquare("a2", 1, 0.7, 0, true, 0),
+            new YardSquare("b1", 2, 0, -0.7, true, 0), new YardSquare("b2", 2, 0.7, -0.7, true, 0),
+        },
+        Array.Empty<WallFeature>());
+
+    [Fact]
+    public void A_defense_on_four_squares_is_on_the_square_the_game_placed_it_from_and_covers_the_other_three()
+    {
+        var yard = Block();
+        var gun = FakeGame.Def(1, x: 0.35, z: -0.35) with { Squares = new[] { "b2", "b1", "a2", "a1" } };
+
+        Assert.Equal("b2", yard.AnchorOf(gun)?.Name);
+        Assert.Equal(new[] { "b2", "b1", "a2", "a1" }, yard.SquaresOf(gun).Select(square => square.Name));
+    }
+
+    [Fact]
+    public void Square_names_from_another_yard_are_skipped_and_with_none_left_the_nearest_square_counts()
+    {
+        var yard = Block();
+        var mixed = FakeGame.Def(1, x: 0.35, z: -0.35) with { Squares = new[] { "elsewhere", "a2", "a1" } };
+        var stranger = FakeGame.Def(2, x: 0.68, z: 0.02) with { Squares = new[] { "elsewhere", "far" } };
+
+        Assert.Equal(new[] { "a2", "a1" }, yard.SquaresOf(mixed).Select(square => square.Name));
+        Assert.Equal("a2", Assert.Single(yard.SquaresOf(stranger)).Name);
+    }
+
+    [Fact]
+    public void A_defense_with_no_square_names_is_on_the_nearest_square_or_on_none()
+    {
+        var yard = Block();
+
+        Assert.Equal("b1", yard.AnchorOf(FakeGame.Def(1, x: 0.02, z: -0.66))?.Name);
+        Assert.Null(yard.AnchorOf(FakeGame.Def(2, x: 5, z: 5)));
+        Assert.Empty(yard.SquaresOf(FakeGame.Def(2, x: 5, z: 5)));
+    }
 }

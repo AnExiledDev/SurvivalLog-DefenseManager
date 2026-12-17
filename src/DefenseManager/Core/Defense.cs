@@ -8,7 +8,9 @@ namespace DefenseManager.Core;
 /// repair is free or none is needed. RepairBlockedReason is the game's reason for refusing the repair (the check
 /// behind the Repair button in its menu), null when the game would allow it. The two queued flags say whether the
 /// character already has a repair or a removal of this defense lined up. Power is null for a defense that runs on no
-/// electricity.
+/// electricity. Squares names the yard squares the defense covers, the one it was placed on first. Since 1.2 some
+/// defenses cover more than one square. It is null when the game names none, and then the defense is on the square
+/// nearest it.
 /// </summary>
 public sealed record Defense(
     long Id,
@@ -23,7 +25,8 @@ public sealed record Defense(
     string? RepairBlockedReason,
     bool IsRepairQueued,
     bool IsRemovalQueued,
-    DefensePower? Power = null)
+    DefensePower? Power = null,
+    IReadOnlyList<string>? Squares = null)
 {
     public bool IsDamaged => Max > 0 && Current < Max;
 

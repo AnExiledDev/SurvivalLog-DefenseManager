@@ -303,6 +303,20 @@ public class PageScriptTests
     }
 
     [Fact]
+    public void A_defense_on_two_squares_is_drawn_on_both_and_waits_once_in_each_row_it_reaches()
+    {
+        // Placed on a, it reaches back to d. It stands a little nearer a, so only its square names put it on d.
+        var game = new FakeGame { Yard = TwoRows(), Defenses = { Def(1, x: -1.4, z: -0.3) with { Squares = new[] { "a", "d" } } } };
+        var page = new PageScript();
+
+        page.Open(YardView(game));
+
+        Assert.Equal("2", Count(page, ".dm-def"));
+        Assert.Equal("11", page.Text("document.querySelectorAll('.dm-rlab')[0].textContent"));
+        Assert.Equal("21", page.Text("document.querySelectorAll('.dm-rlab')[1].textContent"));
+    }
+
+    [Fact]
     public void A_door_or_window_spans_the_three_squares_centred_on_it_the_way_its_sandbags_cover_it()
     {
         var squares = Enumerable.Range(0, 7).Select(i => new YardSquare("s" + i, 1, i * 0.7, 0, true, 0)).ToArray();

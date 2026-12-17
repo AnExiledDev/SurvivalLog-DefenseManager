@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.8
+
+- Made for Survival Log 1.2.24330.
+- A defense that covers more than one square now shows on each of them on the Yard tab. Repair row counts it in every row it reaches, and the panel no longer tries to install on a square under it.
+
 ## 0.12.7
 
 - Made for Survival Log 1.2.24311.

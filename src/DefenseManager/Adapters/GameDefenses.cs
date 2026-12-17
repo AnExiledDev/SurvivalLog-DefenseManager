@@ -50,6 +50,7 @@ internal sealed class GameDefenses : IDefenseGame
     private readonly RowCache<TableKey, FurnitureFacts> _furniture = new();
     private readonly RowCache<TableKey, ItemFacts> _items = new();
     private int? _staminaRule;
+    private Il2CppSystem.Collections.Generic.List<string>? _cells;
 
     /// <summary>The world as last found, so the Layout check, made every frame, does not ask the game for it each time.</summary>
     private BattleLogicWorld? _world;
@@ -220,10 +221,10 @@ internal sealed class GameDefenses : IDefenseGame
 
         _items.Follow(tables);
 
-        var defenses = ReadDefenses(agents, config, actions, conditions, world._PowerManager, role.InstanceId, tables.Icons);
+        var plans = world._InstallPlanManager;
+        var defenses = ReadDefenses(agents, config, actions, conditions, world._PowerManager, plans, role.InstanceId, tables.Icons);
         var materials = ReadMaterials(config, defenses, tables.Icons);
         var isWaveLocked = !WaveLockPatch.AllowsWaves && (world._TowerWaveManager?.IsWaveOperationLocked() ?? false);
-        var plans = world._InstallPlanManager;
         var survey = new Survey(defenses, PositionOf(role), materials, ReadQueueOnStart(role, actions), isWaveLocked, IsHome(agents), ReadStamina(config, role), isChinese, _yard.Read(world, config, GamePower.ReadLoad(world)),
             ReadPackages(config, agents, role, plans, tables.Icons), IsInstalling(plans), ReadSurvivalPoints(world), ReadDefenseLevel(), ReadPlans(config, agents, actions, role.InstanceId, plans, tables.Icons));
 
@@ -577,7 +578,7 @@ internal sealed class GameDefenses : IDefenseGame
     private static bool IsAfterDisaster(BattleLogicWorld world) => world._GameTimeManager?.WorldStateType == WorldStateType.PostDisaster;
 
     /// <summary>One defense that cannot be read is left out of the panel; the rest still are.</summary>
-    private List<Defense> ReadDefenses(AgentManager agents, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, long roleId, IconIndex icons)
+    private List<Defense> ReadDefenses(AgentManager agents, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
     {
         var found = agents.GetHomeFurnituresBySlotType(DefenseSlot);
         var defenses = new List<Defense>();
@@ -590,7 +591,7 @@ internal sealed class GameDefenses : IDefenseGame
 
             try
             {
-                if (ReadDefense(furniture, config, actions, conditions, power, roleId, icons) is { } defense) defenses.Add(defense);
+                if (ReadDefense(furniture, config, actions, conditions, power, plans, roleId, icons) is { } defense) defenses.Add(defense);
             }
             catch (Exception ex)
             {
@@ -605,7 +606,7 @@ internal sealed class GameDefenses : IDefenseGame
     /// The slot is checked against the furniture table too: the game's Repair button test
     /// (Furniture.ShouldShowTowerRepairBtn) does the same before it reads the durability.
     /// </summary>
-    private Defense? ReadDefense(Furniture furniture, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, long roleId, IconIndex icons)
+    private Defense? ReadDefense(Furniture furniture, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
     {
         var configId = furniture.AgentConfigId;
         var facts = FactsOf(config, configId, icons);
@@ -635,7 +636,37 @@ internal sealed class GameDefenses : IDefenseGame
             blockedReason,
             actions.HasActionInQueue(roleId, facts.RepairAction, id),
             IsRemovalQueued(actions, roleId, id, facts.RemoveAction),
-            facts.IsElectrical ? ReadPower(furniture, power) : null);
+            facts.IsElectrical ? ReadPower(furniture, power) : null,
+            CoveredSquares(plans, furniture));
+    }
+
+    /// <summary>
+    /// The yard squares a defense covers, the one it was placed on first, from InstallPlanManager.GetFurnitureCoveredCells
+    /// (the game finds a defense's area on the ground with it). Null for a defense on one square: the panel puts that
+    /// one on the square nearest it. The same list is filled for every defense.
+    /// </summary>
+    private IReadOnlyList<string>? CoveredSquares(InstallPlanManager? plans, Furniture furniture)
+    {
+        if (plans == null) return null;
+
+        try
+        {
+            var cells = _cells ??= new Il2CppSystem.Collections.Generic.List<string>();
+
+            if (!plans.GetFurnitureCoveredCells(furniture, cells) || cells.Count < 2) return null;
+
+            var names = new string[cells.Count];
+
+            for (var i = 0; i < cells.Count; i++) names[i] = cells[i];
+
+            return names;
+        }
+        catch (Exception ex)
+        {
+            ReportOnce("covered squares", ex);
+
+            return null;
+        }
     }
 
     /// <summary>

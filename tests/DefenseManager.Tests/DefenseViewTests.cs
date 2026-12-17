@@ -272,6 +272,19 @@ public class DefenseViewTests
     }
 
     [Fact]
+    public void A_defense_on_several_squares_stands_on_the_square_it_was_placed_on_and_lists_the_others()
+    {
+        // Its middle is as near C as F; the game named F as the square it was placed on.
+        var gun = Def(1, x: -0.35, z: -0.35) with { Squares = new[] { "F", "C", "B" } };
+        var view = View(WithYard(new[] { gun, Def(2, x: -1.4, z: 0) }));
+
+        Assert.Equal(2, Row(view, 1).GetProperty("row").GetInt32());
+        Assert.Equal(3, Row(view, 1).GetProperty("col").GetInt32());
+        Assert.Equal(new[] { "1:3", "1:2" }, Row(view, 1).GetProperty("more").EnumerateArray().Select(place => place.GetString()));
+        Assert.Empty(Row(view, 2).GetProperty("more").EnumerateArray());
+    }
+
+    [Fact]
     public void The_view_carries_the_grid_with_the_squares_still_for_sale_and_the_door_between_columns()
     {
         var yard = View(WithYard(Array.Empty<Defense>())).GetProperty("yard");

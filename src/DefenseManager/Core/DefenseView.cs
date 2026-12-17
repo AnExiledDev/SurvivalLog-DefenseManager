@@ -160,15 +160,27 @@ public static class DefenseView
         var missing = budget.Missing(defense.Cost);
         var cost = defense.Cost.OrderBy(entry => entry.Key).Select(entry => CostJson(survey, entry.Key, entry.Value, missing.GetValueOrDefault(entry.Key)));
 
-        var place = survey.Yard?.PlaceAt(defense.Position);
+        var place = survey.Yard is { } yard && yard.AnchorOf(defense) is { } anchor ? yard.PlaceOf(anchor) : (GridPlace?)null;
 
         return $"{{\"id\":{Str(defense.Id.ToString(CultureInfo.InvariantCulture))},\"type\":{Num(defense.ConfigId)},\"name\":{Str(defense.Name)},\"icon\":{Str(defense.Icon)}"
             + $",\"row\":{(place is { } at ? Num(at.Row) : "null")},\"col\":{(place is { } on ? Num(on.Column) : "null")}"
+            + $",\"more\":[{MoreJson(defense, survey.Yard)}]"
             + $",\"cur\":{Num(defense.Current)},\"max\":{Num(defense.Max)},\"state\":{Str(State(defense))},\"queued\":{Str(Queued(defense))}"
             + $",\"cost\":[{string.Join(",", cost)}]"
             + $",\"canRepair\":{Bool(isUnlocked && repair is RepairVerdict.Allowed)},\"why\":{Str(OutcomeMessage.WhyNot(repair, survey.IsChinese))}"
             + $",\"canRemove\":{Bool(isUnlocked && remove is RemoveVerdict.Allowed)},\"removeWhy\":{Str(OutcomeMessage.WhyNotRemove(remove, survey.IsChinese))}"
             + $",\"power\":{PowerJson(defense, power, survey.IsChinese)}}}";
+    }
+
+    /// <summary>
+    /// The other squares a defense covers past the one it was placed on, each as "row:column", the way the page keys its
+    /// squares. Empty for a defense on one square.
+    /// </summary>
+    private static string MoreJson(Defense defense, Yard? yard)
+    {
+        if (yard is null || defense.Squares is not { Count: > 1 }) return "";
+
+        return string.Join(",", yard.SquaresOf(defense).Skip(1).Select(square => yard.PlaceOf(square)).Select(at => Str($"{Num(at.Row)}:{Num(at.Column)}")));
     }
 
     /// <summary>

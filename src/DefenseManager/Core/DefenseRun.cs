@@ -15,9 +15,14 @@ public static class DefenseRun
 {
     public static DefenseOutcome RepairAll(IDefenseGame game) => WithSurvey(game, survey => RepairAll(game, survey, survey.Defenses));
 
-    /// <summary>Repair all, for the defenses standing in one row of the yard grid. Without a grid no defense is in a row.</summary>
+    /// <summary>
+    /// Repair all, for the defenses standing in one row of the yard grid. A defense that covers squares in more than one
+    /// row is in each of them. Without a grid no defense is in a row.
+    /// </summary>
     public static DefenseOutcome RepairRow(IDefenseGame game, int row) =>
-        WithSurvey(game, survey => RepairAll(game, survey, survey.Defenses.Where(defense => survey.Yard?.PlaceAt(defense.Position)?.Row == row)));
+        WithSurvey(game, survey => RepairAll(game, survey, survey.Defenses.Where(defense => IsInRow(survey.Yard, defense, row))));
+
+    private static bool IsInRow(Yard? yard, Defense defense, int row) => yard != null && yard.SquaresOf(defense).Any(square => yard.PlaceOf(square).Row == row);
 
     public static DefenseOutcome ClearBroken(IDefenseGame game) => WithSurvey(game, survey => ClearBroken(game, survey));
 
@@ -60,9 +65,9 @@ public static class DefenseRun
         return game.TryCancel(kind, id) ? new DefenseOutcome.Cancelled(plan.Name) : new DefenseOutcome.NotCancelled(plan.Name);
     }
 
-    /// <summary>Whether a square can take a new defense from the panel: the player owns it and no defense stands on it.</summary>
+    /// <summary>Whether a square can take a new defense from the panel: the player owns it and no defense covers it.</summary>
     public static bool IsOpenSquare(Survey survey, YardSquare square) =>
-        square.IsOwned && survey.Yard is { } yard && !survey.Defenses.Any(defense => ReferenceEquals(yard.SquareAt(defense.Position), square));
+        square.IsOwned && survey.Yard is { } yard && !survey.Defenses.Any(defense => yard.SquaresOf(defense).Contains(square));
 
     private static DefenseOutcome WithSurvey(IDefenseGame game, Func<Survey, DefenseOutcome> press)
     {
@@ -201,7 +206,7 @@ public static class DefenseRun
         var square = survey.Yard?.Squares.FirstOrDefault(candidate => candidate.Name == squareName);
 
         if (square is null || !square.IsOwned) return new DefenseOutcome.NotOwned();
-        if (ReferenceEquals(survey.Yard?.SquareAt(defense.Position), square)) return new DefenseOutcome.SameSquare(defense.Name);
+        if (ReferenceEquals(survey.Yard?.AnchorOf(defense), square)) return new DefenseOutcome.SameSquare(defense.Name);
         if (survey.Plans?.Any(plan => plan.Kind == PlanKind.Move && plan.Id == defenseId) == true) return new DefenseOutcome.MoveQueued(defense.Name);
 
         return game.TryMove(defenseId, squareName) ? new DefenseOutcome.Moving(defense.Name) : new DefenseOutcome.NotMoved(defense.Name);

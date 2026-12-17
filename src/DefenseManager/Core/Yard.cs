@@ -41,8 +41,9 @@ public readonly record struct GridPlace(int Row, int Column);
 /// the yard, so the grid comes from where the squares stand: a column for every distinct x, left to right, and a row
 /// for every distinct z, starting at the house. Most homes have a straight yard whose rows are the game's rows. The
 /// Warehouse Manager's yard wraps round a corner of the warehouse, and the game numbers it in bands that turn that
-/// corner, so its rows are only where the squares stand. A defense is put on the square whose centre is nearest it;
-/// one nowhere near a square (at another place the game lets defenses stand) is on no square.
+/// corner, so its rows are only where the squares stand. A defense is put on the square the game says it was placed on,
+/// or without that on the square whose centre is nearest it; one nowhere near a square (at another place the game lets
+/// defenses stand) is on no square.
 /// </summary>
 public sealed class Yard
 {
@@ -54,6 +55,7 @@ public sealed class Yard
 
     private readonly double[] _columns;
     private readonly double[] _rows;
+    private readonly Dictionary<string, YardSquare> _byName = new();
 
     public Yard(IReadOnlyList<YardSquare> squares, IReadOnlyList<WallFeature> wall)
     {
@@ -61,6 +63,9 @@ public sealed class Yard
         Wall = wall;
         _columns = Lines(squares.Select(square => square.X)).OrderBy(x => x).ToArray();
         _rows = RowsFromHouse(squares);
+
+        foreach (var square in squares) _byName.TryAdd(square.Name, square);
+
         HasStraightRows = squares.All(square => RowOf(square.Z) == square.Row);
     }
 
@@ -142,6 +147,28 @@ public sealed class Yard
 
     /// <summary>The row and column a defense stands on, or null when it stands on no square.</summary>
     public GridPlace? PlaceAt(Spot spot) => SquareAt(spot) is { } square ? PlaceOf(square) : null;
+
+    /// <summary>
+    /// The squares a defense covers, the one it was placed on first. The game names them for a defense that covers more
+    /// than one square. It stands at their middle, which can be as near one of them as another, so the names decide.
+    /// Without names it is on the square nearest it, or on none.
+    /// </summary>
+    public IReadOnlyList<YardSquare> SquaresOf(Defense defense)
+    {
+        var named = new List<YardSquare>();
+
+        for (var i = 0; defense.Squares != null && i < defense.Squares.Count; i++)
+        {
+            if (_byName.TryGetValue(defense.Squares[i], out var square) && !named.Contains(square)) named.Add(square);
+        }
+
+        if (named.Count > 0) return named;
+
+        return SquareAt(defense.Position) is { } nearest ? new[] { nearest } : Array.Empty<YardSquare>();
+    }
+
+    /// <summary>The square a defense was placed on, or null when it is on none.</summary>
+    public YardSquare? AnchorOf(Defense defense) => SquaresOf(defense) is { Count: > 0 } squares ? squares[0] : null;
 
     /// <summary>Every distinct z, from the house outward. The house is on the side of the game's first row.</summary>
     private static double[] RowsFromHouse(IReadOnlyList<YardSquare> squares)

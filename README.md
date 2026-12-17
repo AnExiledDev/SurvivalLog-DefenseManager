@@ -11,7 +11,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 - **Layout screen buttons**: while the game's Layout screen is open, three buttons sit at the top middle of the screen, styled like the other buttons on that screen: **Repair all (n)**, **Clear all broken (n)** and **Defense list** (with the panel key in brackets, if you set one). The first two do exactly what the panel's buttons of the same name do. Defense list opens the panel. When the buttons are greyed out, the reason shows under them. They can be turned off in the config.
 - **Repair all (n)**: queues a repair for every damaged defense your materials cover (n is how many it would repair now). The character goes to the nearest one first, then the next nearest, so the round does not zigzag across the yard. A defense the remaining materials cannot cover is skipped and the round goes on to the next one they can.
 - **Clear all broken (n)**: queues the removal of every broken defense, nearest first. A broken defense you already queued for repair is kept: you chose to fix it.
-- **Yard tab**: your yard as its real grid of squares, row 1 against the house and the highest row at the road side, with the house's doors and windows along the wall. Each defense sits on the square it stands on, colored by its state (Broken, Damaged or Intact). Squares you have not unlocked yet are marked with their Survival Points price. A defense on no square shows in a **Not on the grid** strip under the yard.
+- **Yard tab**: your yard as its real grid of squares, row 1 against the house and the highest row at the road side, with the house's doors and windows along the wall. Each defense sits on the square it stands on, colored by its state (Broken, Damaged or Intact). A defense that covers more than one square shows on each of them. Squares you have not unlocked yet are marked with their Survival Points price. A defense on no square shows in a **Not on the grid** strip under the yard.
 - **Repairs list**: beside the yard, every defense that needs repair is listed worst first under the **Repair all** button, each with its condition and repair cost. A defense already queued shows "Repair queued" or "Removal queued".
 - **Click a defense** on the grid or in the list to see its name, where it stands, its condition, its repair cost, and a **Repair** and a **Remove** button. An electrical defense also shows whether its power is on and its power mode. **< Back to repairs** returns to the list.
 - **Install from the panel**: click an empty square of yours and the panel lists the defense packages lying in your yard's package spots and, with [Package Bank](https://www.nexusmods.com/survivallog/mods/79) 0.5.0 or newer, the ones in the bank, with how many of each. **Install** sends the character to install that defense on the square, just like installing from the package. A package in the yard is used first. If there is none, one is taken out of the bank onto a free yard package spot and installed. With nothing to install, the panel tells you to use the Layout screen.
@@ -81,7 +81,7 @@ The mod checks the defenses about twice a second whenever a game is loaded, with
 - If something else uses the materials before the character reaches a defense, the game decides what happens to that repair.
 - Nearest is measured in a straight line from where the character stands. The path they walk can be longer.
 - The walking order only applies to Repair all, Repair row and Clear all broken.
-- Repair row counts a defense as in a row by the square it stands on, so a defense in the Not on the grid strip is only repaired by Repair all or by itself.
+- Repair row counts a defense as in a row by the squares it covers, so a defense in the Not on the grid strip is only repaired by Repair all or by itself.
 - A queued repair or removal cannot be cancelled from the panel. Cancel it from the game's action queue.
 - Robot repair is not included.
 - A removal you did not mean can be cancelled from the action queue before the character gets to it, like any other queued action. There is no confirmation box.
@@ -93,7 +93,7 @@ The mod checks the defenses about twice a second whenever a game is loaded, with
 
 ## Requirements
 
-- Survival Log 1.2.24311. Built for this version. A game update can break it until the mod is updated.
+- Survival Log 1.2.24330. Built for this version. A game update can break it until the mod is updated.
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Package Bank](https://www.nexusmods.com/survivallog/mods/79) 0.5.0 or newer. With it, the panel can install defenses straight from the bank.
 - [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.19.0 or newer. Defense Manager does not load without it. It keeps the panel key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, lays out the HUD's tool buttons four high, in columns, when there are more than four, and its UI size setting sizes the panel.

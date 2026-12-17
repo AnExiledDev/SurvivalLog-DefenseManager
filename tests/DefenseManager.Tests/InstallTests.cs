@@ -96,6 +96,17 @@ public class InstallTests
         Assert.IsType<DefenseOutcome.Installing>(DefenseRun.Install(game, "s2", Tesla));
     }
 
+    [Fact]
+    public void A_square_covered_by_a_defense_placed_on_the_next_square_is_not_installed_on()
+    {
+        var game = Game(Pack(yard: new long[] { 71 }));
+        // It stands a little nearer s1, so only its square names say it covers s2.
+        game.Defenses.Add(Def(1, x: -1.1, z: 0) with { Squares = new[] { "s1", "s2" } });
+
+        Assert.Equal(new DefenseOutcome.SquareTaken(), DefenseRun.Install(game, "s2", Tesla));
+        Assert.Empty(game.Installed);
+    }
+
     [Theory]
     [InlineData("s3")]
     [InlineData("nowhere")]

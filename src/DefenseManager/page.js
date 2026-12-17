@@ -562,7 +562,8 @@
 
   // What the drawing looks up per square and per row, worked out once per view instead of once per square: the square
   // at each place, the defense drawn there (the worst off when more than one stands there, the first of those on a
-  // tie), each row's owned squares and waiting defenses, and the first defense with each id.
+  // tie), each row's owned squares and waiting defenses, and the first defense with each id. A defense on several
+  // squares is drawn on each of them and waits once in each row it reaches.
   var lookup = null;
 
   function looked() {
@@ -596,11 +597,19 @@
       if (!(defense.id in found.ids)) found.ids[defense.id] = defense;
       if (!isOnGrid(defense)) continue;
 
-      var place = defense.row + ':' + defense.col;
-      var worst = found.worst[place];
+      var places = placesOf(defense);
+      var counted = Object.create(null);
 
-      if (!worst || ratio(defense) < ratio(worst)) found.worst[place] = defense;
-      if (needsRepair(defense)) found.waiting[defense.row] = (found.waiting[defense.row] || 0) + 1;
+      for (var p = 0; p < places.length; p++) {
+        var place = places[p];
+        var worst = found.worst[place];
+        var row = Number(place.split(':')[0]);
+
+        if (!worst || ratio(defense) < ratio(worst)) found.worst[place] = defense;
+        if (needsRepair(defense) && !counted[row]) found.waiting[row] = (found.waiting[row] || 0) + 1;
+
+        counted[row] = true;
+      }
     }
 
     lookup = found;
@@ -623,6 +632,16 @@
 
   function isOnGrid(defense) {
     return state.data.yard != null && defense.row != null && defense.col != null;
+  }
+
+  // Every square a defense covers as "row:column", the one it was placed on first. Since 1.2 some defenses cover more
+  // than one square.
+  function placesOf(defense) {
+    return [defense.row + ':' + defense.col].concat(defense.more || []);
+  }
+
+  function isInRow(defense, row) {
+    return isOnGrid(defense) && placesOf(defense).some(function (place) { return Number(place.split(':')[0]) === row; });
   }
 
   function where(defense) {
@@ -937,9 +956,7 @@
   }
 
   function isBuiltOn(key) {
-    var at = key.split(':').map(Number);
-
-    return defenses().some(function (defense) { return isOnGrid(defense) && defense.row === at[0] && defense.col === at[1]; });
+    return key in looked().worst;
   }
 
   function side() {
@@ -1116,7 +1133,7 @@
   function rowPanel(row) {
     var box = side();
     var yardData = state.data.yard;
-    var list = defenses().filter(function (defense) { return isOnGrid(defense) && defense.row === row; }).sort(function (a, b) { return a.col - b.col; });
+    var list = defenses().filter(function (defense) { return isInRow(defense, row); }).sort(function (a, b) { return a.col - b.col; });
     var waiting = worstFirst(list.filter(needsRepair));
     var inRow = squares().filter(function (square) { return square.r === row; });
     var mine = inRow.filter(function (square) { return square.own; }).length;

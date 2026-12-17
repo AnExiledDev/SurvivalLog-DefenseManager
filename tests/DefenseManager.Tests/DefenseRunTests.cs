@@ -631,4 +631,18 @@ public class DefenseRunTests
         Assert.IsType<DefenseOutcome.NothingToDo>(DefenseRun.RepairRow(game, 1));
         Assert.Empty(game.Repairing);
     }
+
+    [Fact]
+    public void Repair_row_repairs_a_defense_that_reaches_into_the_row_from_the_row_it_was_placed_in()
+    {
+        var yard = new Yard(
+            new[] { new YardSquare("a", 1, 0, 0, true, 0), new YardSquare("b", 2, 0, -0.7, true, 0) },
+            Array.Empty<WallFeature>());
+        // It stands a little nearer row 1, so only its square names say it reaches row 2.
+        var game = new FakeGame { Yard = yard, Defenses = { Def(1, x: 0, z: -0.3) with { Squares = new[] { "a", "b" } } } };
+
+        Repaired(DefenseRun.RepairRow(game, 2));
+
+        Assert.Equal(new long[] { 1 }, game.Repairing);
+    }
 }
