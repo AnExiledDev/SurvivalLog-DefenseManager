@@ -25,7 +25,7 @@ public class PowerSlotTests
         var file = new FakePowerFile();
         var slot = Loaded(file, "Save_01");
 
-        Assert.Equal(SettingsEdit.Saved, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn));
+        Assert.Equal(SettingsEdit.Saved, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn, UpgradeChain.None));
         Assert.Equal(SettingsEdit.Saved, slot.SetType(Coil, PowerMode.Proximity));
 
         var later = new PowerSlot(file);
@@ -110,7 +110,7 @@ public class PowerSlotTests
         var otherSaveTurbo = "Save_02\tdefense\t" + CoilAtGate + "\tTurbo\n";
         var file = new FakePowerFile { Text = turboType + unknownKind + badKey + otherSaveTurbo + "Save_01\tdefense\t" + CoilAtGate + "\tProximity\n" };
 
-        Assert.Equal(SettingsEdit.Saved, Loaded(file, "Save_01").SetDefense(CoilAtGate, PowerMode.AlwaysOn));
+        Assert.Equal(SettingsEdit.Saved, Loaded(file, "Save_01").SetDefense(CoilAtGate, PowerMode.AlwaysOn, UpgradeChain.None));
 
         Assert.Contains(turboType, file.Text);
         Assert.Contains(unknownKind, file.Text);
@@ -129,7 +129,7 @@ public class PowerSlotTests
         slot.Follow("Save_01");
 
         Assert.Equal(SettingsLoad.Unreadable, slot.Load());
-        Assert.Equal(SettingsEdit.Unreadable, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn));
+        Assert.Equal(SettingsEdit.Unreadable, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn, UpgradeChain.None));
         Assert.Equal(SettingsEdit.Unreadable, slot.SetType(Coil, PowerMode.AlwaysOn));
         Assert.Equal("Save_02\ttype\t36102\tAlwaysOn\n", file.Text);
         Assert.Null(slot.Settings.TypeSetting(Coil));
@@ -181,7 +181,7 @@ public class PowerSlotTests
         var file = new FakePowerFile { FailsToWrite = true };
         var slot = Loaded(file, "Save_01");
 
-        Assert.Equal(SettingsEdit.NotSaved, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn));
+        Assert.Equal(SettingsEdit.NotSaved, slot.SetDefense(CoilAtGate, PowerMode.AlwaysOn, UpgradeChain.None));
         Assert.Equal(PowerMode.AlwaysOn, slot.Settings.DefenseSetting(CoilAtGate));
         Assert.Equal("", file.Text);
     }

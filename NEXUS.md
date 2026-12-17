@@ -24,9 +24,9 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Layout screen buttons[/b]: while the game's Layout screen is open, Repair all, Clear all broken and Defense list sit at the top middle of the screen, styled like the other buttons on that screen. Defense list opens the panel. You can turn them off in the config.[/*]
 [*][b]Uses your action queue[/b]: repairs and removals join the end of your action queue, so the actions you queued yourself run first.[/*]
 [*][b]Power modes[/b]: electrical defenses are switched for you. [b]Wave only[/b] keeps them on during waves and while zombies are at the base, and off the rest of the time. [b]Proximity[/b] turns them on while a zombie is in range (15 m by default), and off after 10 game minutes with none. [b]Always on[/b] keeps them on. [b]Default[/b] leaves them to the game's power switch.[/*]
-[*][b]Per defense, per type, or for all[/b]: pick a mode for one defense when you click it, or for every defense of a type on the [b]Power[/b] tab. Anything without a setting follows its type, and a type without one follows the global mode (Wave only unless you change it).[/*]
+[*][b]Per defense, per type, or for all[/b]: pick a mode for one defense when you click it, or for every defense of a type on the [b]Power[/b] tab. Anything without a setting follows its type, and a type without one follows the global mode (Wave only unless you change it). A defense you upgrade keeps its own setting.[/*]
 [*][b]Settings tab[/b]: change the Layout screen buttons, the global power mode, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the Unlocks right in the panel.[/*]
-[*][b]Crawlers can be hit by the chainsaw[/b]: in the base game crawlers always dodge the Mechanical Chainsaw. Set the chance for each kind of crawler in the settings. At 0.25 they dodge it only a quarter of the time. The default is 100%, the same as the base game.[/*]
+[*][b]Crawlers can be hit by the chainsaw[/b]: in the base game crawlers always dodge the Mechanical Chainsaw and the High-Speed Chainsaw. Set the chance for each kind of crawler in the settings. At 0.25 they dodge it only a quarter of the time. The default is 100%, the same as the base game.[/*]
 [*][b]UI size[/b]: with Exiled's Toolkit 0.10.0 or newer, its UI size setting draws the panel bigger or smaller, as far as it still fits on the screen. With 0.11.0 or newer, Defense Manager's UiScale setting can set a size for this mod alone.[/*]
 [/list]
 
@@ -115,9 +115,9 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*][b]「规划模式」界面按钮[/b]：打开游戏的「规划模式」界面时，「全部修理」「清除全部损毁」「防御列表」三个按钮会出现在屏幕顶部中间，样式和这个界面上的其他按钮一致。「防御列表」会打开面板。可以在配置中关闭。[/*]
 [*][b]使用你的行动队列[/b]：修理和拆除会排到你的行动队列末尾，你自己排好的行动先执行。[/*]
 [*][b]供电模式[/b]：模组会替你切换电力防御设施。[b]仅尸潮[/b]在尸潮期间和基地有丧尸时开启，其余时间关闭。[b]丧尸靠近[/b]在有丧尸进入范围（默认 15 米）时开启，连续 10 分钟游戏时间没有丧尸后关闭。[b]常开[/b]一直开启。[b]默认[/b]交给游戏的电源开关。[/*]
-[*][b]单个、同类或全部[/b]：点击防御设施可以单独设置它的模式，在「供电」标签页可以设置同类的全部。没有单独设置的跟随它的类型，类型也没有设置的跟随全局模式（默认是仅尸潮）。[/*]
+[*][b]单个、同类或全部[/b]：点击防御设施可以单独设置它的模式，在「供电」标签页可以设置同类的全部。没有单独设置的跟随它的类型，类型也没有设置的跟随全局模式（默认是仅尸潮）。升级后的防御设施会保留它单独的设置。[/*]
 [*][b]「设置」标签页[/b]：直接在面板里修改「规划模式」界面按钮、全局供电模式、靠近触发的范围、爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」「在面板中购买和移动」和三个提前解锁选项。[/*]
-[*][b]电锯能打到爬行者[/b]：不装模组时，爬行者总能闪避「机械电锯」。每种爬行者的闪避概率都可以在设置里调整：设为 0.25 则只有四分之一的时间能闪避。默认是 100%，和不装模组时一样。[/*]
+[*][b]电锯能打到爬行者[/b]：不装模组时，爬行者总能闪避「机械电锯」和「高速电锯」。每种爬行者的闪避概率都可以在设置里调整：设为 0.25 则只有四分之一的时间能闪避。默认是 100%，和不装模组时一样。[/*]
 [*][b]界面大小[/b]：安装 Exiled's Toolkit 0.10.0 或更新版本后，可以用它的界面大小设置放大或缩小面板，最大放到面板仍能完整显示在屏幕上为止。0.11.0 或更新版本还可以用 Defense Manager 的 UiScale 设置单独调整本模组的大小。[/*]
 [/list]
 

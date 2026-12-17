@@ -12,10 +12,44 @@ public sealed record PowerSettings(IReadOnlyDictionary<DefenseKey, PowerMode> De
 
     public PowerMode? DefenseSetting(DefenseKey key) => Defenses.TryGetValue(key, out var mode) ? mode : null;
 
+    /// <summary>
+    /// The defense's own setting. An upgraded defense has none under its new type at first, so it has the one it had
+    /// at a lower level on the same spot, the nearest level first.
+    /// </summary>
+    public PowerMode? DefenseSetting(DefenseKey key, UpgradeChain upgrades)
+    {
+        if (Defenses.TryGetValue(key, out var mode)) return mode;
+
+        if (Defenses.Count == 0) return null;
+
+        var below = upgrades.Below(key.ConfigId);
+
+        for (var i = 0; i < below.Count; i++)
+        {
+            if (Defenses.TryGetValue(key with { ConfigId = below[i] }, out mode)) return mode;
+        }
+
+        return null;
+    }
+
     public PowerMode? TypeSetting(int configId) => Types.TryGetValue(configId, out var mode) ? mode : null;
 
     /// <summary>The settings with this defense's own setting changed; null takes it away.</summary>
     public PowerSettings WithDefense(DefenseKey key, PowerMode? mode) => this with { Defenses = Changed(Defenses, key, mode) };
+
+    /// <summary>
+    /// The same, for a setting picked on the panel: what the other levels of the defense's line had on that spot goes,
+    /// since the setting picked now is the one the defense has, whatever level it was before or is upgraded to later.
+    /// </summary>
+    public PowerSettings WithDefense(DefenseKey key, PowerMode? mode, UpgradeChain upgrades)
+    {
+        var changed = Changed(Defenses, key, mode);
+        var others = upgrades.Others(key.ConfigId);
+
+        for (var i = 0; i < others.Count; i++) changed.Remove(key with { ConfigId = others[i] });
+
+        return this with { Defenses = changed };
+    }
 
     /// <summary>The settings with this type's setting changed; null takes it away.</summary>
     public PowerSettings WithType(int configId, PowerMode? mode) => this with { Types = Changed(Types, configId, mode) };
@@ -40,7 +74,13 @@ public sealed record PowerSettings(IReadOnlyDictionary<DefenseKey, PowerMode> De
 /// </summary>
 public sealed record PowerPolicy(PowerSettings Settings, PowerMode Global)
 {
-    public PowerMode ModeOf(DefenseKey key) => Settings.DefenseSetting(key) ?? TypeMode(key.ConfigId);
+    /// <summary>The game's defense upgrades, so an upgraded defense keeps the setting it had before.</summary>
+    public UpgradeChain Upgrades { get; init; } = UpgradeChain.None;
+
+    public PowerMode ModeOf(DefenseKey key) => OwnSetting(key) ?? TypeMode(key.ConfigId);
+
+    /// <summary>The defense's own setting, one it kept through an upgrade included; null when it follows its type.</summary>
+    public PowerMode? OwnSetting(DefenseKey key) => Settings.DefenseSetting(key, Upgrades);
 
     public PowerMode TypeMode(int configId) => Settings.TypeSetting(configId) ?? Global;
 }

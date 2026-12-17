@@ -214,6 +214,19 @@ public class DefenseViewTests
         Assert.Equal("Proximity", Power(view, 2).GetProperty("typeMode").GetProperty("name").GetString());
     }
 
+    /// <summary>The panel shows the setting an upgraded defense kept, so the Power tab lists it and Follow the type can clear it.</summary>
+    [Fact]
+    public void An_upgraded_defense_shows_the_setting_it_kept_from_before_the_upgrade()
+    {
+        var upgraded = Electrical(Def(1, x: 5)) with { ConfigId = 36008 };
+        var settings = PowerSettings.None.WithDefense(DefenseKey.Of(36003, upgraded.Position), PowerMode.AlwaysOn);
+
+        var view = View(SurveyOf(new[] { upgraded }), new PowerPolicy(settings, PowerMode.WaveOnly) { Upgrades = UpgradeChain.From(new[] { (36003, 36008) }) });
+
+        Assert.Equal("AlwaysOn", Power(view, 1).GetProperty("own").GetString());
+        Assert.Equal("Always on", Power(view, 1).GetProperty("mode").GetString());
+    }
+
     [Fact]
     public void A_type_with_no_setting_shows_the_global_default_it_follows()
     {

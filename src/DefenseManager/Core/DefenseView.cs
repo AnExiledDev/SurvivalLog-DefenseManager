@@ -196,7 +196,7 @@ public static class DefenseView
         var key = DefenseKey.Of(defense.ConfigId, defense.Position);
 
         return $"{{\"on\":{Bool(state.IsOn)},\"managed\":{Bool(defense.IsPowerManaged)},\"mode\":{Str(PowerModes.Label(power.ModeOf(key), isChinese))}"
-            + $",\"own\":{ModeName(power.Settings.DefenseSetting(key))},\"typeOwn\":{ModeName(power.Settings.TypeSetting(defense.ConfigId))}"
+            + $",\"own\":{ModeName(power.OwnSetting(key))},\"typeOwn\":{ModeName(power.Settings.TypeSetting(defense.ConfigId))}"
             + $",\"typeMode\":{PowerModeJson(power.TypeMode(defense.ConfigId), isChinese)}}}";
     }
 

@@ -33,6 +33,10 @@ internal sealed class GamePower : IPowerGame
     private AgentManager? _agents;
     private TowerWaveManager? _waves;
 
+    // The tower table the upgrade chain was read from, held so its address cannot be reused by another table.
+    private Il2CppSystem.Collections.Generic.Dictionary<int, Config_TowerDevice>? _towerTable;
+    private UpgradeChain _upgrades = UpgradeChain.None;
+
     public GamePower(Action<string> log)
     {
         _log = log;
@@ -51,6 +55,40 @@ internal sealed class GamePower : IPowerGame
             ReportOnce("power read", ex);
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Which defense type upgrades to which, from the game's tower table (Config_TowerDevice.UpgradeToId), read once per
+    /// table. None while no table is loaded or when it cannot be read: each defense then goes by its own type alone.
+    /// </summary>
+    public UpgradeChain Upgrades()
+    {
+        try
+        {
+            var table = GameSingleton.Existing<ConfigManager>()?._Config_TowerDevice_Dict;
+
+            if (table == null || table.Count == 0) return UpgradeChain.None;
+
+            if (_towerTable != null && _towerTable.Pointer == table.Pointer) return _upgrades;
+
+            var upgrades = new List<(int From, int To)>();
+
+            foreach (var row in table.Values)
+            {
+                if (row != null) upgrades.Add((row.ID, row.UpgradeToId));
+            }
+
+            _upgrades = UpgradeChain.From(upgrades);
+            _towerTable = table;
+
+            return _upgrades;
+        }
+        catch (Exception ex)
+        {
+            ReportOnce("upgrade table read", ex);
+
+            return UpgradeChain.None;
         }
     }
 

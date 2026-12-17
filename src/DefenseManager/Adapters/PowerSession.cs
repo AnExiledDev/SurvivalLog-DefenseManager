@@ -81,9 +81,14 @@ internal sealed class PowerSession
 
         if (load is not (SettingsLoad.Read or SettingsLoad.AlreadyRead)) return null;
 
+        var upgrades = _game.Upgrades();
+
         // Asked for on every pass and every refresh; the settings are replaced, never changed in place, so the policy
-        // is made again only when they or the global default are.
-        if (_policy is not { } kept || !ReferenceEquals(kept.Settings, _slot.Settings) || kept.Global != _global) _policy = new PowerPolicy(_slot.Settings, _global);
+        // is made again only when they, the global default or the upgrade table are.
+        if (_policy is not { } kept || !ReferenceEquals(kept.Settings, _slot.Settings) || kept.Global != _global || !ReferenceEquals(kept.Upgrades, upgrades))
+        {
+            _policy = new PowerPolicy(_slot.Settings, _global) { Upgrades = upgrades };
+        }
 
         return _policy;
     }
@@ -93,7 +98,7 @@ internal sealed class PowerSession
     {
         Policy();
 
-        return PowerPress.Set(target, defenseId, mode, _game.ReadPower(), _slot, _global, GameLanguage.IsChinese());
+        return PowerPress.Set(target, defenseId, mode, _game.ReadPower(), _slot, _global, _game.Upgrades(), GameLanguage.IsChinese());
     }
 
     private void LogLoad(SettingsLoad load)

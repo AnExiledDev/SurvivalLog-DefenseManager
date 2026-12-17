@@ -51,6 +51,105 @@ public class PowerSettingsTests
         Assert.Equal(PowerMode.GameDefault, new PowerPolicy(settings, PowerMode.WaveOnly).ModeOf(CoilAtGate));
     }
 
+    // ===== Upgrading a defense where it stands =====
+
+    // The game's Electric Trap line from Config_TowerDevice.UpgradeToId: an Electric Trap upgrades to a Reinforced
+    // Electric Trap and that to a High-Voltage Fence. The Mechanical Chainsaw is in a line of its own.
+    private const int Trap = 36003;
+    private const int ReinforcedTrap = 36008;
+    private const int Fence = 36009;
+    private const int Chainsaw = 36004;
+    private const int FastChainsaw = 36010;
+
+    private static readonly UpgradeChain Upgrades = UpgradeChain.From(new[] { (Trap, ReinforcedTrap), (ReinforcedTrap, Fence), (Chainsaw, FastChainsaw), (Fence, 0) });
+
+    private static readonly Spot Gate = new(10, 0, 4);
+
+    private static PowerPolicy UpgradePolicy(PowerSettings settings) => new(settings, PowerMode.WaveOnly) { Upgrades = Upgrades };
+
+    /// <summary>
+    /// The game upgrades a defense by taking it down and building the next level on the same spot (AE_UpgradeTowerDevice),
+    /// so the new one has another type and the setting was filed under the old one.
+    /// </summary>
+    [Fact]
+    public void An_upgraded_defense_keeps_the_setting_it_had_before_the_upgrade()
+    {
+        var policy = UpgradePolicy(PowerSettings.None.WithType(ReinforcedTrap, PowerMode.Proximity).WithDefense(DefenseKey.Of(Trap, Gate), PowerMode.AlwaysOn));
+
+        Assert.Equal(PowerMode.AlwaysOn, policy.ModeOf(DefenseKey.Of(ReinforcedTrap, Gate)));
+        Assert.Equal(PowerMode.AlwaysOn, policy.OwnSetting(DefenseKey.Of(ReinforcedTrap, Gate)));
+        Assert.Equal(PowerMode.AlwaysOn, policy.ModeOf(DefenseKey.Of(Fence, Gate)));
+    }
+
+    [Fact]
+    public void Only_an_upgrade_on_the_same_spot_takes_a_setting_and_never_one_from_a_higher_level()
+    {
+        var policy = UpgradePolicy(PowerSettings.None.WithDefense(DefenseKey.Of(Trap, Gate), PowerMode.AlwaysOn).WithDefense(DefenseKey.Of(Fence, new Spot(-20, 0, 4)), PowerMode.GameDefault));
+
+        Assert.Equal(PowerMode.WaveOnly, policy.ModeOf(DefenseKey.Of(ReinforcedTrap, new Spot(-20, 0, 4))));
+        Assert.Equal(PowerMode.WaveOnly, policy.ModeOf(DefenseKey.Of(FastChainsaw, Gate)));
+        Assert.Equal(PowerMode.WaveOnly, policy.ModeOf(DefenseKey.Of(Trap, new Spot(-20, 0, 4))));
+    }
+
+    /// <summary>A defense's own setting is the one it has now, so a later level never brings back the one picked before it.</summary>
+    [Fact]
+    public void A_setting_picked_after_an_upgrade_takes_the_place_of_the_one_from_before()
+    {
+        var before = PowerSettings.None.WithDefense(DefenseKey.Of(Trap, Gate), PowerMode.AlwaysOn);
+
+        var picked = before.WithDefense(DefenseKey.Of(ReinforcedTrap, Gate), PowerMode.Proximity, Upgrades);
+
+        Assert.Equal(new[] { DefenseKey.Of(ReinforcedTrap, Gate) }, picked.Defenses.Keys);
+        Assert.Equal(PowerMode.Proximity, UpgradePolicy(picked).ModeOf(DefenseKey.Of(Fence, Gate)));
+        Assert.Empty(picked.WithDefense(DefenseKey.Of(ReinforcedTrap, Gate), null, Upgrades).Defenses);
+    }
+
+    /// <summary>
+    /// A defense taken down and built again at a lower level on the same spot is a new one; picking its setting clears
+    /// what a higher level there had, so upgrading it again does not bring that back.
+    /// </summary>
+    [Fact]
+    public void A_setting_picked_for_a_lower_level_clears_what_a_higher_one_on_that_spot_had()
+    {
+        var before = PowerSettings.None.WithDefense(DefenseKey.Of(Fence, Gate), PowerMode.GameDefault);
+
+        var picked = before.WithDefense(DefenseKey.Of(Trap, Gate), PowerMode.AlwaysOn, Upgrades);
+
+        Assert.Equal(PowerMode.AlwaysOn, UpgradePolicy(picked).ModeOf(DefenseKey.Of(Fence, Gate)));
+    }
+
+    [Fact]
+    public void A_setting_picked_for_one_defense_leaves_other_spots_and_other_lines_alone()
+    {
+        var before = PowerSettings.None.WithDefense(DefenseKey.Of(Trap, new Spot(-20, 0, 4)), PowerMode.AlwaysOn).WithDefense(DefenseKey.Of(Chainsaw, Gate), PowerMode.GameDefault);
+
+        var picked = before.WithDefense(DefenseKey.Of(ReinforcedTrap, Gate), null, Upgrades);
+
+        Assert.Equal(2, picked.Defenses.Count);
+    }
+
+    [Fact]
+    public void The_levels_below_a_type_come_nearest_first_and_a_level_two_lines_lead_to_has_both()
+    {
+        // The game's Spiked Barricade (36007) is the top level of both the Sandbags and the Spike Barrier lines.
+        var chain = UpgradeChain.From(new[] { (36001, 36005), (36005, 36007), (36002, 36006), (36006, 36007) });
+
+        Assert.Equal(new[] { 36005, 36006, 36001, 36002 }, chain.Below(36007));
+        Assert.Equal(new[] { 36001 }, chain.Below(36005));
+        Assert.Empty(chain.Below(36001));
+        Assert.Empty(chain.Below(Trap));
+    }
+
+    /// <summary>A table that loops must not hang the pass or list a type below itself.</summary>
+    [Fact]
+    public void An_upgrade_loop_in_the_table_ends()
+    {
+        var chain = UpgradeChain.From(new[] { (1, 2), (2, 3), (3, 1), (4, 4) });
+
+        Assert.Equal(new[] { 2, 3 }, chain.Below(1).OrderBy(id => id));
+        Assert.Empty(chain.Below(4));
+    }
+
     // ===== Names in the config and the file =====
 
     [Theory]

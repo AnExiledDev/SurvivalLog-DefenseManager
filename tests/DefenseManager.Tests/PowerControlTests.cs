@@ -281,6 +281,22 @@ public class PowerControlTests
         Assert.False(game.IsOn(4));
     }
 
+    /// <summary>
+    /// The game upgrades a defense by building the next level, with a new id, where the old one stood. The pass runs it
+    /// in the mode the old one was set to, with no wave and no zombies about.
+    /// </summary>
+    [Fact]
+    public void An_upgraded_defense_runs_in_the_mode_it_was_set_to_before_the_upgrade()
+    {
+        var game = Home(Unit(1, x: 10, z: 4));
+        var settings = PowerSettings.None.WithDefense(game.Defenses[0].Key, PowerMode.AlwaysOn);
+        game.Defenses[0] = Unit(7, configId: BigCoil, x: 10, z: 4);
+
+        new PowerControl().Run(game, new PowerPolicy(settings, PowerMode.WaveOnly) { Upgrades = UpgradeChain.From(new[] { (Coil, BigCoil) }) }, Range);
+
+        Assert.True(game.IsOn(7));
+    }
+
     [Fact]
     public void A_broken_defense_left_on_is_not_switched_off_either()
     {

@@ -84,7 +84,7 @@ public sealed class PowerSlot
         return SettingsLoad.Read;
     }
 
-    public SettingsEdit SetDefense(DefenseKey key, PowerMode? mode) => Edit(settings => settings.WithDefense(key, mode));
+    public SettingsEdit SetDefense(DefenseKey key, PowerMode? mode, UpgradeChain upgrades) => Edit(settings => settings.WithDefense(key, mode, upgrades));
 
     public SettingsEdit SetType(int configId, PowerMode? mode) => Edit(settings => settings.WithType(configId, mode));
 

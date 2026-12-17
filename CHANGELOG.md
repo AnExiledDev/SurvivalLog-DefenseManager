@@ -4,6 +4,8 @@
 
 - Made for Survival Log 1.2.24330.
 - A defense that covers more than one square now shows on each of them on the Yard tab. Repair row counts it in every row it reaches, and the panel no longer tries to install on a square under it.
+- Fixed: a defense you upgrade now keeps the power mode you set for it, instead of switching to its type's mode.
+- The crawler dodge chances also cover the new High-Speed Chainsaw, which crawlers dodge every time in the base game. The Lethal Chainsaw already hits them.
 
 ## 0.12.7
 

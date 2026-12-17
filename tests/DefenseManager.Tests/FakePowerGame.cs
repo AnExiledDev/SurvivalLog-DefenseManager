@@ -12,6 +12,9 @@ internal sealed class FakePowerGame : IPowerGame
 {
     public const int Coil = 36101;
     public const int Lamp = 36102;
+
+    /// <summary>What a <see cref="Coil"/> upgrades to.</summary>
+    public const int BigCoil = 36103;
     public const int Barricade = 36001;
 
     public List<PowerUnit> Defenses { get; } = new();

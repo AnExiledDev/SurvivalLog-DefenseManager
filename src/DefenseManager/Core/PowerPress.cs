@@ -17,7 +17,7 @@ public enum PowerTarget
 /// </summary>
 public static class PowerPress
 {
-    public static string Set(PowerTarget target, long defenseId, PowerMode? mode, PowerScene? scene, PowerSlot slot, PowerMode global, bool isChinese = false)
+    public static string Set(PowerTarget target, long defenseId, PowerMode? mode, PowerScene? scene, PowerSlot slot, PowerMode global, UpgradeChain upgrades, bool isChinese = false)
     {
         if (scene == null) return Texts.NoGame.Pick(isChinese);
 
@@ -27,7 +27,7 @@ public static class PowerPress
 
         var (edit, done) = target switch
         {
-            PowerTarget.Defense => SetDefense(unit, mode, slot, global, isChinese),
+            PowerTarget.Defense => SetDefense(unit, mode, slot, global, upgrades, isChinese),
             PowerTarget.Type => SetType(unit, mode, slot, global, isChinese),
             _ => throw new ArgumentOutOfRangeException(nameof(target), target, "unknown power target"),
         };
@@ -42,9 +42,9 @@ public static class PowerPress
         };
     }
 
-    private static (SettingsEdit Edit, string Done) SetDefense(PowerUnit unit, PowerMode? next, PowerSlot slot, PowerMode global, bool isChinese)
+    private static (SettingsEdit Edit, string Done) SetDefense(PowerUnit unit, PowerMode? next, PowerSlot slot, PowerMode global, UpgradeChain upgrades, bool isChinese)
     {
-        var edit = slot.SetDefense(unit.Key, next);
+        var edit = slot.SetDefense(unit.Key, next, upgrades);
         var typeMode = new PowerPolicy(slot.Settings, global).TypeMode(unit.ConfigId);
 
         var done = next is { } mode

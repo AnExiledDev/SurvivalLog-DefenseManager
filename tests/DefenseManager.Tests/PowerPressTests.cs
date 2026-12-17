@@ -30,7 +30,7 @@ public class PowerPressTests
     }
 
     private static string Press(PowerTarget target, long id, FakePowerGame game, PowerSlot slot, PowerMode? mode = PowerMode.AlwaysOn) =>
-        PowerPress.Set(target, id, mode, game.ReadPower(), slot, Global);
+        PowerPress.Set(target, id, mode, game.ReadPower(), slot, Global, UpgradeChain.None);
 
     private static PowerUnit UnitOf(FakePowerGame game, long id) => game.Defenses.Single(defense => defense.Id == id);
 
@@ -114,6 +114,28 @@ public class PowerPressTests
         Assert.Equal(PowerMode.AlwaysOn, new PowerPolicy(slot.Settings, Global).ModeOf(rebuilt.Key));
     }
 
+    /// <summary>
+    /// The game upgrades a defense by building the next level, with a new id, on the spot of the old one. Following the
+    /// type there must clear the setting the defense kept from before, or it would still run in that mode.
+    /// </summary>
+    [Fact]
+    public void Following_the_type_on_an_upgraded_defense_clears_the_setting_it_kept_from_before()
+    {
+        var game = Home();
+        var slot = Slot(new FakePowerFile());
+        var upgrades = UpgradeChain.From(new[] { (Coil, BigCoil) });
+
+        PowerPress.Set(PowerTarget.Defense, 1, PowerMode.AlwaysOn, game.ReadPower(), slot, Global, upgrades);
+        game.Defenses[0] = Unit(7, configId: BigCoil, x: 10, z: 4, name: "Big tesla coil");
+
+        Assert.Equal(PowerMode.AlwaysOn, new PowerPolicy(slot.Settings, Global) { Upgrades = upgrades }.ModeOf(UnitOf(game, 7).Key));
+
+        var message = PowerPress.Set(PowerTarget.Defense, 7, null, game.ReadPower(), slot, Global, upgrades);
+
+        Assert.Equal("Big tesla coil now follows its type setting (Wave only).", message);
+        Assert.Empty(slot.Settings.Defenses);
+    }
+
     [Fact]
     public void Each_press_says_what_the_setting_is_now()
     {
@@ -154,7 +176,7 @@ public class PowerPressTests
     [Fact]
     public void A_game_with_no_save_yet_is_asked_to_save_first()
     {
-        Assert.Equal(Texts.NoSave.En, PowerPress.Set(PowerTarget.Defense, 1, PowerMode.AlwaysOn, Home().ReadPower(), new PowerSlot(new FakePowerFile()), Global));
+        Assert.Equal(Texts.NoSave.En, PowerPress.Set(PowerTarget.Defense, 1, PowerMode.AlwaysOn, Home().ReadPower(), new PowerSlot(new FakePowerFile()), Global, UpgradeChain.None));
     }
 
     [Fact]
