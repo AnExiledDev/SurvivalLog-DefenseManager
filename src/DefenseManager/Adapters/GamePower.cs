@@ -217,12 +217,15 @@ internal sealed class GamePower : IPowerGame
         try
         {
             var ids = _waves?.aliveZombieIds;
+            var wanderers = _waves?.doorWanderIds;
             var spots = _zombieSpots;
 
             spots.Clear();
 
             for (var i = 0; _agents != null && ids != null && i < ids.Count; i++)
             {
+                if (IsDoorWanderer(wanderers, ids[i])) continue;
+
                 var zombie = _agents.GetAgent(ids[i]);
 
                 if (zombie == null || zombie._IsDead_k__BackingField) continue;
@@ -254,9 +257,12 @@ internal sealed class GamePower : IPowerGame
         try
         {
             var ids = _waves?.aliveZombieIds;
+            var wanderers = _waves?.doorWanderIds;
 
             for (var i = 0; _agents != null && ids != null && i < ids.Count; i++)
             {
+                if (IsDoorWanderer(wanderers, ids[i])) continue;
+
                 var zombie = _agents.GetAgent(ids[i]);
 
                 if (zombie != null && !zombie._IsDead_k__BackingField && AgentTools.GetAgentComponent<TransformComponent>(zombie) != null) return true;
@@ -271,6 +277,13 @@ internal sealed class GamePower : IPowerGame
             throw;
         }
     }
+
+    /// <summary>
+    /// The few zombies that wander by the front door between waves. They never attack doors, windows or defenses, so they
+    /// don't count as zombies at the base. The game takes them off this list when a wave starts and they join it.
+    /// </summary>
+    private static bool IsDoorWanderer(Il2CppSystem.Collections.Generic.List<long>? wanderers, long id) =>
+        wanderers != null && wanderers.Count > 0 && wanderers.Contains(id);
 
     private void ReportOnce(string operation, Exception ex)
     {

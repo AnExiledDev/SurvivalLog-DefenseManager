@@ -57,6 +57,8 @@ Each electrical defense runs in one of four modes:
 
 - **Wave only**: on during zombie waves and while zombies are at the base, such as a stray one between waves, off otherwise.
 - **Proximity**: on while a living zombie is within `ProximityRange` (15 m by default, measured along the ground), and off once no zombie has been in range for 10 minutes of game time.
+
+Neither mode counts the few zombies that wander by the front door between waves. They never attack, and they join the next wave like any other zombie.
 - **Always on**: always on.
 - **Default**: the mod leaves the defense alone, and the game's power switch decides, as if the mod were not installed.
 
