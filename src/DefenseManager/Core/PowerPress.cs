@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ExiledToolkit.Kit;
 
 namespace DefenseManager.Core;
 
@@ -35,7 +36,7 @@ public static class PowerPress
         return edit switch
         {
             SettingsEdit.Saved => done,
-            SettingsEdit.NotSaved => Texts.Sentences(isChinese, new[] { done, Texts.NotSaved.Pick(isChinese) }),
+            SettingsEdit.NotSaved => JoinTexts.Sentences(isChinese, new[] { done, Texts.NotSaved.Pick(isChinese) }),
             SettingsEdit.NoSave => Texts.NoSave.Pick(isChinese),
             SettingsEdit.Unreadable => Texts.Unreadable.Pick(isChinese),
             _ => throw new InvalidOperationException("unknown settings edit " + edit),

@@ -52,7 +52,7 @@ public class PageScriptTests
     {
         var page = new PageScript();
 
-        page.Run(PageWords.Script(isChinese: true));
+        page.Run(Texts.Words.Script(isChinese: true));
         page.Live(true, "F7");
         page.OpenLayout();
         page.Layout(BarView(Home()));
@@ -280,7 +280,7 @@ public class PageScriptTests
     {
         var page = new PageScript();
 
-        if (isChinese) page.Run(PageWords.Script(isChinese: true));
+        if (isChinese) page.Run(Texts.Words.Script(isChinese: true));
 
         page.Open(YardView(Yard(isChinese)));
 

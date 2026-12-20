@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using ExiledToolkit.Kit;
 
 namespace DefenseManager.Core;
 
@@ -82,7 +83,7 @@ public static class OutcomeMessage
     {
         var message = Describe(outcome, isChinese);
 
-        return isInLayout && message != null && LeavesWorkQueued(outcome) ? Texts.Sentences(isChinese, new[] { message, Texts.InLayout.Pick(isChinese) }) : message;
+        return isInLayout && message != null && LeavesWorkQueued(outcome) ? JoinTexts.Sentences(isChinese, new[] { message, Texts.InLayout.Pick(isChinese) }) : message;
     }
 
     /// <summary>Why a row's Repair button is off, or null when the row already says it (allowed, intact, or queued).</summary>
@@ -119,7 +120,7 @@ public static class OutcomeMessage
 
     /// <summary>A package that came out of the bank stays in the yard whatever happens next, so the line says where it went.</summary>
     private static string FromBank(string message, bool isFromBank, bool isChinese) =>
-        isFromBank ? Texts.Sentences(isChinese, new[] { message, Texts.TakenOutOfBank.Pick(isChinese) }) : message;
+        isFromBank ? JoinTexts.Sentences(isChinese, new[] { message, Texts.TakenOutOfBank.Pick(isChinese) }) : message;
 
     private static string Describe(RepairTally tally, bool isChinese)
     {
@@ -130,7 +131,7 @@ public static class OutcomeMessage
         if (tally.BeingRemoved > 0) lines.Add(Texts.BeingRemoved.Say(isChinese, tally.BeingRemoved));
         if (tally.Refused > 0) lines.Add(Texts.RefusedByQueue.Say(isChinese, tally.Refused));
 
-        return Texts.Sentences(isChinese, lines);
+        return JoinTexts.Sentences(isChinese, lines);
     }
 
     private static string Describe(ClearTally tally, bool isChinese)
@@ -140,7 +141,7 @@ public static class OutcomeMessage
         if (tally.BeingRepaired > 0) lines.Add(Texts.BeingRepaired.Say(isChinese, tally.BeingRepaired));
         if (tally.Refused > 0) lines.Add(Texts.RefusedByQueue.Say(isChinese, tally.Refused));
 
-        return Texts.Sentences(isChinese, lines);
+        return JoinTexts.Sentences(isChinese, lines);
     }
 
     private static string RepairHeadline(int queued, int alreadyQueued, bool isChinese) => (queued, alreadyQueued) switch
@@ -167,7 +168,7 @@ public static class OutcomeMessage
 
         if (unnamed > 0) named.Add(Texts.AndMore.Say(isChinese, unnamed));
 
-        return Texts.ShortOfMaterials.Say(isChinese, shortfalls.Count, string.Join(isChinese ? "；" : "; ", named));
+        return Texts.ShortOfMaterials.Say(isChinese, shortfalls.Count, JoinTexts.Semicolons(isChinese, named));
     }
 
     private static string BlockedLine(int count, string? reason, bool isChinese)
@@ -197,14 +198,8 @@ public static class OutcomeMessage
     };
 
     /// <summary>"3 more Wood", "3 more Wood and 1 more Part", "3 more Wood, 2 more Nail and 1 more Part".</summary>
-    private static string Needs(IReadOnlyList<Need> missing, bool isChinese)
-    {
-        var parts = missing.Select(need => Texts.NeedItem.Say(isChinese, need.Missing, need.ItemName)).ToList();
-        var comma = isChinese ? "、" : ", ";
-        var and = isChinese ? "和" : " and ";
-
-        return parts.Count <= 1 ? string.Concat(parts) : string.Join(comma, parts.Take(parts.Count - 1)) + and + parts[^1];
-    }
+    private static string Needs(IReadOnlyList<Need> missing, bool isChinese) =>
+        JoinTexts.ListWithAnd(isChinese, missing.Select(need => Texts.NeedItem.Say(isChinese, need.Missing, need.ItemName)).ToList());
 
     /// <summary>
     /// The game's reasons are whole sentences, often in Chinese and sometimes coloured with rich-text tags; the tags

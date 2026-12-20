@@ -64,16 +64,16 @@ public static class Texts
     public static readonly Phrase BuyShort = new("Not enough Survival Points, you have {0}", "生存点不足，你有 {0} 点");
 
     public static readonly Phrase NothingRepaired = new("Nothing repaired.", "没有修理任何防御设施。");
-    public static readonly Counted AlreadyRepairing = new(new("Already repairing: 1 repair still queued.", "已在修理：还有 {0} 项修理在排队。"), new("Already repairing: {0} repairs still queued.", "已在修理：还有 {0} 项修理在排队。"));
-    public static readonly Counted Repairing = new(new("Repairing 1 defense.", "正在修理 {0} 个防御设施。"), new("Repairing {0} defenses.", "正在修理 {0} 个防御设施。"));
+    public static readonly Counted AlreadyRepairing = new(new("Already repairing: {0} repair still queued.", "已在修理：还有 {0} 项修理在排队。"), new("Already repairing: {0} repairs still queued.", "已在修理：还有 {0} 项修理在排队。"));
+    public static readonly Counted Repairing = new(new("Repairing {0} defense.", "正在修理 {0} 个防御设施。"), new("Repairing {0} defenses.", "正在修理 {0} 个防御设施。"));
 
     /// <summary>{1} is how many were already queued.</summary>
-    public static readonly Counted RepairingMore = new(new("Repairing 1 defense, {1} more already queued.", "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。"), new("Repairing {0} defenses, {1} more already queued.", "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。"));
+    public static readonly Counted RepairingMore = new(new("Repairing {0} defense, {1} more already queued.", "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。"), new("Repairing {0} defenses, {1} more already queued.", "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。"));
 
     public static readonly Phrase NothingCleared = new("Nothing cleared.", "没有清除任何防御设施。");
-    public static readonly Counted AlreadyClearing = new(new("Already clearing: 1 removal still queued.", "已在清除：还有 {0} 项拆除在排队。"), new("Already clearing: {0} removals still queued.", "已在清除：还有 {0} 项拆除在排队。"));
-    public static readonly Counted Removing = new(new("Removing 1 broken defense.", "正在拆除 {0} 个损毁的防御设施。"), new("Removing {0} broken defenses.", "正在拆除 {0} 个损毁的防御设施。"));
-    public static readonly Counted RemovingMore = new(new("Removing 1 broken defense, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"), new("Removing {0} broken defenses, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"));
+    public static readonly Counted AlreadyClearing = new(new("Already clearing: {0} removal still queued.", "已在清除：还有 {0} 项拆除在排队。"), new("Already clearing: {0} removals still queued.", "已在清除：还有 {0} 项拆除在排队。"));
+    public static readonly Counted Removing = new(new("Removing {0} broken defense.", "正在拆除 {0} 个损毁的防御设施。"), new("Removing {0} broken defenses.", "正在拆除 {0} 个损毁的防御设施。"));
+    public static readonly Counted RemovingMore = new(new("Removing {0} broken defense, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"), new("Removing {0} broken defenses, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"));
     public static readonly Phrase BeingRemoved = new("Skipped {0} already queued for removal.", "{0} 个已排队拆除，因此未修理。");
     public static readonly Phrase BeingRepaired = new("Kept {0} already queued for repair.", "{0} 个已排队修理，因此保留。");
     public static readonly Phrase RefusedByQueue = new("The game's queue refused {0}.", "{0} 个被游戏的队列拒绝。");
@@ -256,12 +256,12 @@ public static class Texts
         ("noSettings", new("Settings are not available right now.", "现在无法读取设置。")),
     };
 
+    /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
+    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__sldefenseWords", Page);
+
     public static IReadOnlyList<Counted> Counts { get; } = new[] { AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore };
 
     public static IReadOnlyList<Phrase> All { get; } = Collect();
-
-    /// <summary>Sentences in a row: English puts a space between them, Chinese runs them together after the full stop.</summary>
-    public static string Sentences(bool isChinese, IEnumerable<string> sentences) => string.Join(isChinese ? "" : " ", sentences);
 
     private static List<Phrase> Collect()
     {
