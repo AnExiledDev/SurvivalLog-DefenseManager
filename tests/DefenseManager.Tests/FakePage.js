@@ -33,10 +33,16 @@ function clearTimeout(id) {
   delete timers[id];
 }
 
+// How many elements were made, and how many times one was put in, moved or taken out of another, so a test reads them
+// just before and after the call it is about.
+var made = 0;
+var moves = 0;
+
 var FakeElement = class {
   constructor(tagName) {
     var element = this;
 
+    made++;
     this.tagName = tagName;
     this.id = '';
     this.parentElement = null;
@@ -53,6 +59,23 @@ var FakeElement = class {
   }
 
   get parentNode() { return this.parentElement; }
+
+  // As in a browser: a copy with the same look and, when deep, copies of the children. Listeners are not copied.
+  cloneNode(isDeep) {
+    var copy = new FakeElement(this.tagName);
+
+    copy.id = this.id;
+    copy.text = this.text;
+    copy.attrs = Object.assign({}, this.attrs);
+    copy.classes = this.classes.slice();
+    copy.style = Object.assign({}, this.style);
+
+    if (this.src !== undefined) copy.src = this.src;
+    if (this.disabled !== undefined) copy.disabled = this.disabled;
+    if (isDeep) this.children.forEach(function (child) { copy.appendChild(child.cloneNode(true)); });
+
+    return copy;
+  }
 
   // As in a browser: in its document, through its parents up to that document's head or body.
   get isConnected() {
@@ -99,6 +122,7 @@ var FakeElement = class {
 
     if (child.parentElement) child.parentElement.removeChild(child);
 
+    moves++;
     child.parentElement = this;
     this.children.push(child);
 
@@ -110,6 +134,7 @@ var FakeElement = class {
 
     if (child.parentElement) child.parentElement.removeChild(child);
 
+    moves++;
     child.parentElement = this;
     this.children.splice(this.children.indexOf(before), 0, child);
 
@@ -120,6 +145,7 @@ var FakeElement = class {
     if (child.parentElement) child.parentElement.removeChild(child);
 
     this.children[this.children.indexOf(old)] = child;
+    moves++;
     child.parentElement = this;
     old.parentElement = null;
 
@@ -127,6 +153,7 @@ var FakeElement = class {
   }
 
   removeChild(child) {
+    moves++;
     this.children = this.children.filter(function (c) { return c !== child; });
     child.parentElement = null;
 

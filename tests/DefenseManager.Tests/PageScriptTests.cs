@@ -156,6 +156,26 @@ public class PageScriptTests
         Assert.True(page.Is("bar() === drawn"));
     }
 
+    /// <summary>The plugin can say the same thing again; a bar that would read the same must stay as drawn, with its hover and press state.</summary>
+    [Fact]
+    public void The_same_game_state_and_bar_view_sent_again_leave_the_bar_alone()
+    {
+        var game = Home();
+        var page = InLayout(game);
+
+        page.Run("var drawn = bar()");
+        page.Live(true, "F7");
+        page.Layout(BarView(game));
+        page.Poll();
+
+        Assert.True(page.Is("bar() === drawn"));
+
+        page.Live(true, "F8");
+
+        Assert.False(page.Is("bar() === drawn"));
+        Assert.Equal("Defense list (F8)", Label(page, "toggle"));
+    }
+
     [Fact]
     public void New_counts_redraw_the_bar()
     {
@@ -850,6 +870,121 @@ public class PageScriptTests
 
         var whole = new PageScript();
 
+        whole.Open(YardView(game));
+
+        Assert.Equal(whole.Text("drawingOf(document.querySelector('#dm-root'))"), page.Text("drawingOf(document.querySelector('#dm-root'))"));
+    }
+
+    /// <summary>
+    /// Every change to the page costs the game a restyle, a layout and a repaint, so a refresh that changed nothing on
+    /// the panel must make no element and put none in, move none or take none out, on every tab and panel.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("panelButtonWith('row', '1')")]
+    [InlineData("panelButtonWith('pick', '1')")]
+    [InlineData("panelButtonWith('cell', '2:3')")]
+    [InlineData("panelButtonWith('tab', 'power')")]
+    [InlineData("panelButtonWith('tab', 'settings')")]
+    public void A_refresh_that_changed_nothing_leaves_the_page_untouched(string pick)
+    {
+        var game = Yard();
+        var delta = new ViewDelta();
+        var page = new PageScript();
+
+        page.Open(Through(delta, YardView(game)));
+
+        if (pick != "") page.Click(pick);
+
+        page.Run("var body = document.querySelector('.dm-body'); var first = body.children[0]; var drawing = drawingOf(document.querySelector('#dm-root')); made = 0; moves = 0");
+        page.Show(Through(delta, YardView(game)));
+
+        Assert.Equal("0", page.Text("made"));
+        Assert.Equal("0", page.Text("moves"));
+        Assert.True(page.Is("body.children[0] === first"));
+        Assert.True(page.Is("drawingOf(document.querySelector('#dm-root')) === drawing"));
+    }
+
+    /// <summary>One defense losing durability in a wave must cost one square and one list row, not the whole panel.</summary>
+    [Fact]
+    public void A_refresh_where_one_defense_took_damage_draws_only_its_square_and_its_repair_row_again()
+    {
+        var game = Yard();
+        var delta = new ViewDelta();
+        var page = new PageScript();
+
+        page.Open(Through(delta, YardView(game)));
+        page.Run(
+            "var list = document.querySelector('.dm-rlist'); var hitRow = list.children[0]; var otherRow = list.children[1];" +
+            "var hit = panelButtonWith('pick', '2'); var other = panelButtonWith('pick', '1'); var intact = panelButtonWith('pick', '3');" +
+            "var yardBox = document.querySelector('.dm-yard'); var grid = document.querySelector('.dm-grid'); var label = document.querySelector('.dm-rlab');" +
+            "var side = document.querySelector('.dm-side'); var logo = document.querySelector('.dm-logo')");
+
+        game.Defenses[1] = Def(2, x: 0, z: 0, cur: 40);
+        page.Show(Through(delta, YardView(game)));
+
+        Assert.False(page.Is("panelButtonWith('pick', '2') === hit"));
+        Assert.False(page.Is("list.children[0] === hitRow"));
+        Assert.Equal("40%", page.Text("list.children[0].querySelector('.dm-fill').style.width"));
+
+        foreach (var kept in new[] { "list.children[1] === otherRow", "document.querySelector('.dm-rlist') === list", "panelButtonWith('pick', '1') === other", "panelButtonWith('pick', '3') === intact", "document.querySelector('.dm-yard') === yardBox", "document.querySelector('.dm-grid') === grid", "document.querySelector('.dm-rlab') === label", "document.querySelector('.dm-side') === side", "document.querySelector('.dm-logo') === logo" })
+        {
+            Assert.True(page.Is(kept), kept);
+        }
+
+        var whole = new PageScript();
+
+        whole.Open(YardView(game));
+
+        Assert.Equal(whole.Text("drawingOf(document.querySelector('#dm-root'))"), page.Text("drawingOf(document.querySelector('#dm-root'))"));
+    }
+
+    /// <summary>A player reading down a long repair list or a big yard must not be thrown back to the top by a refresh.</summary>
+    [Fact]
+    public void A_refresh_keeps_where_the_lists_are_scrolled()
+    {
+        var game = Yard();
+        var page = new PageScript();
+
+        page.Open(YardView(game));
+        page.Run("document.querySelector('.dm-rlist').scrollTop = 120; document.querySelector('.dm-yard').scrollTop = 30");
+        game.Defenses[1] = Def(2, x: 0, z: 0, cur: 10);
+        page.Show(YardView(game));
+
+        Assert.Equal("120", page.Text("document.querySelector('.dm-rlist').scrollTop"));
+        Assert.Equal("30", page.Text("document.querySelector('.dm-yard').scrollTop"));
+
+        page.Click("panelButtonWith('row', '1')");
+
+        Assert.Equal("120", page.Text("document.querySelector('.dm-rlist').scrollTop"));
+    }
+
+    /// <summary>New words change the text of everything, so nothing drawn in the old words may stay, and the lists keep their scroll.</summary>
+    [Fact]
+    public void New_words_draw_the_whole_panel_again_and_keep_where_the_lists_are_scrolled()
+    {
+        var game = Yard();
+        var delta = new ViewDelta();
+        var page = new PageScript();
+
+        page.Open(Through(delta, YardView(game)));
+        page.Run(
+            "var list = document.querySelector('.dm-rlist'); var row = list.children[0]; var cell = panelButtonWith('pick', '3');" +
+            "var yardBox = document.querySelector('.dm-yard'); var logo = document.querySelector('.dm-logo'); list.scrollTop = 80; yardBox.scrollTop = 20");
+        page.Run(Texts.Words.Script(isChinese: true));
+        page.Show(Through(delta, YardView(game)));
+
+        foreach (var redrawn in new[] { "document.querySelector('.dm-rlist') === list", "document.querySelector('.dm-rlist').children[0] === row", "panelButtonWith('pick', '3') === cell", "document.querySelector('.dm-yard') === yardBox", "document.querySelector('.dm-logo') === logo" })
+        {
+            Assert.False(page.Is(redrawn), redrawn);
+        }
+
+        Assert.Equal("80", page.Text("document.querySelector('.dm-rlist').scrollTop"));
+        Assert.Equal("20", page.Text("document.querySelector('.dm-yard').scrollTop"));
+
+        var whole = new PageScript();
+
+        whole.Run(Texts.Words.Script(isChinese: true));
         whole.Open(YardView(game));
 
         Assert.Equal(whole.Text("drawingOf(document.querySelector('#dm-root'))"), page.Text("drawingOf(document.querySelector('#dm-root'))"));

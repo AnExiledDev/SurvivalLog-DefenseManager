@@ -118,10 +118,15 @@
     }
 
     var text = words[key] || ENGLISH[key] || key;
+    var args = arguments;
 
-    for (var i = 1; i < arguments.length; i++) text = text.split('{' + (i - 1) + '}').join(String(arguments[i]));
+    if (args.length < 2) return text;
 
-    return text;
+    return text.replace(/\{(\d+)\}/g, function (match, index) {
+      var at = Number(index) + 1;
+
+      return at < args.length ? String(args[at]) : match;
+    });
   }
 
   // Through the Toolkit's bridge. Nothing goes before its page API is there; the page says it is ready once it is.
@@ -179,17 +184,27 @@
     return node;
   }
 
+  // Each icon is built once and copied after that.
+  var icons = {};
+
   function svg(path, className) {
-    var node = document.createElementNS(SVG_NS, 'svg');
-    var shape = document.createElementNS(SVG_NS, 'path');
+    var name = path + '|' + (className || 'dm-svg');
+    var made = icons[name];
 
-    node.setAttribute('viewBox', '0 0 24 24');
-    node.setAttribute('class', className || 'dm-svg');
-    shape.setAttribute('d', path);
-    shape.setAttribute('fill', 'currentColor');
-    node.appendChild(shape);
+    if (!made) {
+      made = document.createElementNS(SVG_NS, 'svg');
 
-    return node;
+      var shape = document.createElementNS(SVG_NS, 'path');
+
+      made.setAttribute('viewBox', '0 0 24 24');
+      made.setAttribute('class', className || 'dm-svg');
+      shape.setAttribute('d', path);
+      shape.setAttribute('fill', 'currentColor');
+      made.appendChild(shape);
+      icons[name] = made;
+    }
+
+    return made.cloneNode(true);
   }
 
   // A button with a wrench before its words, for the repair presses.
@@ -568,8 +583,9 @@
 
   // What the drawing looks up per square and per row, worked out once per view instead of once per square: the square
   // at each place, the defense drawn there (the worst off when more than one stands there, the first of those on a
-  // tie), each row's owned squares and waiting defenses, and the first defense with each id. A defense on several
-  // squares is drawn on each of them and waits once in each row it reaches.
+  // tie), each row's owned squares, defenses and waiting defenses, the first defense with each id, the defenses off the
+  // grid, the ones waiting for repair worst first, and the defenses with a move planned. A defense on several squares
+  // is drawn on each of them and waits once in each row it reaches.
   var lookup = null;
 
   function looked() {
@@ -577,7 +593,10 @@
 
     if (lookup && lookup.data === data) return lookup;
 
-    var found = { data: data, squares: Object.create(null), worst: Object.create(null), owned: Object.create(null), waiting: Object.create(null), ids: Object.create(null), plans: Object.create(null) };
+    var found = {
+      data: data, squares: Object.create(null), worst: Object.create(null), owned: Object.create(null), waiting: Object.create(null), ids: Object.create(null),
+      plans: Object.create(null), rows: Object.create(null), moves: Object.create(null), rowFacts: Object.create(null), offGrid: [], needing: [], queued: 0, ownedCount: 0, types: null
+    };
     var list = squares();
     var all = defenses();
     var planned = plans();
@@ -586,6 +605,7 @@
     for (i = 0; i < planned.length; i++) {
       var plan = planned[i];
 
+      if (plan.kind === 'move') found.moves[plan.id] = true;
       if (plan.r != null && plan.c != null && !((plan.r + ':' + plan.c) in found.plans)) found.plans[plan.r + ':' + plan.c] = plan;
     }
 
@@ -594,14 +614,25 @@
       var at = square.r + ':' + square.c;
 
       if (!(at in found.squares)) found.squares[at] = square;
-      if (square.own) found.owned[square.r] = true;
+
+      if (square.own) {
+        found.owned[square.r] = true;
+        found.ownedCount++;
+      }
     }
 
     for (i = 0; i < all.length; i++) {
       var defense = all[i];
 
       if (!(defense.id in found.ids)) found.ids[defense.id] = defense;
-      if (!isOnGrid(defense)) continue;
+      if (needsRepair(defense)) found.needing.push(defense);
+      if (defense.queued) found.queued++;
+
+      if (!isOnGrid(defense)) {
+        found.offGrid.push(defense);
+
+        continue;
+      }
 
       var places = placesOf(defense);
       var counted = Object.create(null);
@@ -613,11 +644,13 @@
 
         if (!worst || ratio(defense) < ratio(worst)) found.worst[place] = defense;
         if (needsRepair(defense) && !counted[row]) found.waiting[row] = (found.waiting[row] || 0) + 1;
+        if (!counted[row]) (found.rows[row] = found.rows[row] || []).push(defense);
 
         counted[row] = true;
       }
     }
 
+    found.needing = worstFirst(found.needing);
     lookup = found;
 
     return found;
@@ -644,10 +677,6 @@
   // than one square.
   function placesOf(defense) {
     return [defense.row + ':' + defense.col].concat(defense.more || []);
-  }
-
-  function isInRow(defense, row) {
-    return isOnGrid(defense) && placesOf(defense).some(function (place) { return Number(place.split(':')[0]) === row; });
   }
 
   function where(defense) {
@@ -685,7 +714,55 @@
   }
 
   function hasMovePlanned(defense) {
-    return plans().some(function (plan) { return plan.kind === 'move' && plan.id === defense.id; });
+    return !!looked().moves[defense.id];
+  }
+
+  // What the row panel shows of a row: its defenses by column, the waiting ones worst first, its squares and the
+  // prices of the ones still for sale.
+  function rowFacts(row) {
+    var found = looked();
+
+    if (found.rowFacts[row]) return found.rowFacts[row];
+
+    var list = (found.rows[row] || []).slice().sort(function (a, b) { return a.col - b.col; });
+    var inRow = squares().filter(function (square) { return square.r === row; });
+    var prices = inRow.filter(function (square) { return !square.own && square.price > 0; }).map(function (square) { return square.price; });
+    var facts = {
+      list: list,
+      waiting: worstFirst(list.filter(needsRepair)),
+      squares: inRow.length,
+      mine: inRow.filter(function (square) { return square.own; }).length,
+      prices: prices.length > 0 ? distinct(prices).join(' / ') : ''
+    };
+
+    found.rowFacts[row] = facts;
+
+    return facts;
+  }
+
+  // The powered defenses by type, each type in the order its first defense comes.
+  function powerTypes() {
+    var found = looked();
+
+    if (found.types) return found.types;
+
+    var types = [];
+    var byType = {};
+
+    defenses().forEach(function (defense) {
+      if (!defense.power) return;
+
+      if (!byType[defense.type]) {
+        byType[defense.type] = [];
+        types.push(byType[defense.type]);
+      }
+
+      byType[defense.type].push(defense);
+    });
+
+    found.types = types;
+
+    return types;
   }
 
   function modeWord(name) {
@@ -694,9 +771,10 @@
 
   // ===== Drawing =====
 
-  // Squares and list rows from the last redraw, by place or defense id. A defense row the plugin sent unchanged is the
-  // same object as before (see withHeldRows), so a node drawn from the same row with the same marks is put back as it
-  // is instead of being drawn again. New words draw everything again.
+  // Every part of the panel from the last redraw, by key: squares by place, list rows by defense id, the rest by name.
+  // A part drawn from the same things as last time is put back as it is instead of being drawn again, so a refresh
+  // where little changed writes little to the page. A defense row the plugin sent unchanged is the same object as
+  // before (see withHeldRows), so a part drawn from it is kept by that object. New words draw everything again.
   var drawn = {};
   var drawing = {};
   var drawnWords = null;
@@ -720,6 +798,73 @@
     return node;
   }
 
+  // A part drawn from no defense row of its own. Its marks are everything it shows, so it is kept while they are the same.
+  function part(key, marks, make) {
+    return reused(key, null, marks, make);
+  }
+
+  // A part that holds other parts. It is kept while its own look is the same, and what it holds is put in again each redraw.
+  function holder(key, marks, make, content) {
+    var node = part(key, marks, make);
+
+    fill(node, content);
+
+    return node;
+  }
+
+  // Puts these nodes in the parent in this order. A node already in its place is left alone, and a new one takes the
+  // place of the old one it replaces, so the nodes around it do not move. The content is nodes, nulls to skip, and
+  // lists of those.
+  var fillPass = 0;
+
+  function fill(parent, content) {
+    var nodes = flat(content, []);
+    var pass = ++fillPass;
+    var i = 0;
+
+    nodes.forEach(function (node) { node.__dmPass = pass; });
+
+    while (i < nodes.length) {
+      var here = parent.children[i];
+      var node = nodes[i];
+      var isLeaving = !!here && here.__dmPass !== pass;
+
+      if (here === node) {
+        i++;
+      } else if (isLeaving && node.parentNode !== parent) {
+        parent.replaceChild(node, here);
+        i++;
+      } else if (isLeaving) {
+        parent.removeChild(here);
+      } else {
+        parent.insertBefore(node, here || null);
+        i++;
+      }
+    }
+
+    while (parent.children.length > nodes.length) parent.removeChild(parent.children[nodes.length]);
+  }
+
+  function flat(content, into) {
+    content.forEach(function (item) {
+      if (Array.isArray(item)) flat(item, into);
+      else if (item) into.push(item);
+    });
+
+    return into;
+  }
+
+  // The lists that scroll, by class, as drawn last time and this time. A list kept in place keeps its scroll by itself;
+  // one drawn new takes the scroll of the one before it.
+  var shown = {};
+  var showing = {};
+
+  function scrolled(name, node) {
+    showing[name] = node;
+
+    return node;
+  }
+
   function render() {
     var words = window.__sldefenseWords || ENGLISH;
 
@@ -728,15 +873,10 @@
       drawn = {};
     }
 
+    var tops = scrollTops();
+
     drawing = {};
-
-    var scrolls = {};
-
-    SCROLLERS.forEach(function (name) {
-      var node = ui.body.querySelector('.' + name);
-
-      if (node) scrolls[name] = node.scrollTop || 0;
-    });
+    showing = {};
 
     if (state.tab !== 'yard' && state.tab !== 'power' && state.tab !== 'settings') state.tab = 'yard';
     if (state.sel != null && !byId(state.sel)) state.sel = null;
@@ -744,42 +884,58 @@
     if (state.asking != null && (!isActionsOn() || state.asking !== state.cell)) state.asking = null;
 
     renderHead();
-    ui.body.textContent = '';
 
-    if (state.tab === 'power') ui.body.appendChild(powerTab());
-    else if (state.tab === 'settings') ui.body.appendChild(settingsTab());
-    else add(ui.body, yard(), sidePanel());
+    if (state.tab === 'power') fill(ui.body, [powerTab()]);
+    else if (state.tab === 'settings') fill(ui.body, [settingsTab()]);
+    else fill(ui.body, [yard(), sidePanel()]);
 
-    SCROLLERS.forEach(function (name) {
-      var node = ui.body.querySelector('.' + name);
-
-      if (node && scrolls[name]) node.scrollTop = scrolls[name];
-    });
-
+    keepScrolls(tops);
     drawn = drawing;
+    shown = showing;
     renderKeys();
   }
 
-  // The head draws only from the view, the tab and the words, so a click that picks a square or a row, which redraws
-  // the body, leaves it as it is.
+  function scrollTops() {
+    var tops = {};
+
+    SCROLLERS.forEach(function (name) {
+      if (shown[name]) tops[name] = shown[name].scrollTop || 0;
+    });
+
+    return tops;
+  }
+
+  function keepScrolls(tops) {
+    SCROLLERS.forEach(function (name) {
+      var node = showing[name];
+
+      if (node && node !== shown[name] && tops[name]) node.scrollTop = tops[name];
+    });
+  }
+
+  // The head is drawn again only when something it shows changed: the tab, the counts, the materials or the words. A
+  // click that picks a square or a row, or a refresh that changed none of those, leaves it as it is.
   var drawnHead = null;
 
   function renderHead() {
+    var all = defenses();
+    var placed = state.data.yard ? say('placed', all.length, looked().ownedCount, squares().length) : say('placedOnly', all.length);
+    var waiting = looked().needing.length;
+    var materials = state.data.materials || [];
+    var chips = materials.map(function (material) { return [material.name, material.icon, material.free, material.need]; });
+    var shows = JSON.stringify([state.tab, placed, waiting, chips]);
     var kept = drawnHead;
 
-    if (kept && kept.head === ui.head && kept.data === state.data && kept.tab === state.tab && kept.words === drawnWords) return;
+    if (kept && kept.head === ui.head && kept.words === drawnWords && kept.shows === shows) return;
 
-    var all = defenses();
-    var owned = squares().filter(function (square) { return square.own; }).length;
     var ttl = el('div', 'dm-ttl', say('title'));
     var logo = add(el('div', 'dm-logo'), svg(SHIELD_PATH));
     var have = el('div', 'dm-have');
     var tabs = el('div', 'dm-tabs');
-    var waiting = all.filter(needsRepair).length;
 
-    ttl.appendChild(el('small', '', state.data.yard ? say('placed', all.length, owned, squares().length) : say('placedOnly', all.length)));
+    ttl.appendChild(el('small', '', placed));
 
-    (state.data.materials || []).forEach(function (material) {
+    materials.forEach(function (material) {
       var chip = el('span', 'dm-chip' + (material.free < material.need ? ' dm-short' : ''));
 
       add(chip, icon(material, 'dm-i18'), el('span', '', material.name), el('b', '', material.free + ' / ' + material.need));
@@ -796,34 +952,33 @@
 
     ui.head.textContent = '';
     add(ui.head, logo, ttl, el('div', 'dm-sp'), have, tabs, button('X', 'close', null, true, 'dm-x'));
-    drawnHead = { head: ui.head, data: state.data, tab: state.tab, words: drawnWords };
+    drawnHead = { head: ui.head, words: drawnWords, shows: shows };
   }
 
   // ===== The yard =====
 
   function yard() {
     var data = state.data;
-    var box = el('div', 'dm-yard dm-well');
-    var top = el('div', 'dm-ytop');
-
     var mover = state.moving != null ? byId(state.moving) : null;
-
-    add(top, el('span', 'dm-house', say('house')), el('span', 'dm-hint' + (mover ? ' dm-moving' : ''), mover ? say('moveHint', mover.name) : say('hint')));
-    box.appendChild(top);
+    var content = [part('_top', mover ? 'move|' + mover.name : 'hint', function () { return yardTop(mover); })];
 
     if (defenses().length === 0 && !data.yard) {
-      box.appendChild(el('div', 'dm-note', data.note || say('empty')));
+      var text = data.note || say('empty');
 
-      return box;
+      content.push(part('_note', text, function () { return el('div', 'dm-note', text); }));
+    } else {
+      if (data.yard) content.push(wall(data.yard), grid(data.yard), part('_road', '', function () { return el('div', 'dm-road', say('road')); }));
+
+      content.push(offGrid());
+
+      if (data.yard) content.push(legend());
     }
 
-    if (data.yard) add(box, wall(data.yard), grid(data.yard), el('div', 'dm-road', say('road')));
+    return scrolled('dm-yard', holder('_yard', '', function () { return el('div', 'dm-yard dm-well'); }, content));
+  }
 
-    add(box, offGrid());
-
-    if (data.yard) box.appendChild(legend());
-
-    return box;
+  function yardTop(mover) {
+    return add(el('div', 'dm-ytop'), el('span', 'dm-house', say('house')), el('span', 'dm-hint' + (mover ? ' dm-moving' : ''), mover ? say('moveHint', mover.name) : say('hint')));
   }
 
   function columns(yard) {
@@ -832,44 +987,56 @@
 
   // A door or window is three squares wide, the width of the sandbags that block it, centred on where it stands.
   function wall(yard) {
-    var box = el('div', 'dm-wall');
+    var features = yard.wall || [];
 
-    box.style.gridTemplateColumns = columns(yard);
-    box.appendChild(el('div'));
+    return part('_wall', yard.cols + '|' + JSON.stringify(features), function () {
+      var box = el('div', 'dm-wall');
 
-    (yard.wall || []).forEach(function (feature) {
-      var first = Math.max(1, Math.min(yard.cols - 2, Math.round(feature.at) - 1));
-      var node = el('div', 'dm-wf dm-' + feature.kind, say(feature.kind));
+      box.style.gridTemplateColumns = columns(yard);
+      box.appendChild(el('div'));
 
-      node.style.gridColumn = (first + 1) + ' / ' + (first + 4);
-      box.appendChild(node);
+      features.forEach(function (feature) {
+        var first = Math.max(1, Math.min(yard.cols - 2, Math.round(feature.at) - 1));
+        var node = el('div', 'dm-wf dm-' + feature.kind, say(feature.kind));
+
+        node.style.gridColumn = (first + 1) + ' / ' + (first + 4);
+        box.appendChild(node);
+      });
+
+      return box;
     });
-
-    return box;
   }
 
   function grid(yard) {
-    var box = el('div', 'dm-grid');
-
-    box.style.gridTemplateColumns = columns(yard);
+    var nodes = [];
 
     for (var row = 1; row <= yard.rows; row++) {
-      box.appendChild(rowLabel(row));
+      nodes.push(rowLabel(row));
 
-      for (var col = 1; col <= yard.cols; col++) box.appendChild(cell(row, col));
+      for (var col = 1; col <= yard.cols; col++) nodes.push(cell(row, col));
     }
 
-    return box;
+    return holder('_grid', String(yard.cols), function () {
+      var box = el('div', 'dm-grid');
+
+      box.style.gridTemplateColumns = columns(yard);
+
+      return box;
+    }, nodes);
   }
 
   function rowLabel(row) {
+    var isOn = state.row === row;
     var hasSquare = !!looked().owned[row];
     var waiting = looked().waiting[row] || 0;
-    var node = act(el('div', 'dm-rlab' + (state.row === row ? ' dm-on' : '') + (hasSquare ? '' : ' dm-none'), String(row)), 'row', row);
 
-    if (waiting > 0) node.appendChild(el('i', '', String(waiting)));
+    return part('l' + row, isOn + '|' + hasSquare + '|' + waiting, function () {
+      var node = act(el('div', 'dm-rlab' + (isOn ? ' dm-on' : '') + (hasSquare ? '' : ' dm-none'), String(row)), 'row', row);
 
-    return node;
+      if (waiting > 0) node.appendChild(el('i', '', String(waiting)));
+
+      return node;
+    });
   }
 
   function cell(row, col) {
@@ -920,61 +1087,69 @@
 
   // Defenses the grid has no square for (or every defense when there is no grid), so each can still be picked.
   function offGrid() {
-    var list = defenses().filter(function (defense) { return !isOnGrid(defense); });
+    var list = looked().offGrid;
 
     if (list.length === 0) return null;
 
-    var box = el('div', 'dm-other');
-
-    box.appendChild(el('span', 'dm-olab', say('offGridLabel')));
-    list.forEach(function (defense) {
-      box.appendChild(reused('o' + defense.id, defense, state.sel === defense.id ? 'sel' : '', function () { return defenseCell(defense, ''); }));
+    var cells = list.map(function (defense) {
+      return reused('o' + defense.id, defense, state.sel === defense.id ? 'sel' : '', function () { return defenseCell(defense, ''); });
     });
+    var label = part('_olab', '', function () { return el('span', 'dm-olab', say('offGridLabel')); });
 
-    return box;
+    return holder('_other', '', function () { return el('div', 'dm-other'); }, [label, cells]);
   }
 
   function legend() {
-    var box = el('div', 'dm-legend');
+    var isPlanShown = isActionsOn();
 
-    var entries = [['damaged', 'damaged'], ['broken', 'broken'], ['empty', 'legEmpty'], ['buy', 'legBuy']];
+    return part('_legend', String(isPlanShown), function () {
+      var box = el('div', 'dm-legend');
+      var entries = [['damaged', 'damaged'], ['broken', 'broken'], ['empty', 'legEmpty'], ['buy', 'legBuy']];
 
-    if (isActionsOn()) entries.push(['plan', 'legPlan']);
+      if (isPlanShown) entries.push(['plan', 'legPlan']);
 
-    entries.forEach(function (entry) {
-      box.appendChild(add(el('span'), el('i', 'dm-lg dm-' + entry[0]), el('span', '', say(entry[1]))));
+      entries.forEach(function (entry) {
+        box.appendChild(add(el('span'), el('i', 'dm-lg dm-' + entry[0]), el('span', '', say(entry[1]))));
+      });
+
+      return box;
     });
-
-    return box;
   }
 
   // ===== The side panel =====
 
   function sidePanel() {
     var picked = state.sel != null ? byId(state.sel) : null;
+    var content;
 
-    if (picked) return inspector(picked);
-    if (state.row != null && state.data.yard) return rowPanel(state.row);
+    if (picked) content = inspector(picked);
+    else if (state.row != null && state.data.yard) content = rowPanel(state.row);
     // A square that has since been built on (an install finished) goes back to the repair list.
-    if (state.cell != null && state.data.yard && !isBuiltOn(state.cell)) return squarePanel(state.cell);
+    else if (state.cell != null && state.data.yard && !isBuiltOn(state.cell)) content = squarePanel(state.cell);
+    else content = repairsPanel();
 
-    return repairsPanel();
+    return holder('_side', '', function () { return el('div', 'dm-side dm-well'); }, [lockBanner(), content]);
   }
 
   function isBuiltOn(key) {
     return key in looked().worst;
   }
 
-  function side() {
-    var box = el('div', 'dm-side dm-well');
+  function lockBanner() {
+    var locked = state.data.locked;
 
-    if (state.data.locked) box.appendChild(el('div', 'dm-lock', state.data.locked));
+    if (!locked) return null;
 
-    return box;
+    return part('_lock', String(locked), function () { return el('div', 'dm-lock', locked); });
   }
 
   function back() {
     return act(el('div', 'dm-back', say('back')), 'back');
+  }
+
+  // The scrolling list of rows the repair list, the row panel and the square panel all use.
+  function listBox(rows) {
+    return scrolled('dm-rlist', holder('_rlist', '', function () { return el('div', 'dm-rlist'); }, rows));
   }
 
   function costChips(cost) {
@@ -1015,43 +1190,52 @@
 
   function repairsPanel() {
     var data = state.data;
-    var box = side();
-    var list = worstFirst(defenses().filter(needsRepair));
-    var queued = defenses().filter(function (defense) { return defense.queued; }).length;
-    var foot = el('div', 'dm-sfoot');
-
-    add(foot, queued > 0 ? el('span', '', say('queuedCount', queued)) : null, el('span', 'dm-sp'), button(say('clearAll', data.clearAll), 'clearbroken', null, !isLocked() && data.clearAll > 0, 'dm-sm dm-danger'));
+    var list = looked().needing;
+    var queued = looked().queued;
+    var isOff = isLocked();
+    var foot = part('_rfoot', queued + '|' + data.clearAll + '|' + isOff, function () {
+      return add(el('div', 'dm-sfoot'), queued > 0 ? el('span', '', say('queuedCount', queued)) : null, el('span', 'dm-sp'), button(say('clearAll', data.clearAll), 'clearbroken', null, !isOff && data.clearAll > 0, 'dm-sm dm-danger'));
+    });
 
     if (list.length === 0) {
-      var calm = el('div', 'dm-calm');
+      var calm = part('_calm', String(queued), function () {
+        return add(el('div', 'dm-calm'), svg(SHIELD_PATH), el('b', '', say('allGood')), el('small', '', queued > 0 ? say('queuedCount', queued) : say('nothingNeeds')));
+      });
 
-      add(calm, svg(SHIELD_PATH), el('b', '', say('allGood')), el('small', '', queued > 0 ? say('queuedCount', queued) : say('nothingNeeds')));
-
-      return add(box, calm, plannedList(), foot);
+      return [calm, plannedList(), foot];
     }
 
-    var big = el('div', 'dm-big');
     var short = (data.materials || []).filter(function (material) { return material.free < material.need; });
+    var warning = short.length > 0 ? say('shortOf', short.map(function (material) { return material.name + ' ' + material.free + ' / ' + material.need; }).join(', ')) : '';
+    var heading = part('_rsect', String(list.length), function () { return sect(say('needsRepair'), list.length); });
+    var big = part('_big', data.repairAll + '|' + isOff + '|' + warning, function () {
+      var box = el('div', 'dm-big');
 
-    big.appendChild(wrenchButton(say('repairAll', data.repairAll), 'repairall', null, !isLocked(), 'dm-gold'));
+      box.appendChild(wrenchButton(say('repairAll', data.repairAll), 'repairall', null, !isOff, 'dm-gold'));
 
-    if (short.length > 0) {
-      big.appendChild(el('small', 'dm-warn', say('shortOf', short.map(function (material) { return material.name + ' ' + material.free + ' / ' + material.need; }).join(', '))));
-    }
+      if (warning) box.appendChild(el('small', 'dm-warn', warning));
 
-    var rows = el('div', 'dm-rlist');
+      return box;
+    });
 
-    list.forEach(function (defense) { rows.appendChild(repairRow(defense)); });
-
-    return add(box, sect(say('needsRepair'), list.length), big, rows, plannedList(), foot);
+    return [heading, big, listBox(list.map(function (defense) { return repairRow(defense); })), plannedList(), foot];
   }
 
+  // The inspector is drawn again only when its defense row or something else it shows changed.
   function inspector(defense) {
-    var box = side();
+    var canMove = isActionsOn() && isOnGrid(defense);
+    var isMovePlanned = canMove && hasMovePlanned(defense);
+    var marks = [isOnGrid(defense), canMove, isMovePlanned, state.moving === defense.id, isLocked()].join('|');
+
+    return reused('_insp', defense, marks, function () { return drawInspector(defense, canMove, isMovePlanned); });
+  }
+
+  function drawInspector(defense, canMove, isMovePlanned) {
     var head = el('div', 'dm-ihd');
     var info = el('div');
     var condition = el('div', 'dm-hpl');
     var acts = el('div', 'dm-acts');
+    var nodes = [back(), head, condition, track(defense)];
 
     add(info, el('b', '', defense.name), el('small', '', where(defense)), el('span', 'dm-badge dm-b-' + defense.state, say(STATE_WORD[defense.state] || defense.state)));
 
@@ -1064,24 +1248,20 @@
     else if (defense.state === 'intact') acts.appendChild(button(say('nothingToRepair'), 'repair', defense.id, false));
     else acts.appendChild(wrenchButton(say('repair'), 'repair', defense.id, defense.canRepair, 'dm-gold'));
 
-    var canMove = isActionsOn() && isOnGrid(defense);
-    var isMovePlanned = canMove && hasMovePlanned(defense);
-
     if (canMove) acts.appendChild(moveButton(defense, isMovePlanned));
 
     acts.appendChild(button(say('remove'), 'remove', defense.id, defense.canRemove, 'dm-danger'));
-    add(box, back(), head, condition, track(defense));
 
-    if (defense.state !== 'intact' && !defense.queued) add(box, costChips(defense.cost));
+    if (defense.state !== 'intact' && !defense.queued) nodes.push(costChips(defense.cost));
 
-    box.appendChild(acts);
+    nodes.push(acts);
 
-    if (!defense.canRepair && !defense.queued && defense.state !== 'intact' && defense.why) box.appendChild(el('div', 'dm-why', defense.why));
-    if (isMovePlanned) box.appendChild(el('div', 'dm-why', say('movePlanned')));
-    if (!defense.canRemove && defense.removeWhy) box.appendChild(el('div', 'dm-why', defense.removeWhy));
-    if (defense.power) power(box, defense);
+    if (!defense.canRepair && !defense.queued && defense.state !== 'intact' && defense.why) nodes.push(el('div', 'dm-why', defense.why));
+    if (isMovePlanned) nodes.push(el('div', 'dm-why', say('movePlanned')));
+    if (!defense.canRemove && defense.removeWhy) nodes.push(el('div', 'dm-why', defense.removeWhy));
+    if (defense.power) nodes.push(power(defense));
 
-    return box;
+    return nodes;
   }
 
   // Move starts picking a square for the defense, and while picking it lets the move go. A wave lock is said in the
@@ -1099,11 +1279,13 @@
 
     if (list.length === 0) return null;
 
-    var rows = el('div', 'dm-plist');
+    var rows = list.map(function (plan) {
+      return part('p' + plan.kind + '|' + plan.id, JSON.stringify(plan), function () { return planRow(plan); });
+    });
+    var heading = part('_psect', String(list.length), function () { return sect(say('planned'), list.length); });
+    var box = scrolled('dm-plist', holder('_plist', '', function () { return el('div', 'dm-plist'); }, rows));
 
-    list.forEach(function (plan) { rows.appendChild(planRow(plan)); });
-
-    return add(el('div', 'dm-plans'), sect(say('planned'), list.length), rows);
+    return holder('_plans', '', function () { return el('div', 'dm-plans'); }, [heading, box]);
   }
 
   function planRow(plan) {
@@ -1118,7 +1300,7 @@
   }
 
   // A powered defense's own setting: follow its type, or one of the modes. The pick shows what is set now.
-  function power(box, defense) {
+  function power(defense) {
     var p = defense.power;
     var list = el('div', 'dm-pcol');
     var now = el('span', p.on ? 'dm-green' : '', say(p.on ? 'onNow' : 'offNow'));
@@ -1129,7 +1311,7 @@
 
     MODES.forEach(function (name) { list.appendChild(option(modeWord(name), 'power', defense.id + '|' + name, p.own === name)); });
 
-    add(box, heading, p.managed ? null : el('div', 'dm-why', say('unmanaged')), list);
+    return [heading, p.managed ? null : el('div', 'dm-why', say('unmanaged')), list];
   }
 
   function option(text, action, args, isOn) {
@@ -1137,34 +1319,34 @@
   }
 
   function rowPanel(row) {
-    var box = side();
-    var yardData = state.data.yard;
-    var list = defenses().filter(function (defense) { return isInRow(defense, row); }).sort(function (a, b) { return a.col - b.col; });
-    var waiting = worstFirst(list.filter(needsRepair));
-    var inRow = squares().filter(function (square) { return square.r === row; });
-    var mine = inRow.filter(function (square) { return square.own; }).length;
-    var prices = inRow.filter(function (square) { return !square.own && square.price > 0; }).map(function (square) { return square.price; });
+    var isStraight = !!state.data.yard.straight;
+    var facts = rowFacts(row);
+    var marks = [row, isStraight, facts.list.length, facts.mine, facts.squares, facts.prices, facts.waiting.length, isLocked()].join('|');
+    var top = part('_row', marks, function () { return drawRowTop(row, isStraight, facts); });
+    var shownRows = facts.waiting.length > 0 ? facts.waiting : facts.list;
+
+    return [top, listBox(shownRows.map(function (defense) { return repairRow(defense); }))];
+  }
+
+  function drawRowTop(row, isStraight, facts) {
     var head = el('div', 'dm-ihd');
     var info = el('div');
-    var desc = say('rowInfo', list.length, mine, inRow.length);
-    var rows = el('div', 'dm-rlist');
+    var desc = say('rowInfo', facts.list.length, facts.mine, facts.squares);
 
     add(info, el('b', '', say('row', row)));
 
     // In a yard that turns a corner a row's number does not say how far it is from the house.
-    if (yardData.straight) info.appendChild(el('small', '', row === 1 ? say('againstHouse') : say('rowsOut', row - 1)));
+    if (isStraight) info.appendChild(el('small', '', row === 1 ? say('againstHouse') : say('rowsOut', row - 1)));
 
     add(head, el('div', 'dm-rbig', String(row)), info);
 
-    if (prices.length > 0) desc += ' ' + say('rowPrice', distinct(prices).join(' / '));
+    if (facts.prices) desc += ' ' + say('rowPrice', facts.prices);
 
-    add(box, back(), head, el('p', 'dm-desc', desc));
+    var nodes = [back(), head, el('p', 'dm-desc', desc)];
 
-    if (waiting.length > 0) box.appendChild(add(el('div', 'dm-big'), wrenchButton(say('repairRow', row, waiting.length), 'repairrow', row, !isLocked(), 'dm-gold')));
+    if (facts.waiting.length > 0) nodes.push(add(el('div', 'dm-big'), wrenchButton(say('repairRow', row, facts.waiting.length), 'repairrow', row, !isLocked(), 'dm-gold')));
 
-    (waiting.length > 0 ? waiting : list).forEach(function (defense) { rows.appendChild(repairRow(defense)); });
-
-    return add(box, rows);
+    return nodes;
   }
 
   function distinct(values) {
@@ -1172,10 +1354,33 @@
   }
 
   function squarePanel(key) {
-    var box = side();
     var at = key.split(':').map(Number);
     var square = squareAt(at[0], at[1]);
     var isMine = !!(square && square.own);
+    var packages = isMine ? state.data.packages || [] : [];
+    var marks = JSON.stringify([key, isMine, square ? square.n : null, square ? square.price : null, isActionsOn(), buyMark(square), state.asking === state.cell, state.data.points, isLocked(), packages.length]);
+    var top = part('_square', marks, function () { return drawSquareTop(at, square, isMine, packages); });
+
+    if (packages.length === 0) return top;
+
+    var rows = packages.map(function (pack) {
+      return part('k' + pack.type, JSON.stringify([pack, square.n, isLocked()]), function () { return installRow(square, pack); });
+    });
+
+    return [top, listBox(rows)];
+  }
+
+  // What the plugin says about buying a square: null when it can be bought, else why not. No word at all means no.
+  function buyMark(square) {
+    var reason = square ? (state.data.buy || {})[square.n] : undefined;
+
+    if (reason === null) return 'can';
+    if (reason === undefined) return 'no';
+
+    return 'why|' + reason;
+  }
+
+  function drawSquareTop(at, square, isMine, packages) {
     var head = el('div', 'dm-ihd');
     var info = el('div');
     var mark = el('div', 'dm-rbig dm-sq');
@@ -1185,23 +1390,16 @@
     add(info, el('b', '', say(isMine ? 'emptySquare' : 'notYours')), el('small', '', say('where', at[0], at[1])));
     add(head, mark, info);
 
-    if (!isMine && square && isActionsOn()) return buyPart(add(box, back(), head), square);
-    if (!isMine) return add(box, back(), head, el('p', 'dm-desc', say('unlockFor', square ? square.price : '?')));
+    if (!isMine && square && isActionsOn()) return [back(), head].concat(buyPart(square));
+    if (!isMine) return [back(), head, el('p', 'dm-desc', say('unlockFor', square ? square.price : '?'))];
+    if (packages.length === 0) return [back(), head, el('p', 'dm-desc', say('noPackages') + ' ' + say('buildHere'))];
 
-    var packages = state.data.packages || [];
-
-    if (packages.length === 0) return add(box, back(), head, el('p', 'dm-desc', say('noPackages') + ' ' + say('buildHere')));
-
-    var rows = el('div', 'dm-rlist');
-
-    packages.forEach(function (pack) { rows.appendChild(installRow(square, pack)); });
-
-    return add(box, back(), head, el('p', 'dm-desc', say('installHere')), rows);
+    return [back(), head, el('p', 'dm-desc', say('installHere'))];
   }
 
   // A square for sale: its price, the player's points and Buy, which asks once before it spends. A square that can't
   // be bought has Buy greyed and says why under it; the plugin sends the reason, null when it can be bought.
-  function buyPart(box, square) {
+  function buyPart(square) {
     var reason = (state.data.buy || {})[square.n];
     var canBuy = reason === null;
     var acts = el('div', 'dm-acts');
@@ -1209,7 +1407,7 @@
     if (canBuy && state.asking === state.cell) {
       add(acts, button(say('buy'), 'buy', square.n, true, 'dm-gold'), button(say('cancel'), 'nobuy', null, true));
 
-      return add(box, el('p', 'dm-desc', say('buyAsk', square.price)), acts);
+      return [el('p', 'dm-desc', say('buyAsk', square.price)), acts];
     }
 
     var points = state.data.points;
@@ -1217,7 +1415,7 @@
 
     acts.appendChild(button(say('buy'), 'askbuy', null, canBuy, 'dm-gold'));
 
-    return add(box, el('p', 'dm-desc', desc), acts, reason ? el('div', 'dm-why', reason) : null);
+    return [el('p', 'dm-desc', desc), acts, reason ? el('div', 'dm-why', reason) : null];
   }
 
   // One packed defense the square could take: where its packages are, and its Install button.
@@ -1238,31 +1436,25 @@
   // ===== The Power tab =====
 
   function powerTab() {
-    var box = el('div', 'dm-ptab');
-    var cards = el('div', 'dm-pcards');
-    var types = [];
-    var byType = {};
+    var types = powerTypes();
+    var cards = types.length > 0 ? types.map(function (list) { return typeCard(list); }) : part('_nopower', '', function () { return el('div', 'dm-note', say('noPower')); });
+    var box = scrolled('dm-pcards', holder('_pcards', '', function () { return el('div', 'dm-pcards'); }, [cards]));
+    var note = part('_pnote', '', function () { return el('div', 'dm-pnote', say('powerNote')); });
 
-    defenses().forEach(function (defense) {
-      if (!defense.power) return;
+    return holder('_ptab', '', function () { return el('div', 'dm-ptab'); }, [box, note]);
+  }
 
-      if (!byType[defense.type]) {
-        byType[defense.type] = [];
-        types.push(defense.type);
-      }
+  // A type's card is drawn again only when the global mode or something it shows of its defenses changed.
+  function typeCard(list) {
+    var global = state.data.global;
+    var shows = list.map(function (defense) { return [defense.id, defense.name, defense.icon, defense.row, defense.col, defense.power.own, defense.power.typeOwn]; });
+    var marks = JSON.stringify([global ? global.label : '', state.data.yard != null, shows]);
 
-      byType[defense.type].push(defense);
-    });
-
-    if (types.length === 0) cards.appendChild(el('div', 'dm-note', say('noPower')));
-
-    types.forEach(function (type) { cards.appendChild(typeCard(byType[type])); });
-
-    return add(box, cards, el('div', 'dm-pnote', say('powerNote')));
+    return part('t' + list[0].type, marks, function () { return drawTypeCard(list); });
   }
 
   // Every defense of one type: the type's own setting, and the ones set on their own with a way back to the type's.
-  function typeCard(list) {
+  function drawTypeCard(list) {
     var first = list[0];
     var p = first.power;
     var global = state.data.global;
@@ -1291,10 +1483,12 @@
 
   function settingsTab() {
     var s = state.data.settings;
-    var box = el('div', 'dm-stab dm-well');
+    var content = s ? part('_set', JSON.stringify(s), function () { return settingsGrid(s); }) : part('_noset', '', function () { return el('div', 'dm-note', say('noSettings')); });
 
-    if (!s) return add(box, el('div', 'dm-note', say('noSettings')));
+    return scrolled('dm-stab', holder('_stab', '', function () { return el('div', 'dm-stab dm-well'); }, [content]));
+  }
 
+  function settingsGrid(s) {
     var grid = el('div', 'dm-sgrid');
     var left = el('div', 'dm-col');
     var right = el('div', 'dm-col');
@@ -1322,7 +1516,7 @@
       setRow('setWindows', 'setWindowsDesc', onOff('windowunlock', s.windows)),
       setRow('setForts', 'setFortsDesc', onOff('fortunlock', s.forts)));
 
-    return add(box, add(grid, left, right));
+    return add(grid, left, right);
   }
 
   function onOff(name, isOn) {
@@ -1358,7 +1552,9 @@
   }
 
   function renderKeys() {
-    ui.keys.textContent = state.key ? say('keyClose', state.key) : say('escClose');
+    var text = state.key ? say('keyClose', state.key) : say('escClose');
+
+    if (ui.keys.textContent !== text) ui.keys.textContent = text;
   }
 
   // A defense row the page was last sent unchanged comes as its id alone; it is the row the page already holds, so the
@@ -1426,17 +1622,33 @@
   function live(isLive, key) {
     state.isLive = !!isLive;
     state.key = key || '';
-    layoutVersion++;
 
     if (ui && state.isOpen) renderKeys();
 
     showHudState();
-    refreshLayoutBar();
+    noteBarChange();
   }
 
   // What the bar on the game's Layout screen draws from (the panel's own view), or null while Layout is not up.
   function layout(data) {
     state.layout = data || null;
+    noteBarChange();
+  }
+
+  // The bar is drawn again only when something it shows changed, so the page check that follows leaves a bar that
+  // still says the same thing in place.
+  var barShows = null;
+  var barWords = null;
+
+  function noteBarChange() {
+    var words = window.__sldefenseWords || ENGLISH;
+    var data = state.layout;
+    var shows = JSON.stringify([state.isLive, state.key, data ? [data.repairAll, data.clearAll, data.locked || null, data.note || null] : null]);
+
+    if (shows === barShows && words === barWords) return;
+
+    barShows = shows;
+    barWords = words;
     layoutVersion++;
     refreshLayoutBar();
   }
