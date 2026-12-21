@@ -38,7 +38,13 @@ internal sealed class JobQueue
         if (source == null) return;
 
         Add(source._CurrentAction_k__BackingField);
-        AddAll(source._ActionList_k__BackingField);
+
+        var queue = source._ActionList_k__BackingField;
+
+        // The game's checks stop at a missing queue and never get to the jobs lined up, so this stops there too.
+        if (queue == null) return;
+
+        AddAll(queue);
         AddAll(AgentTools.GetAgentComponent<ActionCacheComponent>(role)?._ActionCache_k__BackingField);
     }
 

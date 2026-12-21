@@ -325,6 +325,32 @@ public class PowerControlTests
         Assert.False(Assert.Single(again).IsDone);
     }
 
+    /// <summary>
+    /// The pass reads nothing while every setting is at Default, so it cannot see the game being loaded again in that
+    /// time, even from the same save. A hold from before must not switch on whichever defense now has that id.
+    /// </summary>
+    [Fact]
+    public void A_spell_with_everything_at_Default_drops_every_hold()
+    {
+        var game = Home(Unit(1));
+        var control = new PowerControl();
+
+        game.Clock = 1000;
+        game.Zombies.Add(new Spot(5, 0, 0));
+        control.Run(game, Everywhere(PowerMode.Proximity), Range);
+
+        Assert.True(game.IsOn(1));
+
+        control.Run(game, Everywhere(PowerMode.GameDefault), Range);
+        game.Defenses.Clear();
+        game.Defenses.Add(Unit(1, x: 50));
+        game.Zombies.Clear();
+        game.Clock = 1100;
+        control.Run(game, Everywhere(PowerMode.Proximity), Range);
+
+        Assert.False(game.IsOn(1));
+    }
+
     // ===== Which defenses, and when =====
 
     [Fact]

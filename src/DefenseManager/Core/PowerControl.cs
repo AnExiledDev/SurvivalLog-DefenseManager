@@ -141,9 +141,10 @@ public sealed class PowerControl
 
         if (LeavesAllToGame(policy))
         {
-            // As a full pass would: nothing is failing to switch, so a defense that is set to switch again and still
-            // will not is reported again.
-            _failing.Clear();
+            // Nothing is read here, so the pass can't see the game being loaded again. The next full pass starts fresh
+            // instead: no holds, and a defense that still won't switch is reported again.
+            Forget();
+            _load = null;
 
             return Array.Empty<PowerSwitch>();
         }

@@ -56,18 +56,19 @@ internal sealed class ZombieParts
     /// <summary>Lets go of the zombies kept, so a pass that stops reading them does not hold their game objects.</summary>
     public void Forget() => _cache.Clear();
 
+    /// <summary>
+    /// The agent is looked up on every read, as the game does for its own id lists: a zombie the game has put away keeps
+    /// its id and is not dead, but it is gone from the agent list. What is kept is the rest of its game objects.
+    /// </summary>
     private void Add(AgentManager agents, long id)
     {
+        var agent = agents.GetAgent(id);
+
+        if (agent == null) return;
+
         var zombie = _cache.Find(id);
 
-        if (zombie == null || !zombie.IsSameZombie)
-        {
-            var agent = agents.GetAgent(id);
-
-            if (agent == null) return;
-
-            zombie = _cache.Keep(id, new ZombiePart(agent, id));
-        }
+        if (zombie == null || !zombie.Is(agent)) zombie = _cache.Keep(id, new ZombiePart(agent, id));
 
         if (!zombie.IsDead && zombie.HasPosition) _living.Add(zombie);
     }
@@ -126,8 +127,8 @@ internal sealed class ZombieParts
 }
 
 /// <summary>
-/// One zombie's game objects, kept while the agent still has the zombie's id (the game hands a dead zombie's object to
-/// a new one under a new id).
+/// One zombie's game objects, kept while the game lists the same agent under the zombie's id and the agent still has
+/// that id (the game hands a dead zombie's object to a new one under a new id).
 /// </summary>
 internal sealed class ZombiePart
 {
@@ -141,7 +142,7 @@ internal sealed class ZombiePart
         _id = id;
     }
 
-    public bool IsSameZombie => _agent._InstanceId_k__BackingField == _id;
+    public bool Is(BaseAgent agent) => agent.Pointer == _agent.Pointer && _agent._InstanceId_k__BackingField == _id;
 
     public bool IsDead => _agent._IsDead_k__BackingField;
 

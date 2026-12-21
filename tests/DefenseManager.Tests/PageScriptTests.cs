@@ -806,6 +806,43 @@ public class PageScriptTests
         Assert.Equal(whole.Text("drawingOf(document.querySelector('#dm-root'))"), trimmed.Text("drawingOf(document.querySelector('#dm-root'))"));
     }
 
+    private static string View(FakeGame game, PanelSettings settings) =>
+        DefenseView.Of(game.Read(), new PowerPolicy(PowerSettings.None, PowerMode.WaveOnly), game.IsChinese, settings) ?? throw new InvalidOperationException("no panel view");
+
+    /// <summary>
+    /// An open defense is kept while its row is the same, so the rest of what it shows must draw it again: a wave greys
+    /// Move, the setting shows Move, and a planned move greys it and says why. The defense waits for a repair, so none
+    /// of these changes its row.
+    /// </summary>
+    [Theory]
+    [InlineData("wave")]
+    [InlineData("setting")]
+    [InlineData("plan")]
+    public void An_open_defense_draws_again_when_something_beside_its_row_changes(string change)
+    {
+        var game = Yard();
+        var settings = change == "setting" ? Settings : WithActions;
+        var delta = new ViewDelta();
+        var page = new PageScript();
+
+        game.Running.Add(new Act(Job.Repair, 2));
+        page.Open(Through(delta, View(game, settings)));
+        page.Click("panelButtonWith('pick', '2')");
+
+        if (change == "wave") game.IsWaveLocked = true;
+        if (change == "setting") settings = WithActions;
+        if (change == "plan") game.Plans.Add(new QueuedPlan(PlanKind.Move, 2, "d", "Defense 2", null));
+
+        page.Show(Through(delta, View(game, settings)));
+
+        var whole = new PageScript();
+
+        whole.Open(View(game, settings));
+        whole.Click("panelButtonWith('pick', '2')");
+
+        Assert.Equal(whole.Text("drawingOf(document.querySelector('#dm-root'))"), page.Text("drawingOf(document.querySelector('#dm-root'))"));
+    }
+
     /// <summary>A page that missed a view cannot fill in rows sent as ids, so it asks for everything again rather than show them wrong.</summary>
     [Fact]
     public void Rows_sent_as_ids_the_page_never_got_ask_for_the_whole_view_again()
