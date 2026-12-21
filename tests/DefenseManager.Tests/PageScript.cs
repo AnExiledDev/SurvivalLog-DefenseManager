@@ -24,6 +24,8 @@ internal sealed class PageScript
 
         if (isToolkitFirst) _engine.Execute(ToolkitApi);
 
+        // The plugin sends the Toolkit's text.js in front of page.js.
+        _engine.Execute(Resource("ExiledToolkit.text.js"));
         _engine.Execute(Source);
         Hear();
     }

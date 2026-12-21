@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ExiledToolkit.Kit;
 
 namespace DefenseManager.Core;
@@ -19,15 +20,13 @@ public static class Texts
     public static readonly Phrase Gone = new("That defense is gone.", "这个防御设施已经不在了。");
 
     /// <summary>{0} is the job ("repair", "removal"), {1} the defense.</summary>
-    public static readonly Phrase NotQueued = new("The game would not queue the {0} of {1}.", "游戏没有把{1}加入{0}队列。");
+    public static readonly Phrase NotQueuedRepair = new("The game would not queue the repair of {0}.", "游戏没有把{0}加入修理队列。");
+    public static readonly Phrase NotQueuedRemoval = new("The game would not queue the removal of {0}.", "游戏没有把{0}加入拆除队列。");
 
     /// <summary>{0} is the job, already in the plural when there were several.</summary>
-    public static readonly Phrase StartFailed = new("Could not start the {0}, see " + Log + ".", "无法开始{0}，详见 " + Log + "。");
+    public static readonly Counted StartRepairFailed = new(new("Could not start the repair, see " + Log + ".", "无法开始修理，详见 " + Log + "。"), new("Could not start the repairs, see " + Log + ".", "无法开始修理工作，详见 " + Log + "。"));
+    public static readonly Counted StartRemovalFailed = new(new("Could not start the removal, see " + Log + ".", "无法开始拆除，详见 " + Log + "。"), new("Could not start the removals, see " + Log + ".", "无法开始拆除工作，详见 " + Log + "。"));
 
-    public static readonly Phrase RepairJob = new("repair", "修理");
-    public static readonly Phrase RepairJobs = new("repairs", "修理工作");
-    public static readonly Phrase RemovalJob = new("removal", "拆除");
-    public static readonly Phrase RemovalJobs = new("removals", "拆除工作");
     public static readonly Phrase QueuedRepair = new("Repairing {0}.", "正在修理{0}。");
     public static readonly Phrase QueuedRemoval = new("Removing {0}.", "正在拆除{0}。");
     public static readonly Phrase SquareTaken = new("That square is not free any more.", "这个格子已经不是空格了。");
@@ -185,8 +184,6 @@ public static class Texts
         ("sameAsType", new("Same as every {0} ({1})", "与所有{0}相同（{1}）")),
         ("row", new("Row {0}", "第 {0} 行")),
         ("againstHouse", new("Against the house", "紧贴房屋")),
-        ("rowOut1", new("1 row out from the house", "离房屋 1 行")),
-        ("rowsOut", new("{0} rows out from the house", "离房屋 {0} 行")),
         ("rowInfo", new("Defenses: {0}. Your squares: {1} of {2}.", "防御设施：{0} 个。属于你的格子：{2} 格中 {1} 格。")),
         ("rowPrice", new("The other squares cost {0} Survival Points each.", "其余格子每格需要 {0} 生存点。")),
         ("repairRow", new("Repair row {0} ({1})", "修理第 {0} 行（{1}）")),
@@ -256,10 +253,19 @@ public static class Texts
         ("noSettings", new("Settings are not available right now.", "现在无法读取设置。")),
     };
 
-    /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
-    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__sldefenseWords", Page);
+    /// <summary>The counts page.js reads by name: "name.one" for one and "name" for any other number, which goes in {0}.</summary>
+    public static readonly IReadOnlyList<(string Key, Counted Counted)> PageCounts = new (string, Counted)[]
+    {
+        ("rowsOut", new(new("{0} row out from the house", "离房屋 {0} 行"), new("{0} rows out from the house", "离房屋 {0} 行"))),
+    };
 
-    public static IReadOnlyList<Counted> Counts { get; } = new[] { AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore };
+    /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
+    public static readonly ExiledToolkit.Web.PageWords Words = new("window.__sldefenseWords", Page, PageCounts);
+
+    public static IReadOnlyList<Counted> Counts { get; } = new[]
+    {
+        AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore, StartRepairFailed, StartRemovalFailed,
+    };
 
     public static IReadOnlyList<Phrase> All { get; } = Collect();
 
@@ -267,8 +273,8 @@ public static class Texts
     {
         var all = new List<Phrase>
         {
-            NotReady, WaveLocked, AwayFromHome, InLayout, QueueBusy, AllRepaired, NoneBroken, Gone, NotQueued, StartFailed,
-            RepairJob, RepairJobs, RemovalJob, RemovalJobs, QueuedRepair, QueuedRemoval, NothingRepaired, NothingCleared,
+            NotReady, WaveLocked, AwayFromHome, InLayout, QueueBusy, AllRepaired, NoneBroken, Gone, NotQueuedRepair, NotQueuedRemoval,
+            QueuedRepair, QueuedRemoval, NothingRepaired, NothingCleared,
             SquareTaken, NoPackage, InstallBusy, NoFreeSpot, BankFailed, NotInstalled, Installing, TakenOutOfBank,
             BeingRemoved, BeingRepaired, RefusedByQueue, ShortOfMaterials, ShortfallNamed, AndMore, CantRepairCount, CantRepairCountWhy,
             AlreadyQueuedRepair, QueuedForRemoval, NeedsNoRepair, CantRepairWhy, CantRepair, CantRepairShort, AlreadyQueuedRemoval,
@@ -280,7 +286,7 @@ public static class Texts
             Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyNotNextToOwned, BuyShort,
         };
 
-        foreach (var counted in Counts)
+        foreach (var counted in Counts.Concat(PageCounts.Select(count => count.Counted)))
         {
             all.Add(counted.One);
             all.Add(counted.Many);

@@ -390,6 +390,22 @@ public class PageScriptTests
         Assert.Equal("Against the house", page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
     }
 
+    [Theory]
+    [InlineData("2", "1 row out from the house")]
+    [InlineData("3", "2 rows out from the house")]
+    public void A_row_further_out_counts_the_rows_to_the_house(string row, string says)
+    {
+        var yard = new Yard(
+            new[] { new YardSquare("a", 1, 0, 0, true, 0), new YardSquare("b", 2, 0, -0.7, true, 0), new YardSquare("c", 3, 0, -1.4, true, 0) },
+            Array.Empty<WallFeature>());
+        var page = new PageScript();
+
+        page.Open(YardView(new FakeGame { Yard = yard, Defenses = { Def(1, x: 0, z: 0) } }));
+        page.Click($"panelButtonWith('row', '{row}')");
+
+        Assert.Equal(says, page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+    }
+
     [Fact]
     public void A_yard_round_a_corner_leaves_the_places_with_no_square_blank_and_counts_only_a_row_s_own_squares()
     {
@@ -1059,9 +1075,10 @@ public class PageScriptTests
         var source = PageScript.Source;
         var block = source[source.IndexOf("var ENGLISH = {", StringComparison.Ordinal)..];
         block = block[..block.IndexOf("  };", StringComparison.Ordinal)];
-        var english = System.Text.RegularExpressions.Regex.Matches(block, @"(\w+): '((?:[^'\\]|\\.)*)'")
+        var english = System.Text.RegularExpressions.Regex.Matches(block, @"'?([\w.]+)'?: '((?:[^'\\]|\\.)*)'")
             .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value.Replace("\\'", "'"));
+        var counts = Texts.PageCounts.SelectMany(count => new[] { (Key: count.Key + ".one", count.Counted.One.En), (count.Key, count.Counted.Many.En) });
 
-        Assert.Equal(Texts.Page.ToDictionary(word => word.Key, word => word.Phrase.En), english);
+        Assert.Equal(Texts.Page.Select(word => (word.Key, word.Phrase.En)).Concat(counts).ToDictionary(word => word.Key, word => word.En), english);
     }
 }

@@ -118,7 +118,11 @@ public class OutcomeMessageTests
         Assert.Equal("Repairing Sandbags.", OutcomeMessage.Describe(new DefenseOutcome.Queued(Job.Repair, "Sandbags")));
         Assert.Equal("Removing Sandbags.", OutcomeMessage.Describe(new DefenseOutcome.Queued(Job.Remove, "Sandbags")));
         Assert.Equal("The game would not queue the removal of Sandbags.", OutcomeMessage.Describe(new DefenseOutcome.NotQueued(Job.Remove, "Sandbags")));
+        Assert.Equal("The game would not queue the repair of Sandbags.", OutcomeMessage.Describe(new DefenseOutcome.NotQueued(Job.Repair, "Sandbags")));
+        Assert.Equal("游戏没有把沙袋加入修理队列。", OutcomeMessage.Describe(new DefenseOutcome.NotQueued(Job.Repair, "沙袋"), isChinese: true));
         Assert.Equal("Could not start the repair, see BepInEx/defense-manager.log.", OutcomeMessage.Describe(new DefenseOutcome.StartFailed(Job.Repair, 1)));
+        Assert.Equal("Could not start the repairs, see BepInEx/defense-manager.log.", OutcomeMessage.Describe(new DefenseOutcome.StartFailed(Job.Repair, 2)));
+        Assert.Equal("Could not start the removal, see BepInEx/defense-manager.log.", OutcomeMessage.Describe(new DefenseOutcome.StartFailed(Job.Remove, 1)));
         Assert.Equal("Could not start the removals, see BepInEx/defense-manager.log.", OutcomeMessage.Describe(new DefenseOutcome.StartFailed(Job.Remove, 3)));
     }
 

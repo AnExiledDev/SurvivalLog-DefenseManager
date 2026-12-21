@@ -32,8 +32,10 @@ public static class OutcomeMessage
         DefenseOutcome.Gone => Texts.Gone.Pick(isChinese),
         DefenseOutcome.RepairRefused refused => RepairRefusedMessage(refused.Name, refused.Verdict, isChinese),
         DefenseOutcome.RemoveRefused refused => RemoveRefusedMessage(refused.Name, refused.Verdict, isChinese),
-        DefenseOutcome.NotQueued notQueued => Texts.NotQueued.Say(isChinese, JobNoun(notQueued.Job, 1, isChinese), notQueued.Name),
-        DefenseOutcome.StartFailed failed => Texts.StartFailed.Say(isChinese, JobNoun(failed.Job, failed.Count, isChinese)),
+        DefenseOutcome.NotQueued { Job: Job.Repair } notQueued => Texts.NotQueuedRepair.Say(isChinese, notQueued.Name),
+        DefenseOutcome.NotQueued { Job: Job.Remove } notQueued => Texts.NotQueuedRemoval.Say(isChinese, notQueued.Name),
+        DefenseOutcome.StartFailed { Job: Job.Repair } failed => Texts.StartRepairFailed.Say(isChinese, failed.Count),
+        DefenseOutcome.StartFailed { Job: Job.Remove } failed => Texts.StartRemovalFailed.Say(isChinese, failed.Count),
         DefenseOutcome.Queued { Job: Job.Repair } queued => Texts.QueuedRepair.Say(isChinese, queued.Name),
         DefenseOutcome.Queued { Job: Job.Remove } queued => Texts.QueuedRemoval.Say(isChinese, queued.Name),
         DefenseOutcome.SquareTaken => Texts.SquareTaken.Pick(isChinese),
@@ -206,11 +208,4 @@ public static class OutcomeMessage
     /// would print as text, and their own closing mark would double ours.
     /// </summary>
     private static string Reason(string reason) => RichTextTag.Replace(reason, "").Trim().TrimEnd(ClosingPunctuation);
-
-    private static string JobNoun(Job job, int count, bool isChinese) => job switch
-    {
-        Job.Repair => (count == 1 ? Texts.RepairJob : Texts.RepairJobs).Pick(isChinese),
-        Job.Remove => (count == 1 ? Texts.RemovalJob : Texts.RemovalJobs).Pick(isChinese),
-        _ => throw new ArgumentOutOfRangeException(nameof(job), job, "unknown job"),
-    };
 }

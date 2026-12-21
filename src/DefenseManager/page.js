@@ -54,7 +54,7 @@
     queuedCount: '{0} queued', allGood: 'All good', nothingNeeds: 'Nothing needs repair.', back: '< Back to repairs',
     where: 'Row {0}, square {1}', offGrid: 'Not on the yard grid', condition: 'Condition', nothingToRepair: 'Nothing to repair',
     onNow: 'On now', offNow: 'Off now', sameAsType: 'Same as every {0} ({1})', row: 'Row {0}', againstHouse: 'Against the house',
-    rowOut1: '1 row out from the house', rowsOut: '{0} rows out from the house',
+    'rowsOut.one': '{0} row out from the house', rowsOut: '{0} rows out from the house',
     rowInfo: 'Defenses: {0}. Your squares: {1} of {2}.', rowPrice: 'The other squares cost {0} Survival Points each.',
     repairRow: 'Repair row {0} ({1})', emptySquare: 'Empty square', notYours: 'Not yours yet',
     buildHere: 'Build a defense here from the Layout screen.', installHere: 'Install a packed defense here:', install: 'Install',
@@ -111,6 +111,12 @@
 
   function say(key) {
     var words = window.__sldefenseWords || ENGLISH;
+
+    // A count (Texts.PageCounts) takes the line for its number, which goes first.
+    if (words[key + '.one'] !== undefined && window.ExiledText) {
+      return window.ExiledText.countNamed.apply(null, [words, key, Number(arguments[1])].concat(Array.prototype.slice.call(arguments, 2)));
+    }
+
     var text = words[key] || ENGLISH[key] || key;
 
     for (var i = 1; i < arguments.length; i++) text = text.split('{' + (i - 1) + '}').join(String(arguments[i]));
@@ -1146,7 +1152,7 @@
     add(info, el('b', '', say('row', row)));
 
     // In a yard that turns a corner a row's number does not say how far it is from the house.
-    if (yardData.straight) info.appendChild(el('small', '', row === 1 ? say('againstHouse') : row === 2 ? say('rowOut1') : say('rowsOut', row - 1)));
+    if (yardData.straight) info.appendChild(el('small', '', row === 1 ? say('againstHouse') : say('rowsOut', row - 1)));
 
     add(head, el('div', 'dm-rbig', String(row)), info);
 
