@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using ExiledToolkit.Web;
 
 namespace DefenseManager.Core;
 
@@ -32,18 +31,28 @@ public static class DefenseView
         var budget = MaterialBudget.Of(survey);
         var locked = LockedText(survey);
         var toRepair = survey.Defenses.Where(IsForRepairAll).ToList();
-        var toClear = survey.Defenses.Count(IsForClearAll);
-        var materials = survey.Materials.OrderBy(entry => entry.Key).Select(entry => MaterialJson(entry.Value, budget.Left(entry.Key), NeededBy(toRepair, entry.Key)));
-        var rows = survey.Defenses.OrderBy(defense => defense.Name, StringComparer.Ordinal).ThenBy(defense => defense.Id).Select(defense => RowJson(defense, survey, budget, locked is null, power));
+        var json = new StringBuilder(StartSize);
 
-        var packages = (survey.Packages ?? Array.Empty<DefensePackage>()).Where(package => package.Count > 0).OrderBy(package => package.Name, StringComparer.Ordinal).Select(PackageJson);
-
-        return Json(note: null, locked, toRepair.Count, toClear, materials, rows, YardJson(survey.Yard), PowerModeJson(power?.Global, survey.IsChinese), SettingsJson(settings), packages, LayoutJson(survey));
+        return json.AppendHead(note: null, locked, toRepair.Count, survey.Defenses.Count(IsForClearAll))
+            .Append(",\"materials\":[").AppendMaterials(survey, budget, toRepair)
+            .Append("],\"defenses\":[").AppendRows(survey, budget, locked is null, power)
+            .Append("],\"yard\":").Append(YardJson(survey.Yard))
+            .Append(",\"global\":").AppendPowerMode(power?.Global, survey.IsChinese)
+            .Append(",\"settings\":").AppendSettings(settings)
+            .Append(",\"packages\":[").AppendPackages(survey.Packages)
+            .Append("],").AppendLayout(survey)
+            .Append('}')
+            .ToString();
     }
 
     /// <summary>The panel with no defenses and a note saying why, for when the game could not be read.</summary>
     public static string Empty(string note, PanelSettings? settings = null) =>
-        Json(note, locked: null, repairAll: 0, clearAll: 0, Enumerable.Empty<string>(), Enumerable.Empty<string>(), "null", "null", SettingsJson(settings), Enumerable.Empty<string>(), NoLayout);
+        new StringBuilder(1024).AppendHead(note, locked: null, repairAll: 0, clearAll: 0)
+            .Append(",\"materials\":[],\"defenses\":[],\"yard\":null,\"global\":null")
+            .Append(",\"settings\":").AppendSettings(settings)
+            .Append(",\"packages\":[],").Append(NoLayout)
+            .Append('}')
+            .ToString();
 
     /// <summary>
     /// What the Layout bar draws from: the panel view's note, locked reason and two top-button counts, worked out the
@@ -65,18 +74,15 @@ public static class DefenseView
                     if (IsForClearAll(defenses[i])) toClear++;
                 }
 
-                return BarJson(note: null, LockedText(ready.Survey), toRepair, toClear);
+                return new StringBuilder(256).AppendHead(note: null, LockedText(ready.Survey), toRepair, toClear).Append('}').ToString();
             case DefenseRead.NotReady notReady:
-                return BarJson(NotReadyNote(notReady, isChinese), locked: null, repairAll: 0, clearAll: 0);
+                return new StringBuilder(256).AppendHead(NotReadyNote(notReady, isChinese), locked: null, repairAll: 0, clearAll: 0).Append('}').ToString();
             case DefenseRead.NoGame:
                 return null;
             default:
                 throw new InvalidOperationException("unknown defense read " + read);
         }
     }
-
-    private static string BarJson(string? note, string? locked, int repairAll, int clearAll) =>
-        $"{{\"note\":{Str(note)},\"locked\":{Str(locked)},\"repairAll\":{Num(repairAll)},\"clearAll\":{Num(clearAll)}}}";
 
     private static string NotReadyNote(DefenseRead.NotReady notReady, bool isChinese) =>
         OutcomeMessage.Describe(new DefenseOutcome.NotReady(notReady.Reason), isChinese) ?? notReady.Reason;
@@ -95,92 +101,125 @@ public static class DefenseView
         return null;
     }
 
-    private static string Json(string? note, string? locked, int repairAll, int clearAll, IEnumerable<string> materials, IEnumerable<string> rows, string yard, string global, string settings, IEnumerable<string> packages, string layout)
-    {
-        var json = new StringBuilder(4096);
+    /// <summary>
+    /// Room for the parts every view has. The rows grow the builder from there in small blocks, which the collector
+    /// clears more cheaply than one block sized for every row.
+    /// </summary>
+    private const int StartSize = 16 * 1024;
 
-        json.Append("{\"note\":").Append(Str(note))
-            .Append(",\"locked\":").Append(Str(locked))
-            .Append(",\"repairAll\":").Append(Num(repairAll))
-            .Append(",\"clearAll\":").Append(Num(clearAll))
-            .Append(",\"materials\":[").AppendJoin(',', materials)
-            .Append("],\"defenses\":[").AppendJoin(',', rows)
-            .Append("],\"yard\":").Append(yard)
-            .Append(",\"global\":").Append(global)
-            .Append(",\"settings\":").Append(settings)
-            .Append(",\"packages\":[").AppendJoin(',', packages)
-            .Append("],").Append(layout)
-            .Append('}');
-
-        return json.ToString();
-    }
+    /// <summary>The start of the panel view and the whole of the bar's, so the two always agree.</summary>
+    private static StringBuilder AppendHead(this StringBuilder json, string? note, string? locked, int repairAll, int clearAll) =>
+        json.Append("{\"note\":").AppendText(note)
+            .Append(",\"locked\":").AppendText(locked)
+            .Append(",\"repairAll\":").AppendNumber(repairAll)
+            .Append(",\"clearAll\":").AppendNumber(clearAll);
 
     private const string NoLayout = "\"points\":null,\"buy\":{},\"plans\":[]";
 
-    /// <summary>
-    /// What buying and moving from the panel draws from: the player's Survival Points (null when unreadable), why each
-    /// square that is not the player's can't be bought (by its game name, null when it can), and the plans in the
-    /// game's plan queue with the grid square each is headed for. Ids are strings, as in the rows.
-    /// </summary>
-    private static string LayoutJson(Survey survey)
+    private static StringBuilder AppendMaterials(this StringBuilder json, Survey survey, MaterialBudget budget, List<Defense> toRepair)
     {
-        var yard = survey.Yard;
-        var buy = (yard?.Squares ?? Array.Empty<YardSquare>()).Where(square => !square.IsOwned)
-            .Select(square => $"{Str(square.Name)}:{Str(OutcomeMessage.WhyNotBuy(BuyCheck.Judge(survey, square), survey.IsChinese))}");
-        var plans = (survey.Plans ?? Array.Empty<QueuedPlan>()).Select(plan => PlanJson(plan, yard));
-        var points = survey.SurvivalPoints is { } have ? Num(have) : "null";
+        var count = 0;
 
-        return $"\"points\":{points},\"buy\":{{{string.Join(",", buy)}}},\"plans\":[{string.Join(",", plans)}]";
+        foreach (var (itemId, material) in survey.Materials.OrderBy(entry => entry.Key))
+        {
+            if (count++ > 0) json.Append(',');
+
+            json.Append("{\"name\":").AppendText(material.Name)
+                .Append(",\"icon\":").AppendText(material.Icon)
+                .Append(",\"free\":").AppendNumber(budget.Left(itemId))
+                .Append(",\"need\":").AppendNumber(NeededBy(toRepair, itemId))
+                .Append('}');
+        }
+
+        return json;
     }
 
-    private static string PlanJson(QueuedPlan plan, Yard? yard)
+    private static StringBuilder AppendRows(this StringBuilder json, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power)
     {
-        var place = yard?.Squares.FirstOrDefault(candidate => candidate.Name == plan.Square) is { } square ? yard.PlaceOf(square) : (GridPlace?)null;
-        var kind = plan.Kind == PlanKind.Move ? "move" : "install";
+        var count = 0;
 
-        return $"{{\"kind\":{Str(kind)},\"id\":{Str(plan.Id.ToString(CultureInfo.InvariantCulture))},\"square\":{Str(plan.Square)}"
-            + $",\"r\":{(place is { } at ? Num(at.Row) : "null")},\"c\":{(place is { } on ? Num(on.Column) : "null")},\"name\":{Str(plan.Name)},\"icon\":{Str(plan.Icon)}}}";
+        foreach (var defense in survey.Defenses.OrderBy(defense => defense.Name, StringComparer.Ordinal).ThenBy(defense => defense.Id))
+        {
+            if (count++ > 0) json.Append(',');
+
+            json.AppendRow(defense, survey, budget, isUnlocked, power);
+        }
+
+        return json;
     }
-
-    /// <summary>A packed defense the Install list offers: how many lie in the yard and how many wait in Package Bank.</summary>
-    private static string PackageJson(DefensePackage package) =>
-        $"{{\"type\":{Num(package.ConfigId)},\"name\":{Str(package.Name)},\"icon\":{Str(package.Icon)},\"yard\":{Num(package.YardBags.Count)},\"bank\":{Num(package.Banked)}}}";
-
-    private static string MaterialJson(Material material, int free, int need) =>
-        $"{{\"name\":{Str(material.Name)},\"icon\":{Str(material.Icon)},\"free\":{Num(free)},\"need\":{Num(need)}}}";
 
     /// <summary>
     /// One defense, judged on its own against the character's stamina and the materials left after repairs already queued: the row says whether
     /// this one repair would be taken now, not whether it fits in a Repair all round.
     /// </summary>
-    private static string RowJson(Defense defense, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power)
+    private static StringBuilder AppendRow(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power)
     {
         var repair = RepairCheck.Judge(defense, budget, survey);
         var remove = RemoveCheck.Judge(defense);
-        var missing = budget.Missing(defense.Cost);
-        var cost = defense.Cost.OrderBy(entry => entry.Key).Select(entry => CostJson(survey, entry.Key, entry.Value, missing.GetValueOrDefault(entry.Key)));
-
         var place = survey.Yard is { } yard && yard.AnchorOf(defense) is { } anchor ? yard.PlaceOf(anchor) : (GridPlace?)null;
 
-        return $"{{\"id\":{Str(defense.Id.ToString(CultureInfo.InvariantCulture))},\"type\":{Num(defense.ConfigId)},\"name\":{Str(defense.Name)},\"icon\":{Str(defense.Icon)}"
-            + $",\"row\":{(place is { } at ? Num(at.Row) : "null")},\"col\":{(place is { } on ? Num(on.Column) : "null")}"
-            + $",\"more\":[{MoreJson(defense, survey.Yard)}]"
-            + $",\"cur\":{Num(defense.Current)},\"max\":{Num(defense.Max)},\"state\":{Str(State(defense))},\"queued\":{Str(Queued(defense))}"
-            + $",\"cost\":[{string.Join(",", cost)}]"
-            + $",\"canRepair\":{Bool(isUnlocked && repair is RepairVerdict.Allowed)},\"why\":{Str(OutcomeMessage.WhyNot(repair, survey.IsChinese))}"
-            + $",\"canRemove\":{Bool(isUnlocked && remove is RemoveVerdict.Allowed)},\"removeWhy\":{Str(OutcomeMessage.WhyNotRemove(remove, survey.IsChinese))}"
-            + $",\"power\":{PowerJson(defense, power, survey.IsChinese)}}}";
+        return json.Append("{\"id\":\"").AppendNumber(defense.Id).Append("\",\"type\":").AppendNumber(defense.ConfigId)
+            .Append(",\"name\":").AppendText(defense.Name).Append(",\"icon\":").AppendText(defense.Icon)
+            .Append(",\"row\":").AppendNumberOrNull(place?.Row).Append(",\"col\":").AppendNumberOrNull(place?.Column)
+            .Append(",\"more\":[").AppendMore(defense, survey.Yard)
+            .Append("],\"cur\":").AppendNumber(defense.Current).Append(",\"max\":").AppendNumber(defense.Max)
+            .Append(",\"state\":").AppendText(State(defense)).Append(",\"queued\":").AppendText(Queued(defense))
+            .Append(",\"cost\":[").AppendCost(defense, survey, budget)
+            .Append("],\"canRepair\":").AppendFlag(isUnlocked && repair is RepairVerdict.Allowed)
+            .Append(",\"why\":").AppendText(OutcomeMessage.WhyNot(repair, survey.IsChinese))
+            .Append(",\"canRemove\":").AppendFlag(isUnlocked && remove is RemoveVerdict.Allowed)
+            .Append(",\"removeWhy\":").AppendText(OutcomeMessage.WhyNotRemove(remove, survey.IsChinese))
+            .Append(",\"power\":").AppendPower(defense, power, survey.IsChinese)
+            .Append('}');
     }
 
     /// <summary>
     /// The other squares a defense covers past the one it was placed on, each as "row:column", the way the page keys its
-    /// squares. Empty for a defense on one square.
+    /// squares. Nothing for a defense on one square.
     /// </summary>
-    private static string MoreJson(Defense defense, Yard? yard)
+    private static StringBuilder AppendMore(this StringBuilder json, Defense defense, Yard? yard)
     {
-        if (yard is null || defense.Squares is not { Count: > 1 }) return "";
+        if (yard is null || defense.Squares is not { Count: > 1 }) return json;
 
-        return string.Join(",", yard.SquaresOf(defense).Skip(1).Select(square => yard.PlaceOf(square)).Select(at => Str($"{Num(at.Row)}:{Num(at.Column)}")));
+        var squares = yard.SquaresOf(defense);
+
+        for (var i = 1; i < squares.Count; i++)
+        {
+            var place = yard.PlaceOf(squares[i]);
+
+            if (i > 1) json.Append(',');
+
+            json.Append('"').AppendNumber(place.Row).Append(':').AppendNumber(place.Column).Append('"');
+        }
+
+        return json;
+    }
+
+    /// <summary>Each item the repair takes, by item id, with how many of it the materials left fall short.</summary>
+    private static StringBuilder AppendCost(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget)
+    {
+        if (defense.Cost.Count == 0) return json;
+
+        var itemIds = defense.Cost.Keys.ToArray();
+
+        Array.Sort(itemIds);
+
+        for (var i = 0; i < itemIds.Length; i++)
+        {
+            var itemId = itemIds[i];
+            var count = defense.Cost[itemId];
+            var icon = survey.Materials.TryGetValue(itemId, out var material) ? material.Icon : null;
+
+            if (i > 0) json.Append(',');
+
+            json.Append("{\"name\":").AppendText(survey.MaterialName(itemId))
+                .Append(",\"icon\":").AppendText(icon)
+                .Append(",\"count\":").AppendNumber(count)
+                .Append(",\"short\":").AppendNumber(Math.Max(0, count - budget.Left(itemId)))
+                .Append('}');
+        }
+
+        return json;
     }
 
     /// <summary>
@@ -189,22 +228,95 @@ public static class DefenseView
     /// for none) and "typeMode" the mode its type runs in. "managed" is false while the mod leaves the defense alone
     /// because it is broken or not working.
     /// </summary>
-    private static string PowerJson(Defense defense, PowerPolicy? power, bool isChinese)
+    private static StringBuilder AppendPower(this StringBuilder json, Defense defense, PowerPolicy? power, bool isChinese)
     {
-        if (defense.Power is not { } state || power is null) return "null";
+        if (defense.Power is not { } state || power is null) return json.Append("null");
 
         var key = DefenseKey.Of(defense.ConfigId, defense.Position);
 
-        return $"{{\"on\":{Bool(state.IsOn)},\"managed\":{Bool(defense.IsPowerManaged)},\"mode\":{Str(PowerModes.Label(power.ModeOf(key), isChinese))}"
-            + $",\"own\":{ModeName(power.OwnSetting(key))},\"typeOwn\":{ModeName(power.Settings.TypeSetting(defense.ConfigId))}"
-            + $",\"typeMode\":{PowerModeJson(power.TypeMode(defense.ConfigId), isChinese)}}}";
+        return json.Append("{\"on\":").AppendFlag(state.IsOn)
+            .Append(",\"managed\":").AppendFlag(defense.IsPowerManaged)
+            .Append(",\"mode\":").AppendText(PowerModes.Label(power.ModeOf(key), isChinese))
+            .Append(",\"own\":").AppendText(ConfigName(power.OwnSetting(key)))
+            .Append(",\"typeOwn\":").AppendText(ConfigName(power.Settings.TypeSetting(defense.ConfigId)))
+            .Append(",\"typeMode\":").AppendPowerMode(power.TypeMode(defense.ConfigId), isChinese)
+            .Append('}');
     }
 
-    private static string ModeName(PowerMode? mode) => mode is { } set ? Str(PowerModes.ConfigName(set)) : "null";
+    private static string? ConfigName(PowerMode? mode) => mode is { } set ? PowerModes.ConfigName(set) : null;
 
     /// <summary>A mode as its config name and its label, or null.</summary>
-    private static string PowerModeJson(PowerMode? mode, bool isChinese) =>
-        mode is { } set ? $"{{\"name\":{Str(PowerModes.ConfigName(set))},\"label\":{Str(PowerModes.Label(set, isChinese))}}}" : "null";
+    private static StringBuilder AppendPowerMode(this StringBuilder json, PowerMode? mode, bool isChinese) => mode is { } set
+        ? json.Append("{\"name\":").AppendText(PowerModes.ConfigName(set)).Append(",\"label\":").AppendText(PowerModes.Label(set, isChinese)).Append('}')
+        : json.Append("null");
+
+    /// <summary>A packed defense the Install list offers: how many lie in the yard and how many wait in Package Bank.</summary>
+    private static StringBuilder AppendPackages(this StringBuilder json, IReadOnlyList<DefensePackage>? packages)
+    {
+        var count = 0;
+
+        foreach (var package in (packages ?? Array.Empty<DefensePackage>()).Where(package => package.Count > 0).OrderBy(package => package.Name, StringComparer.Ordinal))
+        {
+            if (count++ > 0) json.Append(',');
+
+            json.Append("{\"type\":").AppendNumber(package.ConfigId)
+                .Append(",\"name\":").AppendText(package.Name)
+                .Append(",\"icon\":").AppendText(package.Icon)
+                .Append(",\"yard\":").AppendNumber(package.YardBags.Count)
+                .Append(",\"bank\":").AppendNumber(package.Banked)
+                .Append('}');
+        }
+
+        return json;
+    }
+
+    /// <summary>
+    /// What buying and moving from the panel draws from: the player's Survival Points (null when unreadable), why each
+    /// square that is not the player's can't be bought, and the plans in the game's plan queue.
+    /// </summary>
+    private static StringBuilder AppendLayout(this StringBuilder json, Survey survey) =>
+        json.Append("\"points\":").AppendNumberOrNull(survey.SurvivalPoints)
+            .Append(",\"buy\":{").AppendBuy(survey)
+            .Append("},\"plans\":[").AppendPlans(survey.Plans, survey.Yard)
+            .Append(']');
+
+    /// <summary>Why each square that is not the player's can't be bought, by its game name; null when it can.</summary>
+    private static StringBuilder AppendBuy(this StringBuilder json, Survey survey)
+    {
+        var count = 0;
+
+        foreach (var square in survey.Yard?.Squares ?? Array.Empty<YardSquare>())
+        {
+            if (square.IsOwned) continue;
+            if (count++ > 0) json.Append(',');
+
+            json.AppendText(square.Name).Append(':').AppendText(OutcomeMessage.WhyNotBuy(BuyCheck.Judge(survey, square), survey.IsChinese));
+        }
+
+        return json;
+    }
+
+    /// <summary>Each plan with the grid square it is headed for. Ids are strings, as in the rows.</summary>
+    private static StringBuilder AppendPlans(this StringBuilder json, IReadOnlyList<QueuedPlan>? plans, Yard? yard)
+    {
+        for (var i = 0; plans != null && i < plans.Count; i++)
+        {
+            var plan = plans[i];
+            var place = yard?.Squares.FirstOrDefault(candidate => candidate.Name == plan.Square) is { } square ? yard.PlaceOf(square) : (GridPlace?)null;
+
+            if (i > 0) json.Append(',');
+
+            json.Append("{\"kind\":").AppendText(plan.Kind == PlanKind.Move ? "move" : "install")
+                .Append(",\"id\":\"").AppendNumber(plan.Id).Append('"')
+                .Append(",\"square\":").AppendText(plan.Square)
+                .Append(",\"r\":").AppendNumberOrNull(place?.Row).Append(",\"c\":").AppendNumberOrNull(place?.Column)
+                .Append(",\"name\":").AppendText(plan.Name)
+                .Append(",\"icon\":").AppendText(plan.Icon)
+                .Append('}');
+        }
+
+        return json;
+    }
 
     /// <summary>
     /// The grid's size, every square by row and column with whether it is the player's and its price, and the door and
@@ -231,31 +343,61 @@ public static class DefenseView
 
     private static string BuildYardJson(Yard yard)
     {
-        var squares = yard.Squares.Select(square =>
+        var json = new StringBuilder(64 * yard.Squares.Count);
+
+        json.Append("{\"cols\":").AppendNumber(yard.Columns)
+            .Append(",\"rows\":").AppendNumber(yard.Rows)
+            .Append(",\"straight\":").AppendFlag(yard.HasStraightRows)
+            .Append(",\"squares\":[");
+
+        for (var i = 0; i < yard.Squares.Count; i++)
         {
+            var square = yard.Squares[i];
             var place = yard.PlaceOf(square);
 
-            return $"{{\"n\":{Str(square.Name)},\"r\":{Num(place.Row)},\"c\":{Num(place.Column)},\"own\":{Bool(square.IsOwned)},\"price\":{Num(square.Price)}}}";
-        });
-        var wall = yard.Wall.Select(feature => $"{{\"kind\":{Str(feature.Kind == WallFeatureKind.Door ? "door" : "window")},\"at\":{Dec(yard.ColumnAt(feature.X))}}}");
+            if (i > 0) json.Append(',');
 
-        return $"{{\"cols\":{Num(yard.Columns)},\"rows\":{Num(yard.Rows)},\"straight\":{Bool(yard.HasStraightRows)},\"squares\":[{string.Join(",", squares)}],\"wall\":[{string.Join(",", wall)}]}}";
+            json.Append("{\"n\":").AppendText(square.Name)
+                .Append(",\"r\":").AppendNumber(place.Row)
+                .Append(",\"c\":").AppendNumber(place.Column)
+                .Append(",\"own\":").AppendFlag(square.IsOwned)
+                .Append(",\"price\":").AppendNumber(square.Price)
+                .Append('}');
+        }
+
+        json.Append("],\"wall\":[");
+
+        for (var i = 0; i < yard.Wall.Count; i++)
+        {
+            var feature = yard.Wall[i];
+
+            if (i > 0) json.Append(',');
+
+            json.Append("{\"kind\":").AppendText(feature.Kind == WallFeatureKind.Door ? "door" : "window")
+                .Append(",\"at\":").Append(Dec(yard.ColumnAt(feature.X)))
+                .Append('}');
+        }
+
+        return json.Append("]}").ToString();
     }
 
-    private static string SettingsJson(PanelSettings? settings) => settings is null
-        ? "null"
-        : $"{{\"key\":{Str(settings.Key)},\"layout\":{Bool(settings.LayoutControls)},\"mode\":{Str(PowerModes.ConfigName(settings.DefaultMode))}"
-            + $",\"range\":{Dec(settings.ProximityRange)},\"crawler\":{Dec(settings.CrawlerDodge)},\"armored\":{Dec(settings.ArmoredCrawlerDodge)},\"rate\":{Dec(settings.AttackRate)},\"waves\":{Bool(settings.AllowDuringWaves)}"
-            + $",\"doors\":{Bool(settings.DoorUnlocks)},\"windows\":{Bool(settings.WindowUnlocks)},\"forts\":{Bool(settings.FortificationUnlocks)},\"actions\":{Bool(settings.LayoutActions)}}}";
+    private static StringBuilder AppendSettings(this StringBuilder json, PanelSettings? settings) => settings is null
+        ? json.Append("null")
+        : json.Append("{\"key\":").AppendText(settings.Key)
+            .Append(",\"layout\":").AppendFlag(settings.LayoutControls)
+            .Append(",\"mode\":").AppendText(PowerModes.ConfigName(settings.DefaultMode))
+            .Append(",\"range\":").Append(Dec(settings.ProximityRange))
+            .Append(",\"crawler\":").Append(Dec(settings.CrawlerDodge))
+            .Append(",\"armored\":").Append(Dec(settings.ArmoredCrawlerDodge))
+            .Append(",\"rate\":").Append(Dec(settings.AttackRate))
+            .Append(",\"waves\":").AppendFlag(settings.AllowDuringWaves)
+            .Append(",\"doors\":").AppendFlag(settings.DoorUnlocks)
+            .Append(",\"windows\":").AppendFlag(settings.WindowUnlocks)
+            .Append(",\"forts\":").AppendFlag(settings.FortificationUnlocks)
+            .Append(",\"actions\":").AppendFlag(settings.LayoutActions)
+            .Append('}');
 
     private static string Dec(double value) => Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
-
-    private static string CostJson(Survey survey, int itemId, int count, int shortBy)
-    {
-        var icon = survey.Materials.TryGetValue(itemId, out var material) ? material.Icon : null;
-
-        return $"{{\"name\":{Str(survey.MaterialName(itemId))},\"icon\":{Str(icon)},\"count\":{Num(count)},\"short\":{Num(shortBy)}}}";
-    }
 
     private static int NeededBy(IEnumerable<Defense> defenses, int itemId) => defenses.Sum(defense => defense.Cost.GetValueOrDefault(itemId));
 
@@ -273,10 +415,4 @@ public static class DefenseView
 
         return defense.IsRepairQueued ? "repair" : null;
     }
-
-    private static string Str(string? text) => text is null ? "null" : JsText.Literal(text);
-
-    private static string Num(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-    private static string Bool(bool value) => value ? "true" : "false";
 }

@@ -83,4 +83,17 @@ public sealed record PowerPolicy(PowerSettings Settings, PowerMode Global)
     public PowerMode? OwnSetting(DefenseKey key) => Settings.DefenseSetting(key, Upgrades);
 
     public PowerMode TypeMode(int configId) => Settings.TypeSetting(configId) ?? Global;
+
+    /// <summary>True when every setting is Default, so no defense is switched by the mod.</summary>
+    public bool LeavesAllToGame() => Global == PowerMode.GameDefault && IsAllDefault(Settings.Types.Values) && IsAllDefault(Settings.Defenses.Values);
+
+    private static bool IsAllDefault(IEnumerable<PowerMode> modes)
+    {
+        foreach (var mode in modes)
+        {
+            if (mode != PowerMode.GameDefault) return false;
+        }
+
+        return true;
+    }
 }

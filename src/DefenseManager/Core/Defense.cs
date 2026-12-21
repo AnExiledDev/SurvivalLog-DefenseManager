@@ -35,4 +35,10 @@ public sealed record Defense(
 }
 
 /// <summary>An electrical defense's power switch as the game has it now, and whether the game counts the defense as working.</summary>
-public sealed record DefensePower(bool IsOn, bool IsOperational);
+public sealed record DefensePower(bool IsOn, bool IsOperational)
+{
+    private static readonly DefensePower[] Shared = { new(false, false), new(false, true), new(true, false), new(true, true) };
+
+    /// <summary>One of four shared values, so a read makes no new one per defense.</summary>
+    public static DefensePower Of(bool isOn, bool isOperational) => Shared[(isOn ? 2 : 0) + (isOperational ? 1 : 0)];
+}

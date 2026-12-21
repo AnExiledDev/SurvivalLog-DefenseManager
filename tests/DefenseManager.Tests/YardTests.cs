@@ -165,6 +165,77 @@ public class YardTests
         Assert.Equal("a2", Assert.Single(yard.SquaresOf(stranger)).Name);
     }
 
+    private static Yard Line(params double[] xs) => new(xs.Select((x, i) => new YardSquare($"s{i}", 1, x, 0, true, 0)).ToArray(), Array.Empty<WallFeature>());
+
+    [Fact]
+    public void A_square_exactly_at_the_match_distance_counts_and_one_further_does_not()
+    {
+        var yard = Line(0);
+
+        Assert.Equal("s0", yard.SquareAt(new Spot(Yard.MatchDistance, 0, 0))?.Name);
+        Assert.Equal("s0", yard.SquareAt(new Spot(0, 0, -Yard.MatchDistance))?.Name);
+        Assert.Null(yard.SquareAt(new Spot(Yard.MatchDistance + 0.001, 0, 0)));
+    }
+
+    /// <summary>The squares are looked up by area now; a tie must still go the way it always has, to the later square.</summary>
+    [Fact]
+    public void Of_two_squares_as_near_the_later_one_counts()
+    {
+        Assert.Equal("s1", Line(-0.25, 0.25).SquareAt(new Spot(0, 0, 0))?.Name);
+        Assert.Equal("s1", Line(0.25, -0.25).SquareAt(new Spot(0, 0, 0))?.Name);
+    }
+
+    /// <summary>Every spot over a big yard, cell edges included, lands where a check of every square puts it.</summary>
+    [Fact]
+    public void Looking_only_near_the_spot_finds_the_same_square_as_checking_every_square()
+    {
+        var squares = new List<YardSquare>();
+
+        for (var row = 0; row < 12; row++)
+        {
+            for (var column = 0; column < 12; column++) squares.Add(new YardSquare($"r{row}c{column}", row + 1, -20 + column * 0.7, -row * 0.7, row < 4, 5));
+        }
+
+        var yard = new Yard(squares, Array.Empty<WallFeature>());
+
+        for (var x = -21.0; x <= -11.0; x += 0.05)
+        {
+            for (var z = -9.0; z <= 1.0; z += 0.05)
+            {
+                var spot = new Spot(x, 0, z);
+
+                Assert.Same(NearestOfAll(squares, spot), yard.SquareAt(spot));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_yard_far_from_the_middle_of_the_world_still_finds_its_squares()
+    {
+        var yard = Line(2e9, 2e9 + 0.7);
+
+        Assert.Equal("s1", yard.SquareAt(new Spot(2e9 + 0.6, 0, 0))?.Name);
+        Assert.Null(yard.SquareAt(new Spot(0, 0, 0)));
+    }
+
+    private static YardSquare? NearestOfAll(IReadOnlyList<YardSquare> squares, Spot spot)
+    {
+        YardSquare? nearest = null;
+        var nearestDistance = Yard.MatchDistance * Yard.MatchDistance;
+
+        foreach (var square in squares)
+        {
+            var distance = (square.X - spot.X) * (square.X - spot.X) + (square.Z - spot.Z) * (square.Z - spot.Z);
+
+            if (distance > nearestDistance) continue;
+
+            nearest = square;
+            nearestDistance = distance;
+        }
+
+        return nearest;
+    }
+
     [Fact]
     public void A_defense_with_no_square_names_is_on_the_nearest_square_or_on_none()
     {

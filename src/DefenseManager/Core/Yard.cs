@@ -53,18 +53,43 @@ public sealed class Yard
     /// <summary>How far past the row by the house a door or window may stand and still be in the wall along it.</summary>
     public const double WallDistance = 1.4;
 
+    /// <summary>
+    /// The squares are filed in cells this wide, wider than <see cref="MatchDistance"/>, so a square close enough to a spot
+    /// is in the spot's cell or one next to it.
+    /// </summary>
+    private const double CellSize = 0.6;
+
+    /// <summary>Past this far from the middle of the world a cell number would not fit, so those spots are checked against every square.</summary>
+    private const double CellReach = 1e9;
+
     private readonly double[] _columns;
     private readonly double[] _rows;
     private readonly Dictionary<string, YardSquare> _byName = new();
+    private readonly Dictionary<YardSquare, GridPlace> _places = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(long X, long Z), List<int>> _cells = new();
+    private readonly bool _isFiled;
 
+    /// <summary>
+    /// Every square's place and cell is worked out here once, since the panel asks where each defense stands on every
+    /// refresh and the game hands back the same yard until a square changes hands.
+    /// </summary>
     public Yard(IReadOnlyList<YardSquare> squares, IReadOnlyList<WallFeature> wall)
     {
         Squares = squares;
         Wall = wall;
         _columns = Lines(squares.Select(square => square.X)).OrderBy(x => x).ToArray();
         _rows = RowsFromHouse(squares);
+        _isFiled = squares.All(square => IsInReach(square.X, square.Z));
 
-        foreach (var square in squares) _byName.TryAdd(square.Name, square);
+        for (var i = 0; i < squares.Count; i++)
+        {
+            var square = squares[i];
+
+            _byName.TryAdd(square.Name, square);
+            _places.TryAdd(square, new GridPlace(RowOf(square.Z), ColumnOf(square.X)));
+
+            if (_isFiled) File(i, square);
+        }
 
         HasStraightRows = squares.All(square => RowOf(square.Z) == square.Row);
     }
@@ -121,28 +146,39 @@ public sealed class Yard
         return 1 + (x - _columns[0]) / step;
     }
 
-    public GridPlace PlaceOf(YardSquare square) => new(RowOf(square.Z), ColumnOf(square.X));
+    public GridPlace PlaceOf(YardSquare square) => _places.TryGetValue(square, out var place) ? place : new GridPlace(RowOf(square.Z), ColumnOf(square.X));
 
-    /// <summary>The square a defense stands on, or null when it stands on none.</summary>
+    /// <summary>
+    /// The square a defense stands on, or null when it stands on none: the nearest square within reach, and of two as
+    /// near, the later one in <see cref="Squares"/>. Only the squares in the cells around the spot are looked at.
+    /// </summary>
     public YardSquare? SquareAt(Spot spot)
     {
-        YardSquare? best = null;
+        if (!_isFiled || !IsInReach(spot.X, spot.Z)) return SquareAtOfAll(spot);
+
+        var best = -1;
         var bestDistance = MatchDistance * MatchDistance;
+        var (column, row) = CellOf(spot.X, spot.Z);
 
-        for (var i = 0; i < Squares.Count; i++)
+        for (var x = column - 1; x <= column + 1; x++)
         {
-            var square = Squares[i];
-            var dx = square.X - spot.X;
-            var dz = square.Z - spot.Z;
-            var distance = dx * dx + dz * dz;
+            for (var z = row - 1; z <= row + 1; z++)
+            {
+                if (!_cells.TryGetValue((x, z), out var filed)) continue;
 
-            if (distance > bestDistance) continue;
+                foreach (var i in filed)
+                {
+                    var distance = DistanceSquared(Squares[i], spot);
 
-            best = square;
-            bestDistance = distance;
+                    if (distance > bestDistance || distance == bestDistance && i < best) continue;
+
+                    best = i;
+                    bestDistance = distance;
+                }
+            }
         }
 
-        return best;
+        return best < 0 ? null : Squares[best];
     }
 
     /// <summary>The row and column a defense stands on, or null when it stands on no square.</summary>
@@ -167,8 +203,58 @@ public sealed class Yard
         return SquareAt(defense.Position) is { } nearest ? new[] { nearest } : Array.Empty<YardSquare>();
     }
 
-    /// <summary>The square a defense was placed on, or null when it is on none.</summary>
-    public YardSquare? AnchorOf(Defense defense) => SquaresOf(defense) is { Count: > 0 } squares ? squares[0] : null;
+    /// <summary>The square a defense was placed on, or null when it is on none: the first of <see cref="SquaresOf"/>.</summary>
+    public YardSquare? AnchorOf(Defense defense)
+    {
+        for (var i = 0; defense.Squares != null && i < defense.Squares.Count; i++)
+        {
+            if (_byName.TryGetValue(defense.Squares[i], out var square)) return square;
+        }
+
+        return SquareAt(defense.Position);
+    }
+
+    /// <summary>Every square looked at in turn, for a spot or a yard the cells can't hold.</summary>
+    private YardSquare? SquareAtOfAll(Spot spot)
+    {
+        YardSquare? best = null;
+        var bestDistance = MatchDistance * MatchDistance;
+
+        for (var i = 0; i < Squares.Count; i++)
+        {
+            var square = Squares[i];
+            var distance = DistanceSquared(square, spot);
+
+            if (distance > bestDistance) continue;
+
+            best = square;
+            bestDistance = distance;
+        }
+
+        return best;
+    }
+
+    private static double DistanceSquared(YardSquare square, Spot spot)
+    {
+        var dx = square.X - spot.X;
+        var dz = square.Z - spot.Z;
+
+        return dx * dx + dz * dz;
+    }
+
+    private void File(int index, YardSquare square)
+    {
+        var cell = CellOf(square.X, square.Z);
+
+        if (!_cells.TryGetValue(cell, out var filed)) _cells[cell] = filed = new List<int>();
+
+        filed.Add(index);
+    }
+
+    private static (long X, long Z) CellOf(double x, double z) => ((long)Math.Floor(x / CellSize), (long)Math.Floor(z / CellSize));
+
+    /// <summary>False for a coordinate that is not a number, too.</summary>
+    private static bool IsInReach(double x, double z) => Math.Abs(x) < CellReach && Math.Abs(z) < CellReach;
 
     /// <summary>Every distinct z, from the house outward. The house is on the side of the game's first row.</summary>
     private static double[] RowsFromHouse(IReadOnlyList<YardSquare> squares)

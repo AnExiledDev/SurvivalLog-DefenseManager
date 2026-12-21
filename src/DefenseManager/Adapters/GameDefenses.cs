@@ -32,6 +32,7 @@ internal sealed class GameDefenses : IDefenseGame
     private static string CheckFailed => Texts.CheckFailed.Pick(GameLanguage.IsChinese());
 
     private static readonly IReadOnlyDictionary<int, int> NoCost = new Dictionary<int, int>();
+    private static readonly Comparer<QueuedPlan> ById = Comparer<QueuedPlan>.Create((a, b) => a.Id.CompareTo(b.Id));
 
     private readonly Action<string> _log;
     private readonly HashSet<string> _reportedFailures = new();
@@ -43,7 +44,12 @@ internal sealed class GameDefenses : IDefenseGame
 
     private readonly IconLoad _icons;
     private readonly GameYard _yard;
+    private readonly DefenseParts _parts;
+    private readonly JobQueue _jobs;
     private int _loggedDefenseCount = -1;
+
+    /// <summary>Whether this read has the character's jobs. If not, each defense asks the game, as before.</summary>
+    private bool _hasJobs;
 
     // The panel reads every second. What a defense or a material shows (its name, icon and the actions behind its
     // buttons) comes from table rows that never change, so each is read once per table, language and icon set.
@@ -52,14 +58,21 @@ internal sealed class GameDefenses : IDefenseGame
     private int? _staminaRule;
     private Il2CppSystem.Collections.Generic.List<string>? _cells;
 
+    // What a repair cost is worked out from, read once per read: the part every repair takes, and each type's
+    // durability per part.
+    private int? _partItemId;
+    private readonly Dictionary<int, float> _hpPerUnit = new();
+
     /// <summary>The world as last found, so the Layout check, made every frame, does not ask the game for it each time.</summary>
     private BattleLogicWorld? _world;
 
-    public GameDefenses(Action<string> log)
+    public GameDefenses(Action<string> log, DefenseParts parts)
     {
         _log = log;
         _icons = new IconLoad(log);
         _yard = new GameYard(log);
+        _parts = parts;
+        _jobs = new JobQueue(log);
     }
 
     /// <summary>What a furniture row gives a defense, or null for a row that is not a defense.</summary>
@@ -212,7 +225,10 @@ internal sealed class GameDefenses : IDefenseGame
         if (actions == null || conditions == null) return new DefenseRead.NotReady(NoWorld);
 
         _actions.Clear();
+        _partItemId = null;
+        _hpPerUnit.Clear();
         _icons.Start(ScanIcons);
+        ReadJobs(actions, role);
 
         var isChinese = GameLanguage.IsChinese();
         var tables = new TableKey(config.Pointer.ToInt64(), isChinese, _icons.Current);
@@ -222,10 +238,11 @@ internal sealed class GameDefenses : IDefenseGame
         _items.Follow(tables);
 
         var plans = world._InstallPlanManager;
-        var defenses = ReadDefenses(agents, config, actions, conditions, world._PowerManager, plans, role.InstanceId, tables.Icons);
+        var load = GamePower.ReadLoad(world);
+        var defenses = ReadDefenses(agents, config, load, actions, conditions, world._PowerManager, plans, role.InstanceId, tables.Icons);
         var materials = ReadMaterials(config, defenses, tables.Icons);
         var isWaveLocked = !WaveLockPatch.AllowsWaves && (world._TowerWaveManager?.IsWaveOperationLocked() ?? false);
-        var survey = new Survey(defenses, PositionOf(role), materials, ReadQueueOnStart(role, actions), isWaveLocked, IsHome(agents), ReadStamina(config, role), isChinese, _yard.Read(world, config, GamePower.ReadLoad(world)),
+        var survey = new Survey(defenses, PositionOf(role), materials, ReadQueueOnStart(role, actions), isWaveLocked, IsHome(agents), ReadStamina(config, role), isChinese, _yard.Read(world, config, load),
             ReadPackages(config, agents, role, plans, tables.Icons), IsInstalling(plans), ReadSurvivalPoints(world), ReadDefenseLevel(), ReadPlans(config, agents, actions, role.InstanceId, plans, tables.Icons));
 
         LogDefenseCount(defenses.Count);
@@ -533,13 +550,13 @@ internal sealed class GameDefenses : IDefenseGame
 
             foreach (var target in targets)
             {
-                if (!actions.HasActionWithTarget(roleId, target.Key)) continue;
+                if (!HasJobFor(actions, roleId, target.Key)) continue;
                 if (configIdOf(target.Key) is not { } configId || FactsOf(config, configId, icons) is not { } facts) continue;
 
                 found.Add(new QueuedPlan(kind, target.Key, target.Value, facts.Name, facts.Icon));
             }
 
-            found.Sort(start, found.Count - start, Comparer<QueuedPlan>.Create((a, b) => a.Id.CompareTo(b.Id)));
+            found.Sort(start, found.Count - start, ById);
         }
     }
 
@@ -578,20 +595,16 @@ internal sealed class GameDefenses : IDefenseGame
     private static bool IsAfterDisaster(BattleLogicWorld world) => world._GameTimeManager?.WorldStateType == WorldStateType.PostDisaster;
 
     /// <summary>One defense that cannot be read is left out of the panel; the rest still are.</summary>
-    private List<Defense> ReadDefenses(AgentManager agents, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
+    private List<Defense> ReadDefenses(AgentManager agents, ConfigManager config, GameLoad load, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
     {
-        var found = agents.GetHomeFurnituresBySlotType(DefenseSlot);
-        var defenses = new List<Defense>();
+        var parts = _parts.Read(agents, config, load);
+        var defenses = new List<Defense>(parts.Count);
 
-        for (var i = 0; found != null && i < found.Count; i++)
+        for (var i = 0; i < parts.Count; i++)
         {
-            var furniture = found[i];
-
-            if (furniture == null || furniture.IsDead) continue;
-
             try
             {
-                if (ReadDefense(furniture, config, actions, conditions, power, plans, roleId, icons) is { } defense) defenses.Add(defense);
+                if (ReadDefense(parts[i], config, actions, conditions, power, plans, roleId, icons) is { } defense) defenses.Add(defense);
             }
             catch (Exception ex)
             {
@@ -606,60 +619,57 @@ internal sealed class GameDefenses : IDefenseGame
     /// The slot is checked against the furniture table too: the game's Repair button test
     /// (Furniture.ShouldShowTowerRepairBtn) does the same before it reads the durability.
     /// </summary>
-    private Defense? ReadDefense(Furniture furniture, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
+    private Defense? ReadDefense(DefensePart part, ConfigManager config, ActionManager actions, ConditionSetManager conditions, PowerManager? power, InstallPlanManager? plans, long roleId, IconIndex icons)
     {
-        var configId = furniture.AgentConfigId;
-        var facts = FactsOf(config, configId, icons);
+        var facts = FactsOf(config, part.ConfigId, icons);
 
-        if (facts == null) return null;
+        if (facts == null || !part.TryReadState(out var state)) return null;
 
-        var durability = AgentTools.GetAgentComponent<FurnitureDurabilityComponent>(furniture);
-
-        if (durability == null) return null;
-
-        var id = furniture.InstanceId;
-        var current = durability.CurrentDurability;
-        var max = durability.MaxDurability;
-        var (cost, blockedReason) = max > 0 && current < max ? ReadRepair(furniture, config, conditions, facts, current, max) : (NoCost, null);
-        _actions[id] = (facts.RepairAction, facts.RemoveAction);
+        var position = part.Position();
+        var (cost, blockedReason) = state.IsDamaged ? ReadRepair(part, config, conditions, facts, state) : (NoCost, null);
+        var (isRepairQueued, isRemovalQueued) = ReadQueued(actions, roleId, part.Id, facts);
+        _actions[part.Id] = (facts.RepairAction, facts.RemoveAction);
 
         return new Defense(
-            id,
-            configId,
+            part.Id,
+            part.ConfigId,
             facts.Name,
             facts.Icon,
-            current,
-            max,
-            durability.IsBrokenTowerDevice(),
-            PositionOf(furniture),
+            state.Current,
+            state.Max,
+            state.IsBroken,
+            position,
             cost,
             blockedReason,
-            actions.HasActionInQueue(roleId, facts.RepairAction, id),
-            IsRemovalQueued(actions, roleId, id, facts.RemoveAction),
-            facts.IsElectrical ? ReadPower(furniture, power) : null,
-            CoveredSquares(plans, furniture));
+            isRepairQueued,
+            isRemovalQueued,
+            facts.IsElectrical ? ReadPower(part, state, power) : null,
+            CoveredSquares(plans, part, position));
     }
 
     /// <summary>
     /// The yard squares a defense covers, the one it was placed on first, from InstallPlanManager.GetFurnitureCoveredCells
     /// (the game finds a defense's area on the ground with it). Null for a defense on one square: the panel puts that
-    /// one on the square nearest it. The same list is filled for every defense.
+    /// one on the square nearest it. The game works them out from the slot the defense was put in, which changes only
+    /// when the defense is moved, and a move changes where it stands too, so they are read again only then.
     /// </summary>
-    private IReadOnlyList<string>? CoveredSquares(InstallPlanManager? plans, Furniture furniture)
+    private IReadOnlyList<string>? CoveredSquares(InstallPlanManager? plans, DefensePart part, Spot position)
     {
         if (plans == null) return null;
+
+        if (part.Squares.TryGet(position, out var kept)) return kept;
 
         try
         {
             var cells = _cells ??= new Il2CppSystem.Collections.Generic.List<string>();
 
-            if (!plans.GetFurnitureCoveredCells(furniture, cells) || cells.Count < 2) return null;
+            if (!plans.GetFurnitureCoveredCells(part.Furniture, cells) || cells.Count < 2) return part.Squares.Keep(position, null);
 
             var names = new string[cells.Count];
 
             for (var i = 0; i < cells.Count; i++) names[i] = cells[i];
 
-            return names;
+            return part.Squares.Keep(position, names);
         }
         catch (Exception ex)
         {
@@ -717,67 +727,87 @@ internal sealed class GameDefenses : IDefenseGame
     /// The switch as the game has it and whether the game counts the defense as working. A read that throws shows the
     /// defense as switched off and not working, so the panel offers its settings but never claims the mod runs it.
     /// </summary>
-    private DefensePower ReadPower(Furniture furniture, PowerManager? power)
+    private DefensePower ReadPower(DefensePart part, DefenseState state, PowerManager? power)
     {
         try
         {
-            var device = AgentTools.GetAgentComponent<TowerDeviceComponent>(furniture);
-
-            return new DefensePower(power?.IsConsumerOn(furniture.InstanceId) ?? false, device?.IsOperational() ?? false);
+            return DefensePower.Of(power?.IsConsumerOn(part.Id) ?? false, state.IsOperational);
         }
         catch (Exception ex)
         {
             ReportOnce("power state", ex);
 
-            return new DefensePower(IsOn: false, IsOperational: false);
+            return DefensePower.Of(isOn: false, isOperational: false);
         }
     }
 
-    /// <summary>The game files a removal under its own id or the one it maps it to for the time of day, so either counts.</summary>
-    private static bool IsRemovalQueued(ActionManager actions, long roleId, long defenseId, int removeAction)
+    /// <summary>
+    /// Whether a repair and a removal of the defense are lined up. Most defenses have no job at all, so that is asked
+    /// first. The game files a removal under its own id or the one it maps it to for the time of day, so either counts.
+    /// </summary>
+    private (bool Repair, bool Removal) ReadQueued(ActionManager actions, long roleId, long defenseId, FurnitureFacts facts)
     {
-        var mapped = ActionManager.MapDemolishActionByWorldState(removeAction);
+        if (!HasJobFor(actions, roleId, defenseId)) return (false, false);
 
-        return actions.HasActionInQueue(roleId, removeAction, defenseId) || (mapped != removeAction && actions.HasActionInQueue(roleId, mapped, defenseId));
+        var removeAction = facts.RemoveAction;
+        var mapped = ActionManager.MapDemolishActionByWorldState(removeAction);
+        var isRemovalQueued = HasJob(actions, roleId, removeAction, defenseId) || (mapped != removeAction && HasJob(actions, roleId, mapped, defenseId));
+
+        return (HasJob(actions, roleId, facts.RepairAction, defenseId), isRemovalQueued);
     }
+
+    /// <summary>The character's jobs, read once so the defenses and plans below need no game call each.</summary>
+    private void ReadJobs(ActionManager actions, LeadingRole role)
+    {
+        try
+        {
+            _jobs.Read(actions, role);
+            _hasJobs = true;
+        }
+        catch (Exception ex)
+        {
+            _hasJobs = false;
+            ReportOnce("job queue", ex);
+        }
+    }
+
+    private bool HasJobFor(ActionManager actions, long roleId, long target) => _hasJobs ? _jobs.HasTarget(target) : actions.HasActionWithTarget(roleId, target);
+
+    private bool HasJob(ActionManager actions, long roleId, int action, long target) => _hasJobs ? _jobs.Has(action, target) : actions.HasActionInQueue(roleId, action, target);
 
     /// <summary>
     /// What a full repair costs now and the game's reason for refusing it, null when it would allow it. A cost or a
     /// check that cannot be read blocks the repair rather than letting it through on a guess.
     /// </summary>
-    private (IReadOnlyDictionary<int, int> Cost, string? BlockedReason) ReadRepair(Furniture furniture, ConfigManager config, ConditionSetManager conditions, FurnitureFacts facts, int current, int max)
+    private (IReadOnlyDictionary<int, int> Cost, string? BlockedReason) ReadRepair(DefensePart part, ConfigManager config, ConditionSetManager conditions, FurnitureFacts facts, DefenseState state)
     {
         if (!facts.HasRepair) return (NoCost, NoRepair);
 
-        var cost = ReadCost(furniture, max - current, max);
+        var cost = ReadCost(part, state.Max - state.Current, state.Max);
 
         if (cost == null) return (NoCost, CostUnreadable);
 
-        return (cost, WhyRepairRefused(config, conditions, facts.RepairConditionSetId, furniture.InstanceId));
+        return (cost, WhyRepairRefused(config, conditions, facts.RepairConditionSetId, part.Id));
     }
 
     /// <summary>
-    /// The cost the repair action itself charges. The game answers null when the repair takes no material, so that
-    /// reads as free; zero counts are dropped.
+    /// The cost the repair action itself charges (TowerRepairMaterial.BuildCost). The game answers null when the repair
+    /// takes no material, so that reads as free; zero counts are dropped. When repairs take the repair part, the game
+    /// works the cost out from the durability missing and the type's durability per part alone, so a defense keeps its
+    /// cost until one of those changes. Without the repair part the cost depends on the defense's device, and is read
+    /// every time.
     /// </summary>
-    private IReadOnlyDictionary<int, int>? ReadCost(Furniture furniture, int missing, int max)
+    private IReadOnlyDictionary<int, int>? ReadCost(DefensePart part, int missing, int max)
     {
         try
         {
-            var device = AgentTools.GetAgentComponent<TowerDeviceComponent>(furniture);
-            var built = TowerRepairMaterial.BuildCost(furniture.AgentConfigId, device, missing, max);
-            var cost = new Dictionary<int, int>();
+            var partItemId = _partItemId ??= TowerRepairMaterial.PartItemId;
 
-            if (built == null) return cost;
+            if (partItemId <= 0) return BuildCost(part, missing, max);
 
-            foreach (var itemId in built.Keys)
-            {
-                var count = built[itemId];
+            var key = (missing, max, partItemId, HpPerUnit(part.ConfigId));
 
-                if (count > 0) cost[itemId] = count;
-            }
-
-            return cost;
+            return part.Cost.TryGet(key, out var kept) ? kept : part.Cost.Keep(key, BuildCost(part, missing, max));
         }
         catch (Exception ex)
         {
@@ -785,6 +815,32 @@ internal sealed class GameDefenses : IDefenseGame
 
             return null;
         }
+    }
+
+    private IReadOnlyDictionary<int, int> BuildCost(DefensePart part, int missing, int max)
+    {
+        var built = TowerRepairMaterial.BuildCost(part.ConfigId, part.Device, missing, max);
+
+        if (built == null) return NoCost;
+
+        var cost = new Dictionary<int, int>();
+
+        foreach (var itemId in built.Keys)
+        {
+            var count = built[itemId];
+
+            if (count > 0) cost[itemId] = count;
+        }
+
+        return cost;
+    }
+
+    /// <summary>A type's durability per repair part, which a winter save raises with the character's repair skill.</summary>
+    private float HpPerUnit(int configId)
+    {
+        if (_hpPerUnit.TryGetValue(configId, out var known)) return known;
+
+        return _hpPerUnit[configId] = TowerRepairMaterial.GetEffectiveHpPerUnit(configId);
     }
 
     /// <summary>
@@ -930,7 +986,7 @@ internal sealed class GameDefenses : IDefenseGame
     }
 
     /// <summary>An agent with no position stands at the origin: the walk order is then only a guess, never a refusal.</summary>
-    internal static Spot PositionOf(BaseAgent agent)
+    private static Spot PositionOf(BaseAgent agent)
     {
         var transform = AgentTools.GetAgentComponent<TransformComponent>(agent);
 

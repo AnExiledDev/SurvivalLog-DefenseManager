@@ -23,23 +23,33 @@ internal sealed class GamePower : IPowerGame
     // language. A type that has no power switch is kept as null and its defenses are not read at all.
     private readonly RowCache<TableKey, string> _names = new();
 
-    // The zombies are read only if the pass asks about them (see PowerControl), from the game objects of the latest read.
+    private readonly DefenseParts _parts;
+    private readonly ZombieParts _zombies;
+
+    // The zombies are read only if the pass asks about them (see PowerControl), from the game objects of the latest
+    // read, and at most once per read.
     private readonly Func<IReadOnlyList<Spot>> _readZombies;
     private readonly Func<bool> _hasZombies;
+    private static readonly List<ZombiePart> NoZombies = new();
+    private List<ZombiePart>? _livingZombies;
+    private bool _wereZombiesRead;
 
     // Filled again by each read. A scene is used only within the pass or press that read it, so the lists can be reused.
     private readonly List<PowerUnit> _units = new();
     private readonly List<Spot> _zombieSpots = new();
     private AgentManager? _agents;
     private TowerWaveManager? _waves;
+    private GameLoad _load;
 
     // The tower table the upgrade chain was read from, held so its address cannot be reused by another table.
     private Il2CppSystem.Collections.Generic.Dictionary<int, Config_TowerDevice>? _towerTable;
     private UpgradeChain _upgrades = UpgradeChain.None;
 
-    public GamePower(Action<string> log)
+    public GamePower(Action<string> log, DefenseParts parts)
     {
         _log = log;
+        _parts = parts;
+        _zombies = new ZombieParts(log);
         _readZombies = ReadZombies;
         _hasZombies = HasZombies;
     }
@@ -129,10 +139,25 @@ internal sealed class GamePower : IPowerGame
 
         if (power == null || clock == null) return null;
 
+        var load = ReadLoad(world);
         _agents = agents;
         _waves = waves;
+        _load = load;
+        LetGoOfZombies();
 
-        return new PowerScene(ReadUnits(agents, config, power), waves?.IsWaveActive() ?? false, new LazyList<Spot>(_readZombies), clock.GetTotalSeconds(), power.IsLocked, ReadLoad(world)) { HasZombies = _hasZombies };
+        return new PowerScene(ReadUnits(agents, config, load, power), waves?.IsWaveActive() ?? false, new LazyList<Spot>(_readZombies), clock.GetTotalSeconds(), power.IsLocked, load) { HasZombies = _hasZombies };
+    }
+
+    /// <summary>
+    /// The zombies kept by the last read are dropped once a whole pass goes by without reading them, so a base that
+    /// stops asking about zombies does not hold on to their game objects.
+    /// </summary>
+    private void LetGoOfZombies()
+    {
+        if (!_wereZombiesRead) _zombies.Forget();
+
+        _wereZombiesRead = false;
+        _livingZombies = null;
     }
 
     /// <summary>
@@ -146,23 +171,19 @@ internal sealed class GamePower : IPowerGame
         return new GameLoad(world.Pointer.ToInt64(), save?.Pointer.ToInt64() ?? 0);
     }
 
-    private List<PowerUnit> ReadUnits(AgentManager agents, ConfigManager config, PowerManager power)
+    private List<PowerUnit> ReadUnits(AgentManager agents, ConfigManager config, GameLoad load, PowerManager power)
     {
-        var found = agents.GetHomeFurnituresBySlotType(GameDefenses.DefenseSlot);
+        var parts = _parts.Read(agents, config, load);
         var units = _units;
 
         units.Clear();
         _names.Follow(new TableKey(config.Pointer.ToInt64(), GameLanguage.IsChinese(), IconIndex.Empty));
 
-        for (var i = 0; found != null && i < found.Count; i++)
+        for (var i = 0; i < parts.Count; i++)
         {
-            var furniture = found[i];
-
-            if (furniture == null || furniture._IsDead_k__BackingField) continue;
-
             try
             {
-                if (ReadUnit(furniture, config, power) is { } unit) units.Add(unit);
+                if (ReadUnit(parts[i], config, power) is { } unit) units.Add(unit);
             }
             catch (Exception ex)
             {
@@ -178,19 +199,15 @@ internal sealed class GamePower : IPowerGame
     /// read: the pass switches nothing else, and a power button on any other defense answers that it has no switch,
     /// which is what a defense left out of the read answers too.
     /// </summary>
-    private PowerUnit? ReadUnit(Furniture furniture, ConfigManager config, PowerManager power)
+    private PowerUnit? ReadUnit(DefensePart part, ConfigManager config, PowerManager power)
     {
-        var configId = furniture._AgentConfigId_k__BackingField;
+        if (NameOfSwitched(config, part.ConfigId) is not { } name) return null;
 
-        if (NameOfSwitched(config, configId) is not { } name) return null;
+        var hasState = part.TryReadState(out var state);
+        var isBroken = !hasState || state.IsBroken;
+        var isOperational = hasState && state.IsOperational;
 
-        var id = furniture._InstanceId_k__BackingField;
-        var durability = AgentTools.GetAgentComponent<FurnitureDurabilityComponent>(furniture);
-        var device = AgentTools.GetAgentComponent<TowerDeviceComponent>(furniture);
-        var isBroken = durability == null || durability.IsBrokenTowerDevice();
-        var isOperational = device != null && device.IsOperational();
-
-        return new PowerUnit(id, configId, name, GameDefenses.PositionOf(furniture), IsElectrical: true, isBroken, isOperational, power.IsConsumerOn(id));
+        return new PowerUnit(part.Id, part.ConfigId, name, part.Position(), IsElectrical: true, isBroken, isOperational, power.IsConsumerOn(part.Id));
     }
 
     /// <summary>The name of an electrical defense type, or null for a type that is not one.</summary>
@@ -205,38 +222,20 @@ internal sealed class GamePower : IPowerGame
     }
 
     /// <summary>
-    /// The living zombies at the base, read from the id list the wave manager keeps of them, which takes in stray
-    /// zombies spawned between waves as well as a wave's (GetAliveZombieIds hands a list out as
-    /// an IL2CPP IReadOnlyList, which is clumsier to walk from here). A zombie that is gone, dead or has no position is
-    /// skipped, never put at the map's origin where it would wake the defenses there. A read that throws stops the
-    /// pass, as a failed read of the rest of the scene does: switching on a guess about the zombies could turn a
-    /// defense off with zombies at the door.
+    /// Where the living zombies at the base are (see <see cref="ZombieParts"/>). A read that throws stops the pass, as a
+    /// failed read of the rest of the scene does: switching on a guess about the zombies could turn a defense off with
+    /// zombies at the door.
     /// </summary>
     private IReadOnlyList<Spot> ReadZombies()
     {
+        var spots = _zombieSpots;
+        var living = LivingZombies();
+
+        spots.Clear();
+
         try
         {
-            var ids = _waves?.aliveZombieIds;
-            var wanderers = _waves?.doorWanderIds;
-            var spots = _zombieSpots;
-
-            spots.Clear();
-
-            for (var i = 0; _agents != null && ids != null && i < ids.Count; i++)
-            {
-                if (IsDoorWanderer(wanderers, ids[i])) continue;
-
-                var zombie = _agents.GetAgent(ids[i]);
-
-                if (zombie == null || zombie._IsDead_k__BackingField) continue;
-
-                var transform = AgentTools.GetAgentComponent<TransformComponent>(zombie);
-
-                if (transform == null) continue;
-
-                var position = transform.Position;
-                spots.Add(new Spot(position.x, position.y, position.z));
-            }
+            for (var i = 0; i < living.Count; i++) spots.Add(living[i].Position());
 
             return spots;
         }
@@ -248,27 +247,20 @@ internal sealed class GamePower : IPowerGame
         }
     }
 
-    /// <summary>
-    /// Whether <see cref="ReadZombies"/> would find any zombie, without reading positions: it skips the same zombies and
-    /// stops at the first one it would keep. A read that throws stops the pass, as there.
-    /// </summary>
-    private bool HasZombies()
+    /// <summary>Whether <see cref="ReadZombies"/> would find any zombie, without reading where they are.</summary>
+    private bool HasZombies() => LivingZombies().Count > 0;
+
+    private List<ZombiePart> LivingZombies()
     {
+        if (_livingZombies != null) return _livingZombies;
+
+        if (_agents == null || _waves == null) return _livingZombies = NoZombies;
+
         try
         {
-            var ids = _waves?.aliveZombieIds;
-            var wanderers = _waves?.doorWanderIds;
+            _wereZombiesRead = true;
 
-            for (var i = 0; _agents != null && ids != null && i < ids.Count; i++)
-            {
-                if (IsDoorWanderer(wanderers, ids[i])) continue;
-
-                var zombie = _agents.GetAgent(ids[i]);
-
-                if (zombie != null && !zombie._IsDead_k__BackingField && AgentTools.GetAgentComponent<TransformComponent>(zombie) != null) return true;
-            }
-
-            return false;
+            return _livingZombies = _zombies.Read(_agents, _waves, _load);
         }
         catch (Exception ex)
         {
@@ -277,13 +269,6 @@ internal sealed class GamePower : IPowerGame
             throw;
         }
     }
-
-    /// <summary>
-    /// The few zombies that wander by the front door between waves. They never attack doors, windows or defenses, so they
-    /// don't count as zombies at the base. The game takes them off this list when a wave starts and they join it.
-    /// </summary>
-    private static bool IsDoorWanderer(Il2CppSystem.Collections.Generic.List<long>? wanderers, long id) =>
-        wanderers != null && wanderers.Count > 0 && wanderers.Contains(id);
 
     private void ReportOnce(string operation, Exception ex)
     {

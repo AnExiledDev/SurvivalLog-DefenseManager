@@ -53,7 +53,15 @@ internal sealed class FakePowerGame : IPowerGame
     /// <summary>How many times a pass asked only whether there are any zombies, which reads no positions.</summary>
     public int ZombieChecks { get; private set; }
 
-    public PowerScene? ReadPower() => IsNoGame ? null : new PowerScene(Defenses.ToList(), IsWaveRunning, new LazyList<Spot>(ReadZombies), Clock, IsLocked, Load) { HasZombies = AnyZombie };
+    /// <summary>How many times the defenses were read. Each read walks every defense in the game.</summary>
+    public int PowerReads { get; private set; }
+
+    public PowerScene? ReadPower()
+    {
+        PowerReads++;
+
+        return IsNoGame ? null : new PowerScene(Defenses.ToList(), IsWaveRunning, new LazyList<Spot>(ReadZombies), Clock, IsLocked, Load) { HasZombies = AnyZombie };
+    }
 
     private bool AnyZombie()
     {

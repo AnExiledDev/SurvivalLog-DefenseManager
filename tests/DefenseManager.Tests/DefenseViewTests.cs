@@ -414,4 +414,16 @@ public class DefenseViewTests
         Assert.False(view.GetProperty("forts").GetBoolean());
         Assert.False(view.GetProperty("actions").GetBoolean());
     }
+
+    /// <summary>A read hands every electrical defense one of four shared power values; each must say what was read.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void A_shared_power_value_matches_the_switch_and_whether_the_defense_works(bool isOn, bool isOperational)
+    {
+        Assert.Equal(new DefensePower(isOn, isOperational), DefensePower.Of(isOn, isOperational));
+        Assert.Same(DefensePower.Of(isOn, isOperational), DefensePower.Of(isOn, isOperational));
+    }
 }

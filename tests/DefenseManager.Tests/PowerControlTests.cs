@@ -266,6 +266,65 @@ public class PowerControlTests
         Assert.Empty(made);
     }
 
+    /// <summary>The pass runs twice a second, and reading the game walks every defense, so with nothing to switch it reads nothing.</summary>
+    [Fact]
+    public void With_every_setting_at_Default_the_pass_does_not_read_the_game()
+    {
+        var game = Home(Unit(1), Unit(2, x: 30));
+        var control = new PowerControl();
+        var allDefault = PowerSettings.None.WithDefense(game.Defenses[0].Key, PowerMode.GameDefault).WithType(Coil, PowerMode.GameDefault);
+
+        control.Run(game, Everywhere(PowerMode.GameDefault), Range);
+        control.Run(game, new PowerPolicy(allDefault, PowerMode.GameDefault), Range);
+
+        Assert.Equal(0, game.PowerReads);
+    }
+
+    [Fact]
+    public void One_defense_set_away_from_Default_is_switched_while_the_rest_stay_as_the_game_has_them()
+    {
+        var game = Home(Unit(1), Unit(2, x: 30));
+        var control = new PowerControl();
+
+        control.Run(game, Everywhere(PowerMode.GameDefault), Range);
+
+        var settings = PowerSettings.None.WithDefense(game.Defenses[1].Key, PowerMode.AlwaysOn);
+        var made = control.Run(game, new PowerPolicy(settings, PowerMode.GameDefault), Range);
+
+        Assert.Equal(2, Assert.Single(made).Defense.Id);
+        Assert.False(game.IsOn(1));
+        Assert.True(game.IsOn(2));
+    }
+
+    [Fact]
+    public void A_type_set_away_from_Default_is_switched_too()
+    {
+        var game = Home(Unit(1), Unit(2, configId: Lamp, x: 30, name: "Flood lamp"));
+
+        new PowerControl().Run(game, new PowerPolicy(PowerSettings.None.WithType(Lamp, PowerMode.AlwaysOn), PowerMode.GameDefault), Range);
+
+        Assert.False(game.IsOn(1));
+        Assert.True(game.IsOn(2));
+    }
+
+    /// <summary>Default for a while ends a refusal, so the next one is reported, as it was before the pass skipped the read.</summary>
+    [Fact]
+    public void A_refused_switch_is_reported_again_after_a_spell_with_everything_at_Default()
+    {
+        var game = Home(Unit(1));
+        var control = new PowerControl();
+        game.Refuses.Add(1);
+
+        var first = control.Run(game, Everywhere(PowerMode.AlwaysOn), Range);
+
+        control.Run(game, Everywhere(PowerMode.GameDefault), Range);
+
+        var again = control.Run(game, Everywhere(PowerMode.AlwaysOn), Range);
+
+        Assert.False(Assert.Single(first).IsDone);
+        Assert.False(Assert.Single(again).IsDone);
+    }
+
     // ===== Which defenses, and when =====
 
     [Fact]

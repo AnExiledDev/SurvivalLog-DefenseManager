@@ -110,6 +110,8 @@ public sealed class PowerControl
     private readonly HashSet<long> _failing = new();
     private GameLoad? _load;
     private bool? _hasZombies;
+    private PowerPolicy? _checkedPolicy;
+    private bool _leavesAllToGame;
 
     /// <summary>A new save has its own clock and its own defenses, so nothing carries over.</summary>
     public void Forget()
@@ -129,12 +131,22 @@ public sealed class PowerControl
     /// so a defense that will not switch does not fill the log twice a second. A switch the game takes costs it a
     /// recount of the grid and a redraw of its power panel, so a caller can cap how many one pass makes
     /// (<paramref name="maxSwitches"/>) and spread the rest over the next frames; a refused switch does not count, so
-    /// one defense the game will not switch never holds the others back.
+    /// one defense the game will not switch never holds the others back. With every setting at Default the pass
+    /// would switch nothing, so it does not read the game at all.
     /// </summary>
     public IReadOnlyList<PowerSwitch> Run(IPowerGame game, PowerPolicy policy, double range, int maxSwitches = int.MaxValue)
     {
         IsUnfinished = false;
         _hasZombies = null;
+
+        if (LeavesAllToGame(policy))
+        {
+            // As a full pass would: nothing is failing to switch, so a defense that is set to switch again and still
+            // will not is reported again.
+            _failing.Clear();
+
+            return Array.Empty<PowerSwitch>();
+        }
 
         var scene = game.ReadPower();
 
@@ -165,6 +177,16 @@ public sealed class PowerControl
         }
 
         return switches ?? (IReadOnlyList<PowerSwitch>)Array.Empty<PowerSwitch>();
+    }
+
+    /// <summary>Worked out again only for a new policy, which the session builds only when a setting changes.</summary>
+    private bool LeavesAllToGame(PowerPolicy policy)
+    {
+        if (ReferenceEquals(policy, _checkedPolicy)) return _leavesAllToGame;
+
+        _checkedPolicy = policy;
+
+        return _leavesAllToGame = policy.LeavesAllToGame();
     }
 
     private void Follow(GameLoad load)

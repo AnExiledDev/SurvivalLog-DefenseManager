@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.11
+
+- Made for Survival Log 1.2.24510.
+- Much less lag with a lot of defenses while the panel or the Layout bar is open. The mod asks the game far less each second, and the panel only redraws the parts that changed.
+- Switching electrical defenses on and off costs less with a lot of defenses too. With every power mode set to Default, the mod skips that check entirely.
+
 ## 0.12.10
 
 - Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.

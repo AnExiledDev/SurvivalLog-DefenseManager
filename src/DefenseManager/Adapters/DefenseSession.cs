@@ -475,17 +475,17 @@ internal sealed class DefenseSession
     }
 
     /// <summary>
-    /// Runs one button press and shows what it did: in the panel's status line while it is open, as a toast otherwise.
-    /// The panel and the Layout bar are redrawn straight after, so a queued badge or a new count shows without waiting
-    /// for the next refresh.
-    /// </summary>
-    /// <summary>
     /// A press that buys, moves or cancels a plan, which only runs while LayoutActions is on. A page that still shows
     /// the buttons after the setting went off gets a status line saying so, which also frees its busy buttons.
     /// </summary>
     private void PressAction(string name, Func<DefenseOutcome> press) =>
         Press(name, () => _config.LayoutActions ? press() : new DefenseOutcome.ActionsOff());
 
+    /// <summary>
+    /// Runs one button press and shows what it did: in the panel's status line while it is open, as a toast otherwise.
+    /// The panel and the Layout bar are redrawn straight after, so a queued badge or a new count shows without waiting
+    /// for the next refresh.
+    /// </summary>
     private void Press(string name, Func<DefenseOutcome> press)
     {
         string? message;
