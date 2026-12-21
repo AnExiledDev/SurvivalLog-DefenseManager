@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.13
+
+- Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.
+- In Chinese, lists of packed defenses and of short materials use the Chinese list comma, and the note on an empty square no longer puts a space between its two sentences.
+
 ## 0.12.12
 
 - Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.

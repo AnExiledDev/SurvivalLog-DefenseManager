@@ -140,6 +140,8 @@ public static class Texts
     /// <summary>The words page.js draws the panel, the HUD button's tip and the Layout bar with, by the key it looks them up by.</summary>
     public static readonly IReadOnlyList<(string Key, Phrase Phrase)> Page = new (string, Phrase)[]
     {
+        ("listComma", JoinTexts.ListComma),
+        ("twoSentences", JoinTexts.TwoSentences),
         ("broken", new("Broken", "损毁")),
         ("damaged", new("Damaged", "受损")),
         ("intact", new("Intact", "完好")),
@@ -294,10 +296,11 @@ public static class Texts
             all.Add(counted.Many);
         }
 
-        // The page's mode words are the power phrases above, listed once.
+        // The page's mode words are the power phrases above, listed once. The list comma and sentence join are the
+        // Toolkit's, with no words of their own to translate.
         foreach (var (_, phrase) in Page)
         {
-            if (!all.Contains(phrase)) all.Add(phrase);
+            if (!all.Contains(phrase) && phrase != JoinTexts.ListComma && phrase != JoinTexts.TwoSentences) all.Add(phrase);
         }
 
         return all;

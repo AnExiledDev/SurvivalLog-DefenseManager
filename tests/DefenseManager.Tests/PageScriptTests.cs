@@ -454,6 +454,33 @@ public class PageScriptTests
         Assert.Empty(page.Sent);
     }
 
+    /// <summary>The place counts are a list, and the note on an empty square is two sentences.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_empty_square_joins_its_counts_and_sentences_the_way_the_game_language_does(bool isChinese)
+    {
+        var words = Texts.Page.ToDictionary(word => word.Key, word => word.Phrase.Pick(isChinese));
+        var comma = isChinese ? "\u3001" : ", ";
+        var gap = isChinese ? "" : " ";
+        var game = Yard(isChinese);
+        game.Packages.Add(new DefensePackage(36005, "Spikes", null, new long[] { 7, 8 }, 1));
+        var page = new PageScript();
+
+        if (isChinese) page.Run(Texts.Words.Script(isChinese: true));
+
+        page.Open(YardView(game));
+        page.Click("panelButtonWith('cell', '1:2')");
+
+        Assert.Equal(words["inYard"].Replace("{0}", "2") + comma + words["inBank"].Replace("{0}", "1"), page.Text("document.querySelectorAll('.dm-rrow')[0].querySelector('small').textContent"));
+
+        var empty = OpenYard(isChinese);
+
+        empty.Click("panelButtonWith('cell', '1:2')");
+
+        Assert.Equal(words["noPackages"] + gap + words["buildHere"], empty.Text("document.querySelector('.dm-desc').textContent"));
+    }
+
     [Fact]
     public void An_empty_square_of_yours_lists_the_packed_defenses_and_installing_one_sends_the_square_and_the_defense()
     {

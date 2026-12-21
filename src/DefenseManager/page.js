@@ -43,6 +43,7 @@
   var SCROLLERS = ['dm-rlist', 'dm-plist', 'dm-yard', 'dm-pcards', 'dm-stab'];
   // The plugin hands over the words in the game's language before every call (Texts.cs); English stands in until then.
   var ENGLISH = {
+    listComma: ', ', twoSentences: '{0} {1}',
     broken: 'Broken', damaged: 'Damaged', intact: 'Intact', repairQueued: 'Repair queued', removeQueued: 'Removal queued',
     repairAll: 'Repair all ({0})', clearAll: 'Clear all broken ({0})', empty: 'No traps or barricades outside your home yet.',
     unmanaged: 'Not switched while broken or not working', repair: 'Repair', remove: 'Remove', escClose: 'Esc to close',
@@ -1209,7 +1210,7 @@
     }
 
     var short = (data.materials || []).filter(function (material) { return material.free < material.need; });
-    var warning = short.length > 0 ? say('shortOf', short.map(function (material) { return material.name + ' ' + material.free + ' / ' + material.need; }).join(', ')) : '';
+    var warning = short.length > 0 ? say('shortOf', short.map(function (material) { return material.name + ' ' + material.free + ' / ' + material.need; }).join(say('listComma'))) : ''; // text-rules: a name then numbers, like "Plank 3 / 5"
     var heading = part('_rsect', String(list.length), function () { return sect(say('needsRepair'), list.length); });
     var big = part('_big', data.repairAll + '|' + isOff + '|' + warning, function () {
       var box = el('div', 'dm-big');
@@ -1397,7 +1398,7 @@
 
     if (!isMine && square && isActionsOn()) return [back(), head].concat(buyPart(square));
     if (!isMine) return [back(), head, el('p', 'dm-desc', square ? say('unlockFor', square.price) : say('unlockIt'))];
-    if (packages.length === 0) return [back(), head, el('p', 'dm-desc', say('noPackages') + ' ' + say('buildHere'))];
+    if (packages.length === 0) return [back(), head, el('p', 'dm-desc', say('twoSentences', say('noPackages'), say('buildHere')))];
 
     return [back(), head, el('p', 'dm-desc', say('installHere'))];
   }
@@ -1432,7 +1433,7 @@
     if (pack.yard > 0) counts.push(say('inYard', pack.yard));
     if (pack.bank > 0) counts.push(say('inBank', pack.bank));
 
-    add(name, el('b', '', pack.name), el('small', '', counts.join(', ')));
+    add(name, el('b', '', pack.name), el('small', '', counts.join(say('listComma'))));
     add(node, icon(pack, 'dm-i30'), name, button(say('install'), 'install', square.n + '|' + pack.type, !isLocked(), 'dm-sm dm-quiet'));
 
     return node;
