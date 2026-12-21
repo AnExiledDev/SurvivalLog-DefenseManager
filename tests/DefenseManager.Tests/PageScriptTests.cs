@@ -273,21 +273,21 @@ public class PageScriptTests
     // ===== The panel =====
 
     /// <summary>Row 1 along the house at z 0, row 2 behind it at z -0.7, three squares each; the last square of row 2 is not the player's yet.</summary>
-    private static Yard TwoRows() => new(
+    private static Yard TwoRows(int price = 50) => new(
         new[]
         {
             new YardSquare("a", 1, -1.4, 0, true, 0), new YardSquare("b", 1, -0.7, 0, true, 0), new YardSquare("c", 1, 0, 0, true, 0),
-            new YardSquare("d", 2, -1.4, -0.7, true, 0), new YardSquare("e", 2, -0.7, -0.7, true, 0), new YardSquare("f", 2, 0, -0.7, false, 50),
+            new YardSquare("d", 2, -1.4, -0.7, true, 0), new YardSquare("e", 2, -0.7, -0.7, true, 0), new YardSquare("f", 2, 0, -0.7, false, price),
         },
         new[] { new WallFeature(WallFeatureKind.Door, -0.35) });
 
     private static Defense Tesla(long id, double x, double z) => Def(id, x: x, z: z, name: "Tesla coil") with { Power = new DefensePower(IsOn: true, IsOperational: true) };
 
     /// <summary>Two damaged defenses in row 1 (one a powered Tesla coil) and an intact one in row 2.</summary>
-    private static FakeGame Yard(bool isChinese = false) => new()
+    private static FakeGame Yard(bool isChinese = false, int price = 50) => new()
     {
         IsChinese = isChinese,
-        Yard = TwoRows(),
+        Yard = TwoRows(price),
         Defenses = { Tesla(1, -1.4, 0), Def(2, x: 0, z: 0), Def(3, x: -0.7, z: -0.7, cur: 100) },
     };
 
@@ -296,13 +296,13 @@ public class PageScriptTests
     private static string YardView(FakeGame game) =>
         DefenseView.Of(game.Read(), new PowerPolicy(PowerSettings.None, PowerMode.WaveOnly), game.IsChinese, Settings) ?? throw new InvalidOperationException("no panel view");
 
-    private static PageScript OpenYard(bool isChinese = false)
+    private static PageScript OpenYard(bool isChinese = false, int price = 50)
     {
         var page = new PageScript();
 
         if (isChinese) page.Run(Texts.Words.Script(isChinese: true));
 
-        page.Open(YardView(Yard(isChinese)));
+        page.Open(YardView(Yard(isChinese, price)));
 
         return page;
     }
@@ -631,6 +631,49 @@ public class PageScriptTests
 
         Assert.Equal("It costs 50 Survival Points. You have 100.", Desc(page));
         Assert.Empty(page.Sent);
+    }
+
+    [Fact]
+    public void A_price_of_one_point_says_point_not_points()
+    {
+        var row = OpenYard(price: 1);
+        row.Click("panelButtonWith('row', '2')");
+        Assert.EndsWith(" The other squares cost 1 Survival Point each.", Desc(row));
+
+        var locked = OpenYard(price: 1);
+        locked.Click("panelButtonWith('cell', '2:3')");
+        Assert.Equal("Unlock it from the Layout screen for 1 Survival Point.", Desc(locked));
+
+        var page = OpenWithActions(Yard(price: 1));
+        page.Click("panelButtonWith('cell', '2:3')");
+        Assert.Equal("It costs 1 Survival Point. You have 100.", Desc(page));
+
+        page.Click("panelButton('askbuy')");
+        Assert.Equal("Spend 1 Survival Point on this square?", Desc(page));
+    }
+
+    [Fact]
+    public void A_row_with_two_prices_lists_both()
+    {
+        var yard = new Yard(
+            new[] { new YardSquare("a", 1, -0.7, 0, true, 0), new YardSquare("e", 2, -0.7, -0.7, false, 5), new YardSquare("f", 2, 0, -0.7, false, 50) },
+            Array.Empty<WallFeature>());
+        var page = new PageScript();
+
+        page.Open(YardView(new FakeGame { Yard = yard }));
+        page.Click("panelButtonWith('row', '2')");
+
+        Assert.EndsWith(" The other squares cost 5 / 50 Survival Points each.", Desc(page));
+    }
+
+    [Fact]
+    public void A_chinese_game_says_a_one_point_price_from_the_words_the_plugin_sends()
+    {
+        var page = OpenYard(isChinese: true, price: 1);
+
+        page.Click("panelButtonWith('cell', '2:3')");
+
+        Assert.Equal("可在「规划模式」中花费 1 生存点解锁。", Desc(page));
     }
 
     [Fact]

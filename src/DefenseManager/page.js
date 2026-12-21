@@ -55,11 +55,14 @@
     where: 'Row {0}, square {1}', offGrid: 'Not on the yard grid', condition: 'Condition', nothingToRepair: 'Nothing to repair',
     onNow: 'On now', offNow: 'Off now', sameAsType: 'Same as every {0} ({1})', row: 'Row {0}', againstHouse: 'Against the house',
     'rowsOut.one': '{0} row out from the house', rowsOut: '{0} rows out from the house',
-    rowInfo: 'Defenses: {0}. Your squares: {1} of {2}.', rowPrice: 'The other squares cost {0} Survival Points each.',
+    rowInfo: 'Defenses: {0}. Your squares: {1} of {2}.', 'rowPrice.one': 'The other squares cost {0} Survival Point each.',
+    rowPrice: 'The other squares cost {0} Survival Points each.', rowPrices: 'The other squares cost {0} Survival Points each.',
     repairRow: 'Repair row {0} ({1})', emptySquare: 'Empty square', notYours: 'Not yours yet',
     buildHere: 'Build a defense here from the Layout screen.', installHere: 'Install a packed defense here:', install: 'Install',
-    inYard: '{0} in the yard', inBank: '{0} in Package Bank', noPackages: 'No defense packages in the yard or in Package Bank.', unlockFor: 'Unlock it from the Layout screen for {0} Survival Points.',
-    costs: 'It costs {0} Survival Points.', youHave: 'You have {0}.', buy: 'Buy', buyAsk: 'Spend {0} Survival Points on this square?',
+    inYard: '{0} in the yard', inBank: '{0} in Package Bank', noPackages: 'No defense packages in the yard or in Package Bank.', 'unlockFor.one': 'Unlock it from the Layout screen for {0} Survival Point.',
+    unlockFor: 'Unlock it from the Layout screen for {0} Survival Points.', unlockIt: 'Unlock it from the Layout screen.',
+    'costs.one': 'It costs {0} Survival Point.', costs: 'It costs {0} Survival Points.', youHave: 'You have {0}.', buy: 'Buy', 'buyAsk.one': 'Spend {0} Survival Point on this square?',
+    buyAsk: 'Spend {0} Survival Points on this square?',
     cancel: 'Cancel', move: 'Move', moveHint: 'Click one of your squares to move {0} there.', stopMoving: 'Stop moving',
     movePlanned: 'A move is planned already. Cancel it under Planned to pick a new square.', planned: 'Planned',
     planInstall: 'Install {0} on row {1}, square {2}', planMove: 'Move {0} to row {1}, square {2}', legPlan: 'Planned install or move',
@@ -732,7 +735,7 @@
       waiting: worstFirst(list.filter(needsRepair)),
       squares: inRow.length,
       mine: inRow.filter(function (square) { return square.own; }).length,
-      prices: prices.length > 0 ? distinct(prices).join(' / ') : ''
+      prices: distinct(prices)
     };
 
     found.rowFacts[row] = facts;
@@ -1340,7 +1343,9 @@
 
     add(head, el('div', 'dm-rbig', String(row)), info);
 
-    if (facts.prices) desc += ' ' + say('rowPrice', facts.prices);
+    // A single price gets its count line, so a price of 1 reads "1 Survival Point".
+    if (facts.prices.length === 1) desc += ' ' + say('rowPrice', facts.prices[0]);
+    else if (facts.prices.length > 1) desc += ' ' + say('rowPrices', facts.prices.join(' / '));
 
     var nodes = [back(), head, el('p', 'dm-desc', desc)];
 
@@ -1391,7 +1396,7 @@
     add(head, mark, info);
 
     if (!isMine && square && isActionsOn()) return [back(), head].concat(buyPart(square));
-    if (!isMine) return [back(), head, el('p', 'dm-desc', say('unlockFor', square ? square.price : '?'))];
+    if (!isMine) return [back(), head, el('p', 'dm-desc', square ? say('unlockFor', square.price) : say('unlockIt'))];
     if (packages.length === 0) return [back(), head, el('p', 'dm-desc', say('noPackages') + ' ' + say('buildHere'))];
 
     return [back(), head, el('p', 'dm-desc', say('installHere'))];

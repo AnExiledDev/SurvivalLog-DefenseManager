@@ -184,6 +184,7 @@ public class LayoutActionsTests
         Assert.Equal("需与你已拥有的格子相邻", OutcomeMessage.WhyNotBuy(new BuyVerdict.NotNextToOwned(), isChinese: true));
         Assert.Equal("Can't buy that square. Unlocks at Defense level 2.", OutcomeMessage.Describe(new DefenseOutcome.BuyRefused(new BuyVerdict.NeedsLevel(2))));
         Assert.Equal("Square bought for 50 Survival Points.", OutcomeMessage.Describe(new DefenseOutcome.Bought(50)));
+        Assert.Equal("Square bought for 1 Survival Point.", OutcomeMessage.Describe(new DefenseOutcome.Bought(1)));
     }
 
     // Moving

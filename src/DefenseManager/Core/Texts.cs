@@ -43,7 +43,7 @@ public static class Texts
     /// <summary>{0} is the reason, one of the Buy reasons below.</summary>
     public static readonly Phrase CantBuy = new("Can't buy that square. {0}.", "无法购买这个格子。{0}。");
 
-    public static readonly Phrase Bought = new("Square bought for {0} Survival Points.", "已花费 {0} 生存点购买这个格子。");
+    public static readonly Counted Bought = new(new("Square bought for {0} Survival Point.", "已花费 {0} 生存点购买这个格子。"), new("Square bought for {0} Survival Points.", "已花费 {0} 生存点购买这个格子。"));
     public static readonly Phrase NotBought = new("The game would not sell that square.", "游戏没有卖出这个格子。");
     public static readonly Phrase NotOwned = new("That square is not yours yet.", "这个格子还不属于你。");
     public static readonly Phrase SameSquare = new("{0} is already on that square.", "{0}已经在这个格子上了。");
@@ -185,7 +185,7 @@ public static class Texts
         ("row", new("Row {0}", "第 {0} 行")),
         ("againstHouse", new("Against the house", "紧贴房屋")),
         ("rowInfo", new("Defenses: {0}. Your squares: {1} of {2}.", "防御设施：{0} 个。属于你的格子：{2} 格中 {1} 格。")),
-        ("rowPrice", new("The other squares cost {0} Survival Points each.", "其余格子每格需要 {0} 生存点。")),
+        ("rowPrices", new("The other squares cost {0} Survival Points each.", "其余格子每格需要 {0} 生存点。")),
         ("repairRow", new("Repair row {0} ({1})", "修理第 {0} 行（{1}）")),
         ("emptySquare", new("Empty square", "空格")),
         ("notYours", new("Not yours yet", "尚未解锁")),
@@ -195,11 +195,9 @@ public static class Texts
         ("inYard", new("{0} in the yard", "院子里 {0} 个")),
         ("inBank", new("{0} in Package Bank", "Package Bank 中 {0} 个")),
         ("noPackages", new("No defense packages in the yard or in Package Bank.", "院子里和 Package Bank 中都没有防御设施包裹。")),
-        ("unlockFor", new("Unlock it from the Layout screen for {0} Survival Points.", "可在「规划模式」中花费 {0} 生存点解锁。")),
-        ("costs", new("It costs {0} Survival Points.", "需要 {0} 生存点。")),
+        ("unlockIt", new("Unlock it from the Layout screen.", "可在「规划模式」中解锁。")),
         ("youHave", new("You have {0}.", "你有 {0} 点。")),
         ("buy", new("Buy", "购买")),
-        ("buyAsk", new("Spend {0} Survival Points on this square?", "花费 {0} 生存点购买这个格子？")),
         ("cancel", new("Cancel", "取消")),
         ("move", new("Move", "移动")),
         ("moveHint", new("Click one of your squares to move {0} there.", "点击一个属于你的格子，把{0}移动到那里。")),
@@ -257,6 +255,10 @@ public static class Texts
     public static readonly IReadOnlyList<(string Key, Counted Counted)> PageCounts = new (string, Counted)[]
     {
         ("rowsOut", new(new("{0} row out from the house", "离房屋 {0} 行"), new("{0} rows out from the house", "离房屋 {0} 行"))),
+        ("rowPrice", new(new("The other squares cost {0} Survival Point each.", "其余格子每格需要 {0} 生存点。"), new("The other squares cost {0} Survival Points each.", "其余格子每格需要 {0} 生存点。"))),
+        ("unlockFor", new(new("Unlock it from the Layout screen for {0} Survival Point.", "可在「规划模式」中花费 {0} 生存点解锁。"), new("Unlock it from the Layout screen for {0} Survival Points.", "可在「规划模式」中花费 {0} 生存点解锁。"))),
+        ("costs", new(new("It costs {0} Survival Point.", "需要 {0} 生存点。"), new("It costs {0} Survival Points.", "需要 {0} 生存点。"))),
+        ("buyAsk", new(new("Spend {0} Survival Point on this square?", "花费 {0} 生存点购买这个格子？"), new("Spend {0} Survival Points on this square?", "花费 {0} 生存点购买这个格子？"))),
     };
 
     /// <summary>The words page.js reads by name, sent in the game's language and again when the translation changes.</summary>
@@ -264,7 +266,7 @@ public static class Texts
 
     public static IReadOnlyList<Counted> Counts { get; } = new[]
     {
-        AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore, StartRepairFailed, StartRemovalFailed,
+        AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore, StartRepairFailed, StartRemovalFailed, Bought,
     };
 
     public static IReadOnlyList<Phrase> All { get; } = Collect();
@@ -282,7 +284,7 @@ public static class Texts
             NoWorld, ReadFailed, NoRepair, CostUnreadable, CheckFailed, Failed,
             NoSave, Unreadable, NoGame, NoSwitch, NotSaved, DefenseSet, DefenseFollowsType, TypeSet, TypeFollowsGlobal,
             AlwaysOn, WaveOnly, Proximity, GameDefault, Saved,
-            ActionsOff, AlreadyYours, CantBuy, Bought, NotBought, NotOwned, SameSquare, MoveQueued, NotMoved, Moving, PlanGone, NotCancelled,
+            ActionsOff, AlreadyYours, CantBuy, NotBought, NotOwned, SameSquare, MoveQueued, NotMoved, Moving, PlanGone, NotCancelled,
             Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyNotNextToOwned, BuyShort,
         };
 

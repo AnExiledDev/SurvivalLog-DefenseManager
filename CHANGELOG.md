@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.12
+
+- Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.
+- A square that costs 1 Survival Point says "1 Survival Point" where it said "1 Survival Points".
+
 ## 0.12.11
 
 - Made for Survival Log 1.2.24510.
