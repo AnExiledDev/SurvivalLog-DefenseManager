@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.14
+
+- Made for Survival Log 1.2.24510.
+- The Korean, Japanese, Russian and French translations now come with this mod. Before, they came with Exiled's Toolkit. Get Exiled's Toolkit 0.47.0 or later with this version.
+
 ## 0.12.13
 
 - Made for Survival Log 1.2.24510. Needs Exiled's Toolkit 0.38.0 or newer.

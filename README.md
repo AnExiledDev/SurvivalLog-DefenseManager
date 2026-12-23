@@ -43,7 +43,7 @@ With the Unlocks settings off, Defense Manager writes nothing into your save fil
 
 The panel key (`PanelKey`) is unbound by default: the HUD button opens the panel. Set a key in the config to open it from the keyboard too. It does nothing while you type in a text box.
 
-The mod's panel, buttons and messages follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.46.0 or later. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Defense and material names, and the game's refusal reasons, come straight from the game.
+The mod's panel, buttons and messages follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Defense and material names, and the game's refusal reasons, come straight from the game.
 
 ## How it works
 

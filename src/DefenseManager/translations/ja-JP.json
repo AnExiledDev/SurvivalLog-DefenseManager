@@ -1,0 +1,1203 @@
+{
+  "format": 1,
+  "language": "ja-JP",
+  "name": "日本語",
+  "author": "Exiled",
+  "machine": true,
+  "entries": {
+    "DefenseManager.Texts.NotReady": {
+      "en": "Can't manage defenses right now: {0}.",
+      "zh": "现在无法管理防御设施：{0}。",
+      "text": "今は防衛設備を管理できません：{0}。"
+    },
+    "DefenseManager.Texts.WaveLocked": {
+      "en": "A zombie wave is on, so defenses can't be repaired or removed until it ends. Turn on Work during waves in Settings to change that.",
+      "zh": "尸潮正在进行，结束前无法修理或拆除防御设施。在设置中开启「尸潮期间操作」即可。",
+      "text": "ゾンビウェーブ中なので、終わるまで防衛設備の修理や撤去はできません。変えるには「設定」で「ウェーブ中の作業」をオンにしてください。"
+    },
+    "DefenseManager.Texts.AwayFromHome": {
+      "en": "Go home first: your defenses are there.",
+      "zh": "请先回家：你的防御设施在那里。",
+      "text": "先に家へ帰ってください。防衛設備は家にあります。"
+    },
+    "DefenseManager.Texts.InLayout": {
+      "en": "Work starts when you leave Layout.",
+      "zh": "离开「规划模式」后开始工作。",
+      "text": "レイアウト画面を出ると作業が始まります。"
+    },
+    "DefenseManager.Texts.QueueBusy": {
+      "en": "Finish or cancel your queued actions first.",
+      "zh": "请先完成或取消已排队的行动。",
+      "text": "先にキューの作業を終えるか、キャンセルしてください。"
+    },
+    "DefenseManager.Texts.AllRepaired": {
+      "en": "Every defense is fully repaired.",
+      "zh": "所有防御设施都不需要修理。",
+      "text": "すべての防衛設備が修理済みです。"
+    },
+    "DefenseManager.Texts.NoneBroken": {
+      "en": "No broken defenses.",
+      "zh": "没有损毁的防御设施。",
+      "text": "壊れた防衛設備はありません。"
+    },
+    "DefenseManager.Texts.Gone": {
+      "en": "That defense is gone.",
+      "zh": "这个防御设施已经不在了。",
+      "text": "その防衛設備はもうありません。"
+    },
+    "DefenseManager.Texts.NotQueuedRepair": {
+      "en": "The game would not queue the repair of {0}.",
+      "zh": "游戏没有把{0}加入修理队列。",
+      "text": "{0}の修理をゲームがキューに入れませんでした。"
+    },
+    "DefenseManager.Texts.NotQueuedRemoval": {
+      "en": "The game would not queue the removal of {0}.",
+      "zh": "游戏没有把{0}加入拆除队列。",
+      "text": "{0}の撤去をゲームがキューに入れませんでした。"
+    },
+    "DefenseManager.Texts.StartRepairFailed.One": {
+      "en": "Could not start the repair, see BepInEx/defense-manager.log.",
+      "zh": "无法开始修理，详见 BepInEx/defense-manager.log。",
+      "text": "修理を始められませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.StartRepairFailed.Many": {
+      "en": "Could not start the repairs, see BepInEx/defense-manager.log.",
+      "zh": "无法开始修理工作，详见 BepInEx/defense-manager.log。",
+      "text": "修理を始められませんでした。BepInEx/defense-manager.logを見てください。",
+      "counts": {
+        "other": "修理を始められませんでした。BepInEx/defense-manager.logを見てください。"
+      }
+    },
+    "DefenseManager.Texts.StartRemovalFailed.One": {
+      "en": "Could not start the removal, see BepInEx/defense-manager.log.",
+      "zh": "无法开始拆除，详见 BepInEx/defense-manager.log。",
+      "text": "撤去を始められませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.StartRemovalFailed.Many": {
+      "en": "Could not start the removals, see BepInEx/defense-manager.log.",
+      "zh": "无法开始拆除工作，详见 BepInEx/defense-manager.log。",
+      "text": "撤去を始められませんでした。BepInEx/defense-manager.logを見てください。",
+      "counts": {
+        "other": "撤去を始められませんでした。BepInEx/defense-manager.logを見てください。"
+      }
+    },
+    "DefenseManager.Texts.QueuedRepair": {
+      "en": "Repairing {0}.",
+      "zh": "正在修理{0}。",
+      "text": "{0}を修理します。"
+    },
+    "DefenseManager.Texts.QueuedRemoval": {
+      "en": "Removing {0}.",
+      "zh": "正在拆除{0}。",
+      "text": "{0}を撤去します。"
+    },
+    "DefenseManager.Texts.SquareTaken": {
+      "en": "That square is not free any more.",
+      "zh": "这个格子已经不是空格了。",
+      "text": "そのマスはもう空いていません。"
+    },
+    "DefenseManager.Texts.NoPackage": {
+      "en": "No package of that defense in the yard or in Package Bank.",
+      "zh": "院子里和 Package Bank 中都没有这个防御设施的包裹。",
+      "text": "庭にもPackage Bankにも、その防衛設備のパッケージがありません。"
+    },
+    "DefenseManager.Texts.InstallBusy": {
+      "en": "Already installing something: let it finish first.",
+      "zh": "正在安装别的东西：请等它完成。",
+      "text": "すでに別のものを設置中です。先に終わるのを待ってください。"
+    },
+    "DefenseManager.Texts.NoFreeSpot": {
+      "en": "{0} is in Package Bank, but every yard package spot is full.",
+      "zh": "{0}在 Package Bank 中，但院子里的包裹位都满了。",
+      "text": "{0}はPackage Bankにありますが、庭のパッケージ置き場がすべて埋まっています。"
+    },
+    "DefenseManager.Texts.BankFailed": {
+      "en": "Package Bank would not give {0} back, see BepInEx/defense-manager.log.",
+      "zh": "Package Bank 没能取出{0}，详见 BepInEx/defense-manager.log。",
+      "text": "Package Bankから{0}を取り出せませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.NotInstalled": {
+      "en": "The game would not install {0} there.",
+      "zh": "游戏无法在这里安装{0}。",
+      "text": "{0}をそこに設置できませんでした。"
+    },
+    "DefenseManager.Texts.Installing": {
+      "en": "Installing {0}.",
+      "zh": "正在安装{0}。",
+      "text": "{0}を設置します。"
+    },
+    "DefenseManager.Texts.TakenOutOfBank": {
+      "en": "Took it out of Package Bank and put it in the yard.",
+      "zh": "已从 Package Bank 取出，放到了院子里。",
+      "text": "Package Bankから取り出して庭に置きました。"
+    },
+    "DefenseManager.Texts.ActionsOff": {
+      "en": "Turn on \"Buy and move from the panel\" in Settings first.",
+      "zh": "请先在设置中开启「在面板中购买和移动」。",
+      "text": "先に「設定」で「パネルから購入と移動」をオンにしてください。"
+    },
+    "DefenseManager.Texts.AlreadyYours": {
+      "en": "That square is already yours.",
+      "zh": "这个格子已经属于你了。",
+      "text": "そのマスはすでにあなたのものです。"
+    },
+    "DefenseManager.Texts.CantBuy": {
+      "en": "Can't buy that square. {0}.",
+      "zh": "无法购买这个格子。{0}。",
+      "text": "そのマスは買えません。{0}。"
+    },
+    "DefenseManager.Texts.Bought.One": {
+      "en": "Square bought for {0} Survival Point.",
+      "zh": "已花费 {0} 生存点购买这个格子。",
+      "text": "サバイバルポイント{0}でマスを買いました。"
+    },
+    "DefenseManager.Texts.Bought.Many": {
+      "en": "Square bought for {0} Survival Points.",
+      "zh": "已花费 {0} 生存点购买这个格子。",
+      "text": "サバイバルポイント{0}でマスを買いました。",
+      "counts": {
+        "other": "サバイバルポイント{0}でマスを買いました。"
+      }
+    },
+    "DefenseManager.Texts.NotBought": {
+      "en": "The game would not sell that square.",
+      "zh": "游戏没有卖出这个格子。",
+      "text": "そのマスは買えませんでした。"
+    },
+    "DefenseManager.Texts.NotOwned": {
+      "en": "That square is not yours yet.",
+      "zh": "这个格子还不属于你。",
+      "text": "そのマスはまだあなたのものではありません。"
+    },
+    "DefenseManager.Texts.SameSquare": {
+      "en": "{0} is already on that square.",
+      "zh": "{0}已经在这个格子上了。",
+      "text": "{0}はすでにそのマスにあります。"
+    },
+    "DefenseManager.Texts.MoveQueued": {
+      "en": "{0} has a move planned already. Cancel it in the Planned list first.",
+      "zh": "{0}已经计划了移动。请先在「计划」列表中取消。",
+      "text": "{0}の移動はすでに予定されています。先に「予定」の一覧でキャンセルしてください。"
+    },
+    "DefenseManager.Texts.NotMoved": {
+      "en": "The game would not move {0} there.",
+      "zh": "游戏无法把{0}移动到这里。",
+      "text": "{0}をそこに移動できませんでした。"
+    },
+    "DefenseManager.Texts.Moving": {
+      "en": "Moving {0}.",
+      "zh": "正在移动{0}。",
+      "text": "{0}を移動します。"
+    },
+    "DefenseManager.Texts.PlanGone": {
+      "en": "That plan is not queued any more.",
+      "zh": "这个计划已经不在队列中了。",
+      "text": "その予定はもうキューにありません。"
+    },
+    "DefenseManager.Texts.NotCancelled": {
+      "en": "Could not cancel the plan for {0}, see BepInEx/defense-manager.log.",
+      "zh": "无法取消{0}的计划，详见 BepInEx/defense-manager.log。",
+      "text": "{0}の予定をキャンセルできませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.Cancelled": {
+      "en": "Cancelled the plan for {0}.",
+      "zh": "已取消{0}的计划。",
+      "text": "{0}の予定をキャンセルしました。"
+    },
+    "DefenseManager.Texts.BuyWaveLocked": {
+      "en": "Squares can't be bought during a zombie wave",
+      "zh": "尸潮期间无法购买格子",
+      "text": "ゾンビウェーブ中はマスを買えません"
+    },
+    "DefenseManager.Texts.PointsUnreadable": {
+      "en": "Your Survival Points or Defense level could not be read",
+      "zh": "无法读取你的生存点或防御等级",
+      "text": "サバイバルポイントか防衛レベルを読み取れませんでした"
+    },
+    "DefenseManager.Texts.BuyHidden": {
+      "en": "It doesn't show on the Layout screen yet. It unlocks at Defense level {0}",
+      "zh": "「规划模式」中还不显示，防御等级达到 {0} 级后解锁",
+      "text": "まだレイアウト画面に表示されません。防衛レベル{0}で解放されます"
+    },
+    "DefenseManager.Texts.BuyNeedsLevel": {
+      "en": "Unlocks at Defense level {0}",
+      "zh": "防御等级达到 {0} 级后解锁",
+      "text": "防衛レベル{0}で解放されます"
+    },
+    "DefenseManager.Texts.BuyNotNextToOwned": {
+      "en": "It has to be next to a square you own",
+      "zh": "需与你已拥有的格子相邻",
+      "text": "自分のマスの隣でなければなりません"
+    },
+    "DefenseManager.Texts.BuyShort": {
+      "en": "Not enough Survival Points, you have {0}",
+      "zh": "生存点不足，你有 {0} 点",
+      "text": "サバイバルポイントが足りません。今は{0}です"
+    },
+    "DefenseManager.Texts.NothingRepaired": {
+      "en": "Nothing repaired.",
+      "zh": "没有修理任何防御设施。",
+      "text": "修理したものはありません。"
+    },
+    "DefenseManager.Texts.AlreadyRepairing.One": {
+      "en": "Already repairing: {0} repair still queued.",
+      "zh": "已在修理：还有 {0} 项修理在排队。",
+      "text": "すでに修理中です。キューに残っている修理：{0}件。"
+    },
+    "DefenseManager.Texts.AlreadyRepairing.Many": {
+      "en": "Already repairing: {0} repairs still queued.",
+      "zh": "已在修理：还有 {0} 项修理在排队。",
+      "text": "すでに修理中です。キューに残っている修理：{0}件。",
+      "counts": {
+        "other": "すでに修理中です。キューに残っている修理：{0}件。"
+      }
+    },
+    "DefenseManager.Texts.Repairing.One": {
+      "en": "Repairing {0} defense.",
+      "zh": "正在修理 {0} 个防御设施。",
+      "text": "防衛設備を{0}個修理します。"
+    },
+    "DefenseManager.Texts.Repairing.Many": {
+      "en": "Repairing {0} defenses.",
+      "zh": "正在修理 {0} 个防御设施。",
+      "text": "防衛設備を{0}個修理します。",
+      "counts": {
+        "other": "防衛設備を{0}個修理します。"
+      }
+    },
+    "DefenseManager.Texts.RepairingMore.One": {
+      "en": "Repairing {0} defense, {1} more already queued.",
+      "zh": "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。",
+      "text": "防衛設備を{0}個修理します。ほかに{1}個がすでにキューにあります。"
+    },
+    "DefenseManager.Texts.RepairingMore.Many": {
+      "en": "Repairing {0} defenses, {1} more already queued.",
+      "zh": "正在修理 {0} 个防御设施，另有 {1} 个已在队列中。",
+      "text": "防衛設備を{0}個修理します。ほかに{1}個がすでにキューにあります。",
+      "counts": {
+        "other": "防衛設備を{0}個修理します。ほかに{1}個がすでにキューにあります。"
+      }
+    },
+    "DefenseManager.Texts.NothingCleared": {
+      "en": "Nothing cleared.",
+      "zh": "没有清除任何防御设施。",
+      "text": "片付けたものはありません。"
+    },
+    "DefenseManager.Texts.AlreadyClearing.One": {
+      "en": "Already clearing: {0} removal still queued.",
+      "zh": "已在清除：还有 {0} 项拆除在排队。",
+      "text": "すでに片付け中です。キューに残っている撤去：{0}件。"
+    },
+    "DefenseManager.Texts.AlreadyClearing.Many": {
+      "en": "Already clearing: {0} removals still queued.",
+      "zh": "已在清除：还有 {0} 项拆除在排队。",
+      "text": "すでに片付け中です。キューに残っている撤去：{0}件。",
+      "counts": {
+        "other": "すでに片付け中です。キューに残っている撤去：{0}件。"
+      }
+    },
+    "DefenseManager.Texts.Removing.One": {
+      "en": "Removing {0} broken defense.",
+      "zh": "正在拆除 {0} 个损毁的防御设施。",
+      "text": "壊れた防衛設備を{0}個撤去します。"
+    },
+    "DefenseManager.Texts.Removing.Many": {
+      "en": "Removing {0} broken defenses.",
+      "zh": "正在拆除 {0} 个损毁的防御设施。",
+      "text": "壊れた防衛設備を{0}個撤去します。",
+      "counts": {
+        "other": "壊れた防衛設備を{0}個撤去します。"
+      }
+    },
+    "DefenseManager.Texts.RemovingMore.One": {
+      "en": "Removing {0} broken defense, {1} more already queued.",
+      "zh": "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。",
+      "text": "壊れた防衛設備を{0}個撤去します。ほかに{1}個がすでにキューにあります。"
+    },
+    "DefenseManager.Texts.RemovingMore.Many": {
+      "en": "Removing {0} broken defenses, {1} more already queued.",
+      "zh": "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。",
+      "text": "壊れた防衛設備を{0}個撤去します。ほかに{1}個がすでにキューにあります。",
+      "counts": {
+        "other": "壊れた防衛設備を{0}個撤去します。ほかに{1}個がすでにキューにあります。"
+      }
+    },
+    "DefenseManager.Texts.BeingRemoved": {
+      "en": "Skipped {0} already queued for removal.",
+      "zh": "{0} 个已排队拆除，因此未修理。",
+      "text": "すでに撤去のキューにある{0}個は飛ばしました。"
+    },
+    "DefenseManager.Texts.BeingRepaired": {
+      "en": "Kept {0} already queued for repair.",
+      "zh": "{0} 个已排队修理，因此保留。",
+      "text": "すでに修理のキューにある{0}個は残しました。"
+    },
+    "DefenseManager.Texts.RefusedByQueue": {
+      "en": "The game's queue refused {0}.",
+      "zh": "{0} 个被游戏的队列拒绝。",
+      "text": "ゲームのキューが{0}個を受け付けませんでした。"
+    },
+    "DefenseManager.Texts.ShortOfMaterials": {
+      "en": "Not enough materials for {0} more: {1}.",
+      "zh": "{0} 个因材料不足未修理：{1}。",
+      "text": "あと{0}個は素材が足りません：{1}。"
+    },
+    "DefenseManager.Texts.ShortfallNamed": {
+      "en": "{0} needs {1}",
+      "zh": "{0}还差{1}",
+      "text": "{0}に必要：{1}"
+    },
+    "DefenseManager.Texts.AndMore": {
+      "en": "and {0} more",
+      "zh": "另有 {0} 个",
+      "text": "ほか{0}件"
+    },
+    "DefenseManager.Texts.CantRepairCount": {
+      "en": "{0} can't be repaired right now.",
+      "zh": "{0} 个现在无法修理。",
+      "text": "{0}個は今は修理できません。"
+    },
+    "DefenseManager.Texts.CantRepairCountWhy": {
+      "en": "{0} can't be repaired right now: {1}.",
+      "zh": "{0} 个现在无法修理：{1}。",
+      "text": "{0}個は今は修理できません：{1}。"
+    },
+    "DefenseManager.Texts.AlreadyQueuedRepair": {
+      "en": "{0} is already queued for repair.",
+      "zh": "{0}已在修理队列中。",
+      "text": "{0}はすでに修理のキューにあります。"
+    },
+    "DefenseManager.Texts.QueuedForRemoval": {
+      "en": "{0} is queued for removal.",
+      "zh": "{0}已排队等待拆除。",
+      "text": "{0}は撤去のキューにあります。"
+    },
+    "DefenseManager.Texts.NeedsNoRepair": {
+      "en": "{0} needs no repair.",
+      "zh": "{0}不需要修理。",
+      "text": "{0}は修理の必要がありません。"
+    },
+    "DefenseManager.Texts.CantRepairWhy": {
+      "en": "Can't repair {0}: {1}.",
+      "zh": "无法修理{0}：{1}。",
+      "text": "{0}は修理できません：{1}。"
+    },
+    "DefenseManager.Texts.CantRepair": {
+      "en": "Can't repair {0} right now.",
+      "zh": "现在无法修理{0}。",
+      "text": "{0}は今は修理できません。"
+    },
+    "DefenseManager.Texts.CantRepairShort": {
+      "en": "Can't repair {0}: needs {1}.",
+      "zh": "无法修理{0}：还差{1}。",
+      "text": "{0}は修理できません。必要：{1}。"
+    },
+    "DefenseManager.Texts.AlreadyQueuedRemoval": {
+      "en": "{0} is already queued for removal.",
+      "zh": "{0}已在拆除队列中。",
+      "text": "{0}はすでに撤去のキューにあります。"
+    },
+    "DefenseManager.Texts.QueuedForRepair": {
+      "en": "{0} is queued for repair: let it finish or cancel it first.",
+      "zh": "{0}已排队修理：请等它完成或先取消。",
+      "text": "{0}は修理のキューにあります。先に終わるのを待つか、キャンセルしてください。"
+    },
+    "DefenseManager.Texts.NotAllowed": {
+      "en": "The game would not allow it",
+      "zh": "游戏不允许",
+      "text": "ゲームが許可しませんでした"
+    },
+    "DefenseManager.Texts.Needs": {
+      "en": "Needs {0}",
+      "zh": "还差{0}",
+      "text": "{0}が必要"
+    },
+    "DefenseManager.Texts.RepairQueuedFirst": {
+      "en": "Repair queued: let it finish or cancel it first",
+      "zh": "已排队修理：请等它完成或先取消",
+      "text": "修理がキューにあります。先に終わるのを待つか、キャンセルしてください"
+    },
+    "DefenseManager.Texts.NeedItem": {
+      "en": "{0} more {1}",
+      "zh": "{0} 个{1}",
+      "text": "{1}あと{0}個"
+    },
+    "DefenseManager.Texts.OutOfStamina": {
+      "en": "Not enough stamina to start a repair (needs {0})",
+      "zh": "精力不足，无法开始修理（需要 {0}）",
+      "text": "修理を始めるスタミナが足りません（{0}必要）"
+    },
+    "DefenseManager.Texts.UnnamedItem": {
+      "en": "Item {0}",
+      "zh": "物品 {0}",
+      "text": "アイテム{0}"
+    },
+    "DefenseManager.Texts.NoWorld": {
+      "en": "the game world is not loaded",
+      "zh": "游戏世界尚未载入",
+      "text": "ゲームの世界が読み込まれていません"
+    },
+    "DefenseManager.Texts.ReadFailed": {
+      "en": "the game could not be read, see BepInEx/defense-manager.log",
+      "zh": "无法读取游戏，详见 BepInEx/defense-manager.log",
+      "text": "ゲームを読み取れませんでした。BepInEx/defense-manager.logを見てください"
+    },
+    "DefenseManager.Texts.NoRepair": {
+      "en": "it has no repair",
+      "zh": "它无法修理",
+      "text": "修理の方法がありません"
+    },
+    "DefenseManager.Texts.CostUnreadable": {
+      "en": "its repair cost could not be read",
+      "zh": "无法读取它的修理费用",
+      "text": "修理のコストを読み取れませんでした"
+    },
+    "DefenseManager.Texts.CheckFailed": {
+      "en": "the game's repair check failed, see BepInEx/defense-manager.log",
+      "zh": "游戏的修理检查出错，详见 BepInEx/defense-manager.log",
+      "text": "ゲームの修理チェックに失敗しました。BepInEx/defense-manager.logを見てください"
+    },
+    "DefenseManager.Texts.Source": {
+      "en": "Defense Manager",
+      "zh": "防御管理",
+      "text": "Defense Manager"
+    },
+    "DefenseManager.Texts.Failed": {
+      "en": "Defense Manager failed, see BepInEx/defense-manager.log.",
+      "zh": "Defense Manager 出错，详见 BepInEx/defense-manager.log。",
+      "text": "Defense Managerでエラーが起きました。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.NoSave": {
+      "en": "Power settings are kept per save, and this game has no save yet. Save the game first.",
+      "zh": "供电设置按存档保存，而这局游戏还没有存档。请先保存游戏。",
+      "text": "電力の設定はセーブごとに保存されますが、このゲームにはまだセーブがありません。先にゲームをセーブしてください。"
+    },
+    "DefenseManager.Texts.Unreadable": {
+      "en": "The power settings file could not be read, so nothing was changed. See BepInEx/defense-manager.log.",
+      "zh": "无法读取供电设置文件，因此没有做任何更改。详见 BepInEx/defense-manager.log。",
+      "text": "電力の設定ファイルを読み取れなかったので、何も変えていません。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.NoGame": {
+      "en": "Load a game first.",
+      "zh": "请先载入游戏。",
+      "text": "先にゲームを読み込んでください。"
+    },
+    "DefenseManager.Texts.NoSwitch": {
+      "en": "That defense has no power switch.",
+      "zh": "这个防御设施没有电源开关。",
+      "text": "その防衛設備には電源スイッチがありません。"
+    },
+    "DefenseManager.Texts.NotSaved": {
+      "en": "The setting couldn't be saved to the file, so it only lasts until you close the game.",
+      "zh": "设置无法写入文件，关闭游戏后就会失效。",
+      "text": "設定をファイルに保存できなかったので、ゲームを閉じるまでしか続きません。"
+    },
+    "DefenseManager.Texts.DefenseSet": {
+      "en": "{0} set to {1}.",
+      "zh": "{0}已设为{1}。",
+      "text": "{0}を「{1}」に設定しました。"
+    },
+    "DefenseManager.Texts.DefenseFollowsType": {
+      "en": "{0} now follows its type setting ({1}).",
+      "zh": "{0}现在跟随类型设置（{1}）。",
+      "text": "{0}は種類の設定に従います（{1}）。"
+    },
+    "DefenseManager.Texts.TypeSet": {
+      "en": "Every {0} set to {1}.",
+      "zh": "所有{0}已设为{1}。",
+      "text": "すべての{0}を「{1}」に設定しました。"
+    },
+    "DefenseManager.Texts.TypeFollowsGlobal": {
+      "en": "Every {0} now follows the global setting ({1}).",
+      "zh": "所有{0}现在跟随全局设置（{1}）。",
+      "text": "すべての{0}は全体の設定に従います（{1}）。"
+    },
+    "DefenseManager.Texts.AlwaysOn": {
+      "en": "Always on",
+      "zh": "常开",
+      "text": "常にオン"
+    },
+    "DefenseManager.Texts.WaveOnly": {
+      "en": "Wave only",
+      "zh": "仅尸潮",
+      "text": "ウェーブ時のみ"
+    },
+    "DefenseManager.Texts.Proximity": {
+      "en": "Proximity",
+      "zh": "丧尸靠近",
+      "text": "接近時"
+    },
+    "DefenseManager.Texts.GameDefault": {
+      "en": "Default",
+      "zh": "默认",
+      "text": "デフォルト"
+    },
+    "DefenseManager.Texts.Saved": {
+      "en": "Setting saved.",
+      "zh": "设置已保存。",
+      "text": "設定を保存しました。"
+    },
+    "DefenseManager.Texts.Page.listComma": {
+      "en": ", ",
+      "zh": "、",
+      "text": "、"
+    },
+    "DefenseManager.Texts.Page.twoSentences": {
+      "en": "{0} {1}",
+      "zh": "{0}{1}",
+      "text": "{0}{1}"
+    },
+    "DefenseManager.Texts.Page.broken": {
+      "en": "Broken",
+      "zh": "损毁",
+      "text": "破損"
+    },
+    "DefenseManager.Texts.Page.damaged": {
+      "en": "Damaged",
+      "zh": "受损",
+      "text": "損傷"
+    },
+    "DefenseManager.Texts.Page.intact": {
+      "en": "Intact",
+      "zh": "完好",
+      "text": "無傷"
+    },
+    "DefenseManager.Texts.Page.repairQueued": {
+      "en": "Repair queued",
+      "zh": "已排队修理",
+      "text": "修理待ち"
+    },
+    "DefenseManager.Texts.Page.removeQueued": {
+      "en": "Removal queued",
+      "zh": "已排队拆除",
+      "text": "撤去待ち"
+    },
+    "DefenseManager.Texts.Page.repairAll": {
+      "en": "Repair all ({0})",
+      "zh": "全部修理（{0}）",
+      "text": "すべて修理（{0}）"
+    },
+    "DefenseManager.Texts.Page.clearAll": {
+      "en": "Clear all broken ({0})",
+      "zh": "清除全部损毁（{0}）",
+      "text": "壊れたものをすべて片付ける（{0}）"
+    },
+    "DefenseManager.Texts.Page.empty": {
+      "en": "No traps or barricades outside your home yet.",
+      "zh": "家外面还没有陷阱或路障。",
+      "text": "家の外にはまだ罠もバリケードもありません。"
+    },
+    "DefenseManager.Texts.Page.unmanaged": {
+      "en": "Not switched while broken or not working",
+      "zh": "损毁或不工作时不切换",
+      "text": "壊れているか動いていない間は切り替えません"
+    },
+    "DefenseManager.Texts.Page.repair": {
+      "en": "Repair",
+      "zh": "修理",
+      "text": "修理"
+    },
+    "DefenseManager.Texts.Page.remove": {
+      "en": "Remove",
+      "zh": "拆除",
+      "text": "外す"
+    },
+    "DefenseManager.Texts.Page.escClose": {
+      "en": "Esc to close",
+      "zh": "按 Esc 关闭",
+      "text": "Escで閉じる"
+    },
+    "DefenseManager.Texts.Page.tip": {
+      "en": "Repair or remove your outdoor defenses",
+      "zh": "修理或拆除你的室外防御设施",
+      "text": "外の防衛設備を修理、撤去します"
+    },
+    "DefenseManager.Texts.Page.defenseList": {
+      "en": "Defense list",
+      "zh": "防御列表",
+      "text": "防衛設備の一覧"
+    },
+    "DefenseManager.Texts.Page.defenseListKey": {
+      "en": "Defense list ({0})",
+      "zh": "防御列表（{0}）",
+      "text": "防衛設備の一覧（{0}）"
+    },
+    "DefenseManager.Texts.Page.title": {
+      "en": "DEFENSES",
+      "zh": "防御设施",
+      "text": "防衛設備"
+    },
+    "DefenseManager.Texts.Page.placed": {
+      "en": "{0} placed, {1} of {2} squares are yours",
+      "zh": "已放置 {0} 个，{2} 格中 {1} 格属于你",
+      "text": "設置済み{0}個、自分のマス{1}/{2}"
+    },
+    "DefenseManager.Texts.Page.placedOnly": {
+      "en": "{0} placed",
+      "zh": "已放置 {0} 个",
+      "text": "設置済み{0}個"
+    },
+    "DefenseManager.Texts.Page.tabYard": {
+      "en": "Yard",
+      "zh": "空地",
+      "text": "庭"
+    },
+    "DefenseManager.Texts.Page.tabPower": {
+      "en": "Power",
+      "zh": "供电",
+      "text": "電力"
+    },
+    "DefenseManager.Texts.Page.tabSettings": {
+      "en": "Settings",
+      "zh": "设置",
+      "text": "設定"
+    },
+    "DefenseManager.Texts.Page.house": {
+      "en": "House",
+      "zh": "房屋",
+      "text": "家"
+    },
+    "DefenseManager.Texts.Page.hint": {
+      "en": "Click a defense, a row number or a square",
+      "zh": "点击防御设施、行号或格子",
+      "text": "防衛設備、行の番号、マスのどれかをクリック"
+    },
+    "DefenseManager.Texts.Page.window": {
+      "en": "Window",
+      "zh": "窗户",
+      "text": "窓"
+    },
+    "DefenseManager.Texts.Page.door": {
+      "en": "Door",
+      "zh": "门",
+      "text": "ドア"
+    },
+    "DefenseManager.Texts.Page.road": {
+      "en": "Road side",
+      "zh": "道路一侧",
+      "text": "道路側"
+    },
+    "DefenseManager.Texts.Page.offGridLabel": {
+      "en": "Not on the grid",
+      "zh": "不在格子上",
+      "text": "マス目の外"
+    },
+    "DefenseManager.Texts.Page.legEmpty": {
+      "en": "Yours, empty",
+      "zh": "你的空格",
+      "text": "自分のマス、空き"
+    },
+    "DefenseManager.Texts.Page.legBuy": {
+      "en": "Not yours yet (Survival Points)",
+      "zh": "尚未解锁（生存点）",
+      "text": "未購入（サバイバルポイント）"
+    },
+    "DefenseManager.Texts.Page.needsRepair": {
+      "en": "Needs repair",
+      "zh": "需要修理",
+      "text": "修理が必要"
+    },
+    "DefenseManager.Texts.Page.shortOf": {
+      "en": "Not enough for every repair: {0}",
+      "zh": "材料不够全部修理：{0}",
+      "text": "すべて修理するには足りません：{0}"
+    },
+    "DefenseManager.Texts.Page.queuedCount": {
+      "en": "{0} queued",
+      "zh": "{0} 个已排队",
+      "text": "キューに{0}件"
+    },
+    "DefenseManager.Texts.Page.allGood": {
+      "en": "All good",
+      "zh": "一切正常",
+      "text": "すべて問題なし"
+    },
+    "DefenseManager.Texts.Page.nothingNeeds": {
+      "en": "Nothing needs repair.",
+      "zh": "没有需要修理的防御设施。",
+      "text": "修理が必要なものはありません。"
+    },
+    "DefenseManager.Texts.Page.back": {
+      "en": "< Back to repairs",
+      "zh": "< 返回修理列表",
+      "text": "< 修理に戻る"
+    },
+    "DefenseManager.Texts.Page.where": {
+      "en": "Row {0}, square {1}",
+      "zh": "第 {0} 行，第 {1} 格",
+      "text": "{0}行目、{1}マス目"
+    },
+    "DefenseManager.Texts.Page.offGrid": {
+      "en": "Not on the yard grid",
+      "zh": "不在空地格子上",
+      "text": "庭のマス目の外"
+    },
+    "DefenseManager.Texts.Page.condition": {
+      "en": "Condition",
+      "zh": "耐久",
+      "text": "状態"
+    },
+    "DefenseManager.Texts.Page.nothingToRepair": {
+      "en": "Nothing to repair",
+      "zh": "无需修理",
+      "text": "修理するものなし"
+    },
+    "DefenseManager.Texts.Page.onNow": {
+      "en": "On now",
+      "zh": "当前通电",
+      "text": "今はオン"
+    },
+    "DefenseManager.Texts.Page.offNow": {
+      "en": "Off now",
+      "zh": "当前断电",
+      "text": "今はオフ"
+    },
+    "DefenseManager.Texts.Page.sameAsType": {
+      "en": "Same as every {0} ({1})",
+      "zh": "与所有{0}相同（{1}）",
+      "text": "すべての{0}と同じ（{1}）"
+    },
+    "DefenseManager.Texts.Page.row": {
+      "en": "Row {0}",
+      "zh": "第 {0} 行",
+      "text": "{0}行目"
+    },
+    "DefenseManager.Texts.Page.againstHouse": {
+      "en": "Against the house",
+      "zh": "紧贴房屋",
+      "text": "家のすぐ前"
+    },
+    "DefenseManager.Texts.Page.rowInfo": {
+      "en": "Defenses: {0}. Your squares: {1} of {2}.",
+      "zh": "防御设施：{0} 个。属于你的格子：{2} 格中 {1} 格。",
+      "text": "防衛設備：{0}。自分のマス：{1}/{2}。"
+    },
+    "DefenseManager.Texts.Page.rowPrices": {
+      "en": "The other squares cost {0} Survival Points each.",
+      "zh": "其余格子每格需要 {0} 生存点。",
+      "text": "ほかのマスは1つにつきサバイバルポイント{0}です。"
+    },
+    "DefenseManager.Texts.Page.repairRow": {
+      "en": "Repair row {0} ({1})",
+      "zh": "修理第 {0} 行（{1}）",
+      "text": "{0}行目を修理（{1}）"
+    },
+    "DefenseManager.Texts.Page.emptySquare": {
+      "en": "Empty square",
+      "zh": "空格",
+      "text": "空きマス"
+    },
+    "DefenseManager.Texts.Page.notYours": {
+      "en": "Not yours yet",
+      "zh": "尚未解锁",
+      "text": "まだ自分のマスではない"
+    },
+    "DefenseManager.Texts.Page.buildHere": {
+      "en": "Build a defense here from the Layout screen.",
+      "zh": "可在「规划模式」中在这里建造防御设施。",
+      "text": "レイアウト画面からここに防衛設備を建ててください。"
+    },
+    "DefenseManager.Texts.Page.installHere": {
+      "en": "Install a packed defense here:",
+      "zh": "在这里安装已打包的防御设施：",
+      "text": "パッケージの防衛設備をここに設置："
+    },
+    "DefenseManager.Texts.Page.install": {
+      "en": "Install",
+      "zh": "安装",
+      "text": "設置"
+    },
+    "DefenseManager.Texts.Page.inYard": {
+      "en": "{0} in the yard",
+      "zh": "院子里 {0} 个",
+      "text": "庭に{0}個"
+    },
+    "DefenseManager.Texts.Page.inBank": {
+      "en": "{0} in Package Bank",
+      "zh": "Package Bank 中 {0} 个",
+      "text": "Package Bankに{0}個"
+    },
+    "DefenseManager.Texts.Page.noPackages": {
+      "en": "No defense packages in the yard or in Package Bank.",
+      "zh": "院子里和 Package Bank 中都没有防御设施包裹。",
+      "text": "庭にもPackage Bankにも防衛設備のパッケージがありません。"
+    },
+    "DefenseManager.Texts.Page.unlockIt": {
+      "en": "Unlock it from the Layout screen.",
+      "zh": "可在「规划模式」中解锁。",
+      "text": "レイアウト画面で解放してください。"
+    },
+    "DefenseManager.Texts.Page.youHave": {
+      "en": "You have {0}.",
+      "zh": "你有 {0} 点。",
+      "text": "現在：{0}。"
+    },
+    "DefenseManager.Texts.Page.buy": {
+      "en": "Buy",
+      "zh": "购买",
+      "text": "購入"
+    },
+    "DefenseManager.Texts.Page.cancel": {
+      "en": "Cancel",
+      "zh": "取消",
+      "text": "キャンセル"
+    },
+    "DefenseManager.Texts.Page.move": {
+      "en": "Move",
+      "zh": "移动",
+      "text": "移動"
+    },
+    "DefenseManager.Texts.Page.moveHint": {
+      "en": "Click one of your squares to move {0} there.",
+      "zh": "点击一个属于你的格子，把{0}移动到那里。",
+      "text": "{0}の移動先にする自分のマスをクリックしてください。"
+    },
+    "DefenseManager.Texts.Page.stopMoving": {
+      "en": "Stop moving",
+      "zh": "停止移动",
+      "text": "移動をやめる"
+    },
+    "DefenseManager.Texts.Page.movePlanned": {
+      "en": "A move is planned already. Cancel it under Planned to pick a new square.",
+      "zh": "已经计划了移动。在「计划」中取消后可以重新选择格子。",
+      "text": "移動はすでに予定されています。別のマスを選ぶには「予定」でキャンセルしてください。"
+    },
+    "DefenseManager.Texts.Page.planned": {
+      "en": "Planned",
+      "zh": "计划",
+      "text": "予定"
+    },
+    "DefenseManager.Texts.Page.planInstall": {
+      "en": "Install {0} on row {1}, square {2}",
+      "zh": "在第 {1} 行第 {2} 格安装{0}",
+      "text": "{0}を{1}行目、{2}マス目に設置"
+    },
+    "DefenseManager.Texts.Page.planMove": {
+      "en": "Move {0} to row {1}, square {2}",
+      "zh": "把{0}移动到第 {1} 行第 {2} 格",
+      "text": "{0}を{1}行目、{2}マス目に移動"
+    },
+    "DefenseManager.Texts.Page.legPlan": {
+      "en": "Planned install or move",
+      "zh": "计划安装或移动",
+      "text": "予定された設置か移動"
+    },
+    "DefenseManager.Texts.Page.everyType": {
+      "en": "Every {0}",
+      "zh": "所有{0}",
+      "text": "すべての{0}"
+    },
+    "DefenseManager.Texts.Page.global": {
+      "en": "Global ({0})",
+      "zh": "全局（{0}）",
+      "text": "全体の設定（{0}）"
+    },
+    "DefenseManager.Texts.Page.ownList": {
+      "en": "Set on their own",
+      "zh": "单独设置",
+      "text": "個別に設定したもの"
+    },
+    "DefenseManager.Texts.Page.followType": {
+      "en": "Follow the type",
+      "zh": "跟随类型",
+      "text": "種類の設定に従う"
+    },
+    "DefenseManager.Texts.Page.noneOwn": {
+      "en": "None. Click a defense on the Yard tab to give it its own mode.",
+      "zh": "无。在「空地」标签中点击防御设施即可单独设置模式。",
+      "text": "ありません。「庭」タブで防衛設備をクリックすると、個別のモードを設定できます。"
+    },
+    "DefenseManager.Texts.Page.noPower": {
+      "en": "No powered defenses yet.",
+      "zh": "还没有用电的防御设施。",
+      "text": "電気を使う防衛設備はまだありません。"
+    },
+    "DefenseManager.Texts.Page.powerNote": {
+      "en": "Wave only: on during waves and while zombies are at the base. Proximity: on while a zombie is in range. Always on: never turns off. Default: the mod leaves it alone.",
+      "zh": "仅尸潮：尸潮期间以及基地有丧尸时开启。丧尸靠近：有丧尸在范围内时开启。常开：始终开启。默认：本模组不管它。",
+      "text": "ウェーブ時のみ：ウェーブ中と、ゾンビが拠点にいる間はオン。接近時：ゾンビが範囲内にいる間はオン。常にオン：オフになりません。デフォルト：MODは何もしません。"
+    },
+    "DefenseManager.Texts.Page.setControls": {
+      "en": "Controls",
+      "zh": "控制",
+      "text": "操作"
+    },
+    "DefenseManager.Texts.Page.setCombat": {
+      "en": "Combat",
+      "zh": "战斗",
+      "text": "戦闘"
+    },
+    "DefenseManager.Texts.Page.setKey": {
+      "en": "Open the panel",
+      "zh": "打开面板",
+      "text": "パネルを開く"
+    },
+    "DefenseManager.Texts.Page.setKeyDesc": {
+      "en": "Key that opens and closes this window.",
+      "zh": "打开和关闭此窗口的按键。",
+      "text": "このウィンドウを開閉するキーです。"
+    },
+    "DefenseManager.Texts.Page.keyNone": {
+      "en": "None",
+      "zh": "无",
+      "text": "なし"
+    },
+    "DefenseManager.Texts.Page.setLayout": {
+      "en": "Layout screen buttons",
+      "zh": "「规划模式」按钮",
+      "text": "レイアウト画面のボタン"
+    },
+    "DefenseManager.Texts.Page.setLayoutDesc": {
+      "en": "Show Repair all, Clear all broken and Defense list on the Layout screen.",
+      "zh": "在「规划模式」界面显示「全部修理」「清除全部损毁」「防御列表」按钮。",
+      "text": "レイアウト画面に「すべて修理」「壊れたものをすべて片付ける」「防衛設備の一覧」を表示します。"
+    },
+    "DefenseManager.Texts.Page.setActions": {
+      "en": "Buy and move from the panel",
+      "zh": "在面板中购买和移动",
+      "text": "パネルから購入と移動"
+    },
+    "DefenseManager.Texts.Page.setActionsDesc": {
+      "en": "Buy yard squares, move defenses and cancel planned installs and moves from the Yard tab. Installs and moves go in the same plan queue as on the Layout screen.",
+      "zh": "在「空地」标签中购买格子、移动防御设施，以及取消计划中的安装和移动。安装和移动与「规划模式」使用同一个计划队列。",
+      "text": "「庭」タブでマスの購入、防衛設備の移動、予定した設置や移動のキャンセルができます。設置と移動は、レイアウト画面と同じ予定のキューに入ります。"
+    },
+    "DefenseManager.Texts.Page.setMode": {
+      "en": "Default power mode",
+      "zh": "默认供电模式",
+      "text": "デフォルトの電力モード"
+    },
+    "DefenseManager.Texts.Page.setModeDesc": {
+      "en": "The mode for powered defenses that have no setting of their own.",
+      "zh": "没有单独设置的用电防御设施所用的模式。",
+      "text": "個別の設定がない、電気を使う防衛設備のモードです。"
+    },
+    "DefenseManager.Texts.Page.setRange": {
+      "en": "Proximity range",
+      "zh": "靠近范围",
+      "text": "接近時の範囲"
+    },
+    "DefenseManager.Texts.Page.setRangeDesc": {
+      "en": "How close a zombie must come to turn a Proximity defense on, 1 to 100 meters.",
+      "zh": "丧尸进入多少米内时开启设为「丧尸靠近」的防御设施，1 到 100 米。",
+      "text": "「接近時」の防衛設備がオンになるゾンビとの距離です。1から100メートル。"
+    },
+    "DefenseManager.Texts.Page.meters": {
+      "en": "{0} m",
+      "zh": "{0} 米",
+      "text": "{0} m"
+    },
+    "DefenseManager.Texts.Page.setCrawler": {
+      "en": "Crawler dodge chance",
+      "zh": "「爬行者丧尸」闪避概率",
+      "text": "這いずりゾンビの回避率"
+    },
+    "DefenseManager.Texts.Page.setCrawlerDesc": {
+      "en": "Chance a Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw. In the base game it's 100%.",
+      "zh": "「爬行者丧尸」闪避「机械电锯」和「高速电锯」攻击的概率。不装模组时为 100%。",
+      "text": "這いずりゾンビが、機械式チェーンソーか高速チェーンソーの攻撃をかわす確率です。元のゲームでは100%です。"
+    },
+    "DefenseManager.Texts.Page.setArmored": {
+      "en": "Armored crawler dodge chance",
+      "zh": "「重甲爬行者丧尸」闪避概率",
+      "text": "重装這いずりゾンビの回避率"
+    },
+    "DefenseManager.Texts.Page.setArmoredDesc": {
+      "en": "Chance an Armored Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw. In the base game it's 100%.",
+      "zh": "「重甲爬行者丧尸」闪避「机械电锯」和「高速电锯」攻击的概率。不装模组时为 100%。",
+      "text": "重装這いずりゾンビが、機械式チェーンソーか高速チェーンソーの攻撃をかわす確率です。元のゲームでは100%です。"
+    },
+    "DefenseManager.Texts.Page.setRate": {
+      "en": "Device attack rate",
+      "zh": "防御设施攻击频率",
+      "text": "装置の攻撃速度"
+    },
+    "DefenseManager.Texts.Page.setRateDesc": {
+      "en": "How often defense devices strike, 0.25 to 10.",
+      "zh": "防御设施攻击的频率，0.25 到 10。",
+      "text": "防衛装置が攻撃する頻度です。0.25から10。"
+    },
+    "DefenseManager.Texts.Page.setWaves": {
+      "en": "Work during waves",
+      "zh": "尸潮期间操作",
+      "text": "ウェーブ中の作業"
+    },
+    "DefenseManager.Texts.Page.setWavesDesc": {
+      "en": "Repair, remove, install and move defenses while a zombie wave is on. Without this, they wait until the wave ends.",
+      "zh": "尸潮进行时也可修理、拆除、安装和移动防御设施。不开启时要等尸潮结束才能操作。",
+      "text": "ゾンビウェーブ中も防衛設備の修理、撤去、設置、移動をします。オフなら、ウェーブが終わるまで待ちます。"
+    },
+    "DefenseManager.Texts.Page.setUnlocks": {
+      "en": "Unlocks",
+      "zh": "提前解锁",
+      "text": "解放"
+    },
+    "DefenseManager.Texts.Page.setDoors": {
+      "en": "Door upgrades from day one",
+      "zh": "第一天起解锁门的升级",
+      "text": "1日目からドアの強化"
+    },
+    "DefenseManager.Texts.Page.setDoorsDesc": {
+      "en": "Advanced Repair and Advanced Reinforce on doors, with their recipes, from the first day of a story run. The base game gives them on days 2 and 5.",
+      "zh": "剧情模式第一天起即可对门使用「高级修理」「高级加固」，并获得对应配方。游戏本来在第 2 天和第 5 天提供。",
+      "text": "ストーリーの1日目から、ドアの「高級修理」と「高級補強」をレシピごと使えます。元のゲームでは2日目と5日目に手に入ります。"
+    },
+    "DefenseManager.Texts.Page.setWindows": {
+      "en": "Window upgrades from day one",
+      "zh": "第一天起解锁窗户的升级",
+      "text": "1日目から窓の強化"
+    },
+    "DefenseManager.Texts.Page.setWindowsDesc": {
+      "en": "Advanced Repair, Advanced Reinforce and Reinforce Window on windows, with their recipes, from the first day of a story run. The base game gives them on days 13 and 14.",
+      "zh": "剧情模式第一天起即可对窗户使用「高级修理」「高级加固」「加固窗户」，并获得对应配方。游戏本来在第 13 天和第 14 天提供。",
+      "text": "ストーリーの1日目から、窓の「高級修理」「高級補強」「窓の補強」をレシピごと使えます。元のゲームでは13日目と14日目に手に入ります。"
+    },
+    "DefenseManager.Texts.Page.setForts": {
+      "en": "Reinforce Fortifications from day one",
+      "zh": "第一天起解锁「强化加固」",
+      "text": "1日目から防備の強化"
+    },
+    "DefenseManager.Texts.Page.setFortsDesc": {
+      "en": "Reinforce Fortifications on doors and windows, with its recipe, from the first day of a story run. The base game gives it on day 54.",
+      "zh": "剧情模式第一天起即可对门窗使用「强化加固」，并获得对应配方。游戏本来在第 54 天提供。",
+      "text": "ストーリーの1日目から、ドアと窓の「防備の強化」をレシピごと使えます。元のゲームでは54日目に手に入ります。"
+    },
+    "DefenseManager.Texts.Page.keyClose": {
+      "en": "{0} or Esc to close",
+      "zh": "按 {0} 或 Esc 关闭",
+      "text": "{0}かEscで閉じる"
+    },
+    "DefenseManager.Texts.Page.noSettings": {
+      "en": "Settings are not available right now.",
+      "zh": "现在无法读取设置。",
+      "text": "今は設定を使えません。"
+    },
+    "DefenseManager.Texts.PageCounts.rowsOut.One": {
+      "en": "{0} row out from the house",
+      "zh": "离房屋 {0} 行",
+      "text": "家から{0}行離れた位置"
+    },
+    "DefenseManager.Texts.PageCounts.rowsOut.Many": {
+      "en": "{0} rows out from the house",
+      "zh": "离房屋 {0} 行",
+      "text": "家から{0}行離れた位置",
+      "counts": {
+        "other": "家から{0}行離れた位置"
+      }
+    },
+    "DefenseManager.Texts.PageCounts.rowPrice.One": {
+      "en": "The other squares cost {0} Survival Point each.",
+      "zh": "其余格子每格需要 {0} 生存点。",
+      "text": "ほかのマスは1つにつきサバイバルポイント{0}です。"
+    },
+    "DefenseManager.Texts.PageCounts.unlockFor.One": {
+      "en": "Unlock it from the Layout screen for {0} Survival Point.",
+      "zh": "可在「规划模式」中花费 {0} 生存点解锁。",
+      "text": "レイアウト画面でサバイバルポイント{0}を使って解放してください。"
+    },
+    "DefenseManager.Texts.PageCounts.unlockFor.Many": {
+      "en": "Unlock it from the Layout screen for {0} Survival Points.",
+      "zh": "可在「规划模式」中花费 {0} 生存点解锁。",
+      "text": "レイアウト画面でサバイバルポイント{0}を使って解放してください。",
+      "counts": {
+        "other": "レイアウト画面でサバイバルポイント{0}を使って解放してください。"
+      }
+    },
+    "DefenseManager.Texts.PageCounts.costs.One": {
+      "en": "It costs {0} Survival Point.",
+      "zh": "需要 {0} 生存点。",
+      "text": "サバイバルポイント{0}がかかります。"
+    },
+    "DefenseManager.Texts.PageCounts.costs.Many": {
+      "en": "It costs {0} Survival Points.",
+      "zh": "需要 {0} 生存点。",
+      "text": "サバイバルポイント{0}がかかります。",
+      "counts": {
+        "other": "サバイバルポイント{0}がかかります。"
+      }
+    },
+    "DefenseManager.Texts.PageCounts.buyAsk.One": {
+      "en": "Spend {0} Survival Point on this square?",
+      "zh": "花费 {0} 生存点购买这个格子？",
+      "text": "このマスにサバイバルポイント{0}を使いますか？"
+    },
+    "DefenseManager.Texts.PageCounts.buyAsk.Many": {
+      "en": "Spend {0} Survival Points on this square?",
+      "zh": "花费 {0} 生存点购买这个格子？",
+      "text": "このマスにサバイバルポイント{0}を使いますか？",
+      "counts": {
+        "other": "このマスにサバイバルポイント{0}を使いますか？"
+      }
+    },
+    "DefenseManager.about.Description": {
+      "en": "One panel for the traps and barricades outside your home. Repair all damaged defenses in one press, clear the broken ones, or repair and remove them one by one. Opens from a HUD button, with Repair all and Clear all broken also on the game's Layout screen. Switches electrical defenses on only while zombies are at the base, only when zombies come near, or always. Can let the chainsaw hit crawler zombies. Can give the door, window and Reinforce Fortifications upgrades from day one.",
+      "zh": "一个面板管理家外面的所有陷阱和路障：一键修理全部受损的防御设施、清除损毁的防御设施，或逐个修理和拆除。用 HUD 按钮打开，游戏的「规划模式」界面上也有「全部修理」和「清除全部损毁」按钮。电力防御设施可以设为只在丧尸到达基地时、只在丧尸靠近时或一直开启。还能让电锯打到爬行者丧尸，并可从第一天起提供门、窗户和「强化加固」的升级。",
+      "text": "家の外の罠とバリケードを1つのパネルで管理します。損傷した防衛設備をボタン1つですべて修理し、壊れたものを片付け、1つずつの修理や撤去もできます。HUDのボタンから開き、ゲームのレイアウト画面にも「すべて修理」と「壊れたものをすべて片付ける」があります。電気を使う防衛設備を、ゾンビが拠点にいる間だけ、ゾンビが近づいたときだけ、または常にオンにします。チェーンソーが這いずりゾンビに当たるようにもできます。ドア、窓、「防備の強化」のアップグレードを1日目から使えるようにもできます。"
+    },
+    "DefenseManager.config.Combat.CrawlerDodgeChance": {
+      "en": "Chance that a Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw, from 0 (every hit lands) to 1 (never hit). In the base game it is 1, so those blades never hit crawlers. The default is 1, which changes nothing. At 0.25, 3 hits in 4 land.",
+      "zh": "「爬行者丧尸」闪避「机械电锯」和「高速电锯」攻击的概率，0（每次都命中）到 1（永远打不到）。不装模组时为 1，这两种电锯完全打不到爬行者。默认 1，即不做改动。设为 0.25 则 4 次攻击有 3 次命中。",
+      "text": "這いずりゾンビが、機械式チェーンソーか高速チェーンソーの攻撃をかわす確率です。0（すべて当たる）から1（まったく当たらない）まで。元のゲームでは1なので、この刃は這いずりゾンビに当たりません。初期値は1で、何も変わりません。0.25なら4回に3回当たります。"
+    },
+    "DefenseManager.config.Combat.ArmoredCrawlerDodgeChance": {
+      "en": "Chance that an Armored Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw, from 0 (every hit lands) to 1 (never hit). In the base game it is 1. The default is 1, which changes nothing.",
+      "zh": "「重甲爬行者丧尸」闪避「机械电锯」和「高速电锯」攻击的概率，0（每次都命中）到 1（永远打不到）。不装模组时为 1。默认 1，即不做改动。",
+      "text": "重装這いずりゾンビが、機械式チェーンソーか高速チェーンソーの攻撃をかわす確率です。0（すべて当たる）から1（まったく当たらない）まで。元のゲームでは1です。初期値は1で、何も変わりません。"
+    },
+    "DefenseManager.config.Combat.DeviceAttackRate": {
+      "en": "How often defense devices strike: 2 strikes twice as often, 0.5 half as often, 1 is the normal rate. Each strike of a powered device uses power, so a higher rate also uses more power. 1 by default, from 0.25 to 10.",
+      "zh": "防御设施攻击的频率：2 为两倍频率，0.5 为一半，1 为正常速度。用电的防御设施每次攻击都耗电，所以频率越高耗电越多。默认 1，可设为 0.25 到 10。",
+      "text": "防衛装置が攻撃する頻度です。2なら2倍、0.5なら半分、1が通常の速さです。電気を使う装置は攻撃のたびに電力を使うので、速くするほど電力も増えます。初期値は1で、0.25から10まで。"
+    },
+    "DefenseManager.config.Combat.AllowDuringWaves": {
+      "en": "Let defenses be repaired, removed, installed and moved while a zombie wave is on. The base game locks all of these until the wave ends. Off by default. Robot repairs and expeditions still wait for the wave to end.",
+      "zh": "允许在尸潮进行时修理、拆除、安装和移动防御设施。不装模组时要等尸潮结束才能进行这些操作。默认关闭。机器人修理和外出探索仍需等尸潮结束。",
+      "text": "ゾンビウェーブ中も防衛設備の修理、撤去、設置、移動をできるようにします。元のゲームでは、ウェーブが終わるまですべてできません。初期値はオフです。ロボットの修理と探索は、変わらずウェーブの終わりを待ちます。"
+    },
+    "DefenseManager.config.Controls.PanelKey": {
+      "en": "Key that opens and closes the Defense Manager panel. Unbound by default: the shield button in the bottom-left corner of the screen opens the panel. Set a key here to open it from the keyboard too.",
+      "zh": "打开和关闭 Defense Manager 面板的按键。默认不绑定：屏幕左下角的盾牌按钮可以打开面板。在这里设置按键后，也可以用键盘打开。",
+      "text": "Defense Managerのパネルを開閉するキーです。初期値は未設定で、画面左下の盾のボタンでパネルを開きます。キーボードからも開くには、ここでキーを設定してください。"
+    },
+    "DefenseManager.config.Controls.LayoutControls": {
+      "en": "Show Repair all, Clear all broken and Defense list buttons at the top middle of the game's Layout screen. Set to false to hide them. The shield button and the panel key, if one is set, still work.",
+      "zh": "在游戏「规划模式」界面的顶部中间显示「全部修理」「清除全部损毁」「防御列表」三个按钮。设为 false 则隐藏这些按钮，盾牌按钮和面板按键（如已设置）照常可用。",
+      "text": "ゲームのレイアウト画面の上部中央に「すべて修理」「壊れたものをすべて片付ける」「防衛設備の一覧」ボタンを表示します。falseなら隠します。盾のボタンと、設定してあればパネルのキーはそのまま使えます。"
+    },
+    "DefenseManager.config.Interface.UiScale": {
+      "en": "How big Defense Manager's windows, panels and messages are, in percent, from 75 to 200. Set it to 0 to use the UiScale setting from Exiled's Toolkit instead.",
+      "zh": "Defense Manager 的窗口、面板和提示的大小（百分比），范围 75 到 200。设为 0 时改用 Exiled's Toolkit 的 UiScale 设置。",
+      "text": "Defense Managerのウィンドウ、パネル、メッセージの大きさです。パーセントで、75から200まで。0ならExiled's ToolkitのUiScaleの設定を使います。"
+    },
+    "DefenseManager.config.Panel.LayoutActions": {
+      "en": "Let the panel's Yard tab buy squares with Survival Points, move defenses to other squares and cancel planned installs and moves. These go in the same plan queue as the game's Layout screen, so it shows them too. The game's checks still apply: the Defense level a square needs, the Survival Points it costs, and no buying or moving during a zombie wave unless AllowDuringWaves is on. Off by default.",
+      "zh": "允许在面板的「空地」标签中用生存点购买格子、把防御设施移动到别的格子，以及取消计划中的安装和移动。这些和游戏的「规划模式」使用同一个计划队列，所以「规划模式」里也会显示。游戏的检查照常生效：格子需要的防御等级、所需的生存点，以及尸潮期间不能购买或移动（开启 AllowDuringWaves 后可以）。默认关闭。",
+      "text": "パネルの「庭」タブで、サバイバルポイントでのマスの購入、防衛設備の別のマスへの移動、予定した設置や移動のキャンセルをできるようにします。ゲームのレイアウト画面と同じ予定のキューに入るので、その画面にも表示されます。ゲームの条件はそのままです。マスに必要な防衛レベルとサバイバルポイントが要り、AllowDuringWavesがオンでなければゾンビウェーブ中の購入や移動はできません。初期値はオフです。"
+    },
+    "DefenseManager.config.Power.DefaultMode": {
+      "en": "How electrical defenses are powered when neither the defense nor its type has a setting of its own in the Defense Manager panel. WaveOnly: on during waves and while zombies are at the base, off otherwise. AlwaysOn: always on. Proximity: on while a living zombie is within ProximityRange, off once none has been in range for 10 game minutes. Default: the mod leaves the defense alone and the game's power switch decides.",
+      "zh": "电力防御设施在该设施及其类型都没有单独设置（在 Defense Manager 面板中设置）时的供电方式。WaveOnly：尸潮期间以及基地有丧尸时开启，其余时间关闭。AlwaysOn：始终开启。Proximity：有活着的丧尸进入 ProximityRange 范围内时开启，范围内连续 10 分钟游戏时间没有丧尸后关闭。Default：本模组不干预，由游戏的电源开关决定。",
+      "text": "防衛設備にも種類にもDefense Managerのパネルで個別の設定がないときの、電気を使う防衛設備の動かし方です。WaveOnly：ウェーブ中と、ゾンビが拠点にいる間はオン、それ以外はオフ。AlwaysOn：常にオン。Proximity：生きているゾンビがProximityRange内にいる間はオン、ゲーム内で10分間範囲内にいなければオフ。Default：MODは何もせず、ゲームの電源スイッチに従います。"
+    },
+    "DefenseManager.config.Power.ProximityRange": {
+      "en": "How close, in meters, a living zombie must come to turn on a defense set to Proximity. Measured along the ground, so height does not count. 15 by default, from 1 to 100.",
+      "zh": "设为 Proximity 的防御设施在活着的丧尸进入多少米范围内时开启。按地面水平距离计算，不计高度。默认 15，可设为 1 到 100。",
+      "text": "Proximityに設定した防衛設備がオンになる、生きているゾンビとの距離です。単位はメートル。地面に沿って測るので、高さは関係ありません。初期値は15で、1から100まで。"
+    },
+    "DefenseManager.config.Unlocks.DoorUpgradesFromDayOne": {
+      "en": "Give the door's Advanced Repair and Advanced Reinforce options, with the Door Repair Kit and All-Purpose Strengthener recipes, from the first day of a story run. The base game gives them on days 2 and 5. Off by default. Turning it off takes back what the mod gave, unless the game has given it by then.",
+      "zh": "在剧情模式开局第一天就提供门的「高级修理」「高级加固」选项，以及「门板修补材料」「万能加固件」配方。游戏本来在第 2 天和第 5 天提供。默认关闭。关闭后会收回本模组提供的内容，游戏已经提供的除外。",
+      "text": "ストーリーの1日目から、ドアの「高級修理」と「高級補強」を、ドア修理キットと万能補強材のレシピと一緒に使えるようにします。元のゲームでは2日目と5日目に手に入ります。初期値はオフです。オフにすると、それまでにゲームが渡したものを除いて、MODが渡したものを取り消します。"
+    },
+    "DefenseManager.config.Unlocks.WindowUpgradesFromDayOne": {
+      "en": "Give the window's Advanced Repair, Advanced Reinforce and Reinforce Window options, with the Window Repair Kit and All-Purpose Strengthener recipes, from the first day of a story run. The base game gives them on days 13 and 14. Off by default. Turning it off takes back what the mod gave, unless the game has given it by then.",
+      "zh": "在剧情模式开局第一天就提供窗户的「高级修理」「高级加固」「加固窗户」选项，以及「窗户修补材料」「万能加固件」配方。游戏本来在第 13 天和第 14 天提供。默认关闭。关闭后会收回本模组提供的内容，游戏已经提供的除外。",
+      "text": "ストーリーの1日目から、窓の「高級修理」「高級補強」「窓の補強」を、窓修理キットと万能補強材のレシピと一緒に使えるようにします。元のゲームでは13日目と14日目に手に入ります。初期値はオフです。オフにすると、それまでにゲームが渡したものを除いて、MODが渡したものを取り消します。"
+    },
+    "DefenseManager.config.Unlocks.FortificationsFromDayOne": {
+      "en": "Give the Reinforce Fortifications option on doors and windows, with the Fortification Reinforcement Components recipe, from the first day of a story run. The base game gives it on day 54. Off by default. Turning it off takes back what the mod gave, unless the game has given it by then.",
+      "zh": "在剧情模式开局第一天就提供门窗的「强化加固」选项，以及「强化加固件」配方。游戏本来在第 54 天提供。默认关闭。关闭后会收回本模组提供的内容，游戏已经提供的除外。",
+      "text": "ストーリーの1日目から、ドアと窓の「防備の強化」を、防備強化部品のレシピと一緒に使えるようにします。元のゲームでは54日目に手に入ります。初期値はオフです。オフにすると、それまでにゲームが渡したものを除いて、MODが渡したものを取り消します。"
+    }
+  }
+}

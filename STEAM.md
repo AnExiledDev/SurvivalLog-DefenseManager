@@ -27,7 +27,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Buy and move from the panel:[/b] An option, off by default. Buy squares with Survival Points and move defenses, in the same plan queue as the Layout screen.[/*]
 [*][b]Crawlers can be hit by the chainsaw:[/b] Set how often each kind of crawler dodges it. The default is 100%, the same as the base game.[/*]
 [*][b]Buttons say why not:[/b] A greyed-out button shows the reason, such as needing 3 more Wood.[/*]
-[*][b]Six languages:[/b] English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.46.0 or later. The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
+[*][b]Six languages:[/b] English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
 [/list]
 
 The repairs and removals it queues are real: they use your materials and take defenses down. Without the Unlocks options, the mod writes nothing into your save.
@@ -62,7 +62,7 @@ For bugs, send BepInEx\LogOutput.log and BepInEx\defense-manager.log.
 [*][b]在面板中购买和移动：[/b]默认关闭的选项。用生存点购买格子、移动防御设施，与「规划模式」使用同一个计划队列。[/*]
 [*][b]电锯能打到爬行者：[/b]可设置每种爬行者闪避电锯的概率。默认 100%，和不装模组时一样。[/*]
 [*][b]按钮会说明原因：[/b]灰掉的按钮会显示原因，例如「还差 3 个木材」。[/*]
-[*][b]六种语言：[/b]英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译，需要 Exiled's Toolkit 0.46.0 或更高版本。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
+[*][b]六种语言：[/b]英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译，需要 Exiled's Toolkit 0.47.0 或更高版本。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
 [/list]
 
 它排队的修理和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。不开提前解锁选项时，模组不会往存档里写入任何数据。
