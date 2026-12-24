@@ -14,7 +14,7 @@ Description (Steam BBCode):
 [*]It also needs [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.38.0 or later and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 or later. Mod Manager also lets you change the settings in game. With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 or later you can install defenses straight from the bank.[/*]
 [*]BepInEx mods can do anything on your PC, and nobody checks them. Only install mods from authors you trust.[/*]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] installs this mod when you subscribe and removes it when you unsubscribe.[/*]
-[*]Made for Survival Log 1.2.24806. A game update can break it until the mod is updated.[/*]
+[*]Made for Survival Log 1.2.25264. A game update can break it until the mod is updated.[/*]
 [/list]
 
 Keeping your outdoor defenses up means walking to each one and clicking through its menu. Defense Manager lists them all in one panel, opened from a shield button on the HUD, so you can repair or clear them in one press.
@@ -49,7 +49,7 @@ For bugs, send BepInEx\LogOutput.log and BepInEx\defense-manager.log.
 [*]还需要 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.38.0 或更高版本和 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 或更高版本。Mod Manager 还可以让你在游戏里修改设置。装了 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 或更高版本时，可以直接从仓库安装防御设施。[/*]
 [*]BepInEx 模组能在你的电脑上做任何事，且无人审核。只安装你信任的作者的模组。[/*]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 会在你订阅时自动安装本模组，取消订阅时自动移除。[/*]
-[*]适用于 Survival Log 1.2.24806。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
+[*]适用于 Survival Log 1.2.25264。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [/list]
 
 维护家外面的防御设施，意味着要走到每一个跟前点开它的菜单。Defense Manager 把它们全部列在一个面板里，用 HUD 上的盾牌按钮打开，一键就能修理或清除。

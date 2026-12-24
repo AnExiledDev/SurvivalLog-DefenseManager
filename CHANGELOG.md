@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.15
+
+- Made for Survival Log 1.2.25264.
+- Fixed: on 1.2.25264, buying a yard square from the panel and showing the yard grid no longer worked. Squares you have picked on the Layout screen stay picked when you buy one from the panel.
+
 ## 0.12.14
 
 - Made for Survival Log 1.2.24806.

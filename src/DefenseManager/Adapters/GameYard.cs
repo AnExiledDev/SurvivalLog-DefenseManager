@@ -4,6 +4,7 @@ using System.Linq;
 using DefenseManager.Core;
 using GameCore.HotUpdate;
 using GameCore.HotUpdate.Battle.Logic;
+using Il2CppInterop.Runtime;
 
 namespace DefenseManager.Adapters;
 
@@ -16,7 +17,7 @@ namespace DefenseManager.Adapters;
 /// player's when the game's TowerDefenseTagConstants.IsTowerSlotUnlocked says so; one with no unlock tag always
 /// is. Its price is GameKey.TowerRingPerCellCost for the ring its tag names, less the leading role's discount from
 /// LeadingRole.GetTowerSlotPerCellDiscount, and the Defense level it needs is GameKey.TowerSlotRequiredDefenseLevelOf.
-/// The game sells a square only next to one the player owns, which TowerRingUnlockManager.IsAdjacentToUnlocked says. Doors are the slots of type 8 and windows of type 9; only those in the wall
+/// The game sells a square only next to one the player owns, which ConfigManager.HasUnlockedTowerNeighbor4 says. Doors are the slots of type 8 and windows of type 9; only those in the wall
 /// along the yard are kept. Squares and points never change during a load, so they are read
 /// once per load. Who owns which square is read each time, but only for squares not yet owned: a square once bought stays
 /// bought for the rest of that load, so it is asked about again only after a load. While no square changes hands and
@@ -27,6 +28,12 @@ internal sealed class GameYard
     private const int SquareType = 10;
     private const int DoorType = 8;
     private const int WindowType = 9;
+
+    private static Il2CppSystem.Func<string, bool>? _isOwned;
+
+    /// <summary>Whether a square is bought. Squares that are only picked on the Layout screen don't count.</summary>
+    private static Il2CppSystem.Func<string, bool> IsOwned =>
+        _isOwned ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Func<string, bool>>(new Func<string, bool>(TowerRingUnlockManager.IsTowerCellUnlocked))!;
 
     private readonly Action<string> _log;
     private List<(string Name, int Row, double X, double Z, string Tag, int Price, int Level)>? _squares;
@@ -97,7 +104,7 @@ internal sealed class GameYard
             for (var i = 0; i < squares.Count; i++)
             {
                 var square = squares[i];
-                var isNextToOwned = _owned[i] || TowerRingUnlockManager.IsAdjacentToUnlocked(square.Name);
+                var isNextToOwned = _owned[i] || config.HasUnlockedTowerNeighbor4(square.Name, IsOwned);
 
                 owned[i] = new YardSquare(square.Name, square.Row, square.X, square.Z, _owned[i], SquarePrice.Of(square.Price, discount), square.Level, isNextToOwned);
             }
