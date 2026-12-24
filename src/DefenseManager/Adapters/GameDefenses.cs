@@ -344,7 +344,7 @@ internal sealed class GameDefenses : IDefenseGame
     /// <summary>
     /// Buys the square the way the Layout screen does: pick it, then buy what is picked. The game checks the Defense
     /// level, the squares next to it and the Survival Points itself. Its Buy takes every picked square, so squares the
-    /// player had picked on the Layout screen are set aside first and picked again after. It worked when the game
+    /// player had picked on the Layout screen are set aside first and put back after. It worked when the game
     /// counts the square as open afterwards.
     /// </summary>
     public bool TryBuy(string square)
@@ -355,23 +355,7 @@ internal sealed class GameDefenses : IDefenseGame
 
             if (rings?._picked == null) return false;
 
-            var playersPicks = new List<string>();
-
-            foreach (var picked in rings._picked) playersPicks.Add(picked);
-
-            rings.ClearPicked();
-            rings.OnPickToggle(square);
-
-            if (rings._picked.Contains(square)) rings.OnPickBuy();
-
-            var isBought = AreaUnlockConstants.IsSlotUnlocked(square);
-
-            rings.ClearPicked();
-
-            foreach (var picked in playersPicks)
-            {
-                if (picked != square) rings.OnPickToggle(picked);
-            }
+            var isBought = SquareBuy.Buy(new LayoutPicks(rings), square);
 
             _log(isBought ? $"bought yard square {square}" : $"the game would not sell yard square {square}");
 
