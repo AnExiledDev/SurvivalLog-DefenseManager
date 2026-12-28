@@ -5,8 +5,8 @@ using System.Linq;
 namespace DefenseManager.Core;
 
 /// <summary>
-/// The four panel buttons. Each reads the game once, decides everything from that read, and only then lines up real
-/// repairs or removals, the same ones the defense's own menu queues. Nothing is lined up during a zombie wave, away
+/// The panel's buttons. Each reads the game once, decides everything from that read, and only then lines up real
+/// jobs, the same ones the defense's own menu queues. Nothing but a reload is lined up during a zombie wave, and nothing away
 /// from home, or when starting would throw away actions the player queued; a repair is only lined up when the game's
 /// own check allows it, the character has the stamina to start one, and the materials left after earlier repairs
 /// cover it.
@@ -29,6 +29,14 @@ public static class DefenseRun
     public static DefenseOutcome Repair(IDefenseGame game, long defenseId) => WithSurvey(game, survey => Repair(game, survey, defenseId));
 
     public static DefenseOutcome Remove(IDefenseGame game, long defenseId) => WithSurvey(game, survey => Remove(game, survey, defenseId));
+
+    /// <summary>Fills one defense up. The game lets the player do this in the middle of a wave, so it is never locked.</summary>
+    public static DefenseOutcome Reload(IDefenseGame game, long defenseId) => WithSurvey(game, survey => Reload(game, survey, defenseId), isAllowedInWave: true);
+
+    /// <summary>Fills up every defense that has room, nearest first, for as long as the home has what they take.</summary>
+    public static DefenseOutcome ReloadAll(IDefenseGame game) => WithSurvey(game, survey => ReloadAll(game, survey), isAllowedInWave: true);
+
+    public static DefenseOutcome Upgrade(IDefenseGame game, long defenseId) => WithSurvey(game, survey => Upgrade(game, survey, defenseId));
 
     /// <summary>
     /// Installs a packed defense on an owned, empty yard square. A package lying in the yard is used first; only when
@@ -69,7 +77,7 @@ public static class DefenseRun
     public static bool IsOpenSquare(Survey survey, YardSquare square) =>
         square.IsOwned && survey.Yard is { } yard && !survey.Defenses.Any(defense => yard.SquaresOf(defense).Contains(square));
 
-    private static DefenseOutcome WithSurvey(IDefenseGame game, Func<Survey, DefenseOutcome> press)
+    private static DefenseOutcome WithSurvey(IDefenseGame game, Func<Survey, DefenseOutcome> press, bool isAllowedInWave = false)
     {
         var read = game.Read();
 
@@ -77,7 +85,7 @@ public static class DefenseRun
         {
             DefenseRead.NoGame => new DefenseOutcome.NoGame(),
             DefenseRead.NotReady notReady => new DefenseOutcome.NotReady(notReady.Reason),
-            DefenseRead.Ready { Survey.IsWaveLocked: true } => new DefenseOutcome.WaveLocked(),
+            DefenseRead.Ready { Survey.IsWaveLocked: true } when !isAllowedInWave => new DefenseOutcome.WaveLocked(),
             DefenseRead.Ready { Survey.IsHome: false } => new DefenseOutcome.AwayFromHome(),
             DefenseRead.Ready ready => press(ready.Survey),
             _ => throw new InvalidOperationException("unknown defense read " + read),
@@ -95,9 +103,9 @@ public static class DefenseRun
 
         if (damaged.Count == 0) return new DefenseOutcome.NothingToDo(Job.Repair);
 
-        var alreadyQueued = damaged.Count(defense => defense.IsRepairQueued);
-        var beingRemoved = damaged.Count(defense => defense.IsRemovalQueued && !defense.IsRepairQueued);
-        var candidates = damaged.Where(defense => !defense.IsRepairQueued && !defense.IsRemovalQueued);
+        var alreadyQueued = damaged.Count(defense => defense.IsRepairQueued || defense.IsUpgradeQueued);
+        var beingRemoved = damaged.Count(defense => defense.IsRemovalQueued && !defense.IsRepairQueued && !defense.IsUpgradeQueued);
+        var candidates = damaged.Where(defense => !defense.IsRepairQueued && !defense.IsRemovalQueued && !defense.IsUpgradeQueued);
         var plan = new RepairPlan(survey);
         var round = WalkOrder.Visit(survey.Character, candidates, plan.TryTake);
 
@@ -124,14 +132,15 @@ public static class DefenseRun
         var verdicts = broken.Select(defense => (Defense: defense, Verdict: RemoveCheck.Judge(defense))).ToList();
         var alreadyQueued = verdicts.Count(judged => judged.Verdict is RemoveVerdict.AlreadyQueued);
         var beingRepaired = verdicts.Count(judged => judged.Verdict is RemoveVerdict.QueuedForRepair);
+        var beingUpgraded = verdicts.Count(judged => judged.Verdict is RemoveVerdict.QueuedForUpgrade);
         var candidates = verdicts.Where(judged => judged.Verdict is RemoveVerdict.Allowed).Select(judged => judged.Defense).ToList();
 
-        if (candidates.Count == 0) return new DefenseOutcome.Cleared(new ClearTally(0, alreadyQueued, beingRepaired, 0));
+        if (candidates.Count == 0) return new DefenseOutcome.Cleared(new ClearTally(0, alreadyQueued, beingRepaired, beingUpgraded, 0));
         if (survey.QueueOnStart == QueueOnStart.ReplacesPlayerActions) return new DefenseOutcome.QueueBusy();
 
         var round = WalkOrder.Visit(survey.Character, candidates, _ => true);
         var (queued, refused) = QueueAll(game, Job.Remove, round);
-        var done = new DefenseOutcome.Cleared(new ClearTally(queued, alreadyQueued, beingRepaired, refused));
+        var done = new DefenseOutcome.Cleared(new ClearTally(queued, alreadyQueued, beingRepaired, beingUpgraded, refused));
 
         return Start(game, Job.Remove, queued, done);
     }
@@ -162,6 +171,81 @@ public static class DefenseRun
         if (survey.QueueOnStart == QueueOnStart.ReplacesPlayerActions) return new DefenseOutcome.QueueBusy();
 
         return QueueOne(game, Job.Remove, defense);
+    }
+
+    private static DefenseOutcome Reload(IDefenseGame game, Survey survey, long defenseId)
+    {
+        var defense = survey.Defenses.FirstOrDefault(candidate => candidate.Id == defenseId);
+
+        if (defense is null) return new DefenseOutcome.Gone();
+
+        var verdict = ReloadCheck.Judge(defense, survey, MaterialBudget.Of(survey).Left);
+
+        if (verdict is not ReloadVerdict.Allowed) return new DefenseOutcome.ReloadRefused(defense.Name, verdict);
+        if (survey.QueueOnStart == QueueOnStart.ReplacesPlayerActions) return new DefenseOutcome.QueueBusy();
+
+        return QueueOne(game, Job.Reload, defense);
+    }
+
+    private static DefenseOutcome Upgrade(IDefenseGame game, Survey survey, long defenseId)
+    {
+        var defense = survey.Defenses.FirstOrDefault(candidate => candidate.Id == defenseId);
+
+        if (defense is null) return new DefenseOutcome.Gone();
+
+        var verdict = UpgradeCheck.Judge(defense, MaterialBudget.Of(survey), survey);
+
+        if (verdict is not UpgradeVerdict.Allowed) return new DefenseOutcome.UpgradeRefused(defense.Name, verdict);
+        if (survey.QueueOnStart == QueueOnStart.ReplacesPlayerActions) return new DefenseOutcome.QueueBusy();
+
+        return QueueOne(game, Job.Upgrade, defense);
+    }
+
+    private static DefenseOutcome ReloadAll(IDefenseGame game, Survey survey)
+    {
+        var budget = MaterialBudget.Of(survey);
+        var missingItems = new List<string>();
+        var alreadyQueued = 0;
+        var blocked = 0;
+        string? blockedReason = null;
+
+        bool TryTake(Defense defense)
+        {
+            switch (ReloadCheck.Judge(defense, survey, budget.Left))
+            {
+                case ReloadVerdict.Allowed:
+                    budget.Reserve(defense.Supply!.ItemId, defense.Supply.Needed);
+
+                    return true;
+                case ReloadVerdict.NoneLeft none:
+                    if (!missingItems.Contains(none.ItemName)) missingItems.Add(none.ItemName);
+
+                    return false;
+                case ReloadVerdict.Blocked refused:
+                    blocked++;
+                    blockedReason ??= refused.Reason;
+
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        // One coming down is left alone and says nothing: the player already chose to lose it.
+        var waiting = survey.Defenses.Where(defense => defense is { Supply.IsFull: false, IsRemovalQueued: false }).ToList();
+
+        if (waiting.Count == 0) return new DefenseOutcome.NothingToDo(Job.Reload);
+
+        alreadyQueued = waiting.Count(defense => defense.Supply!.IsReloadQueued);
+
+        var round = WalkOrder.Visit(survey.Character, waiting.Where(defense => !defense.Supply!.IsReloadQueued), TryTake);
+
+        if (round.Count > 0 && survey.QueueOnStart == QueueOnStart.ReplacesPlayerActions) return new DefenseOutcome.QueueBusy();
+
+        var (queued, refusedByQueue) = QueueAll(game, Job.Reload, round);
+        var done = new DefenseOutcome.Reloaded(new ReloadTally(queued, alreadyQueued, missingItems, blocked, blockedReason, refusedByQueue));
+
+        return Start(game, Job.Reload, queued, done);
     }
 
     private static DefenseOutcome Install(IDefenseGame game, Survey survey, string squareName, int configId)
@@ -279,7 +363,7 @@ public static class DefenseRun
                     _blockedReason ??= blocked.Reason;
 
                     return false;
-                case RepairVerdict.Undamaged or RepairVerdict.AlreadyQueued or RepairVerdict.QueuedForRemoval:
+                case RepairVerdict.Undamaged or RepairVerdict.AlreadyQueued or RepairVerdict.QueuedForRemoval or RepairVerdict.QueuedForUpgrade:
                     return false;
                 default:
                     throw new InvalidOperationException("unknown repair verdict " + verdict);

@@ -546,6 +546,121 @@
       "zh": "设置已保存。",
       "text": "Réglage enregistré."
     },
+    "DefenseManager.Texts.QueuedReload": {
+      "en": "Reloading {0}.",
+      "zh": "正在装填{0}。",
+      "text": "Rechargement : {0}."
+    },
+    "DefenseManager.Texts.QueuedUpgrade": {
+      "en": "Upgrading {0}.",
+      "zh": "正在升级{0}。",
+      "text": "Amélioration : {0}."
+    },
+    "DefenseManager.Texts.NotQueuedReload": {
+      "en": "The game would not queue the reload of {0}.",
+      "zh": "游戏没有把{0}加入装填队列。",
+      "text": "Le jeu n'a pas mis en file le rechargement : {0}."
+    },
+    "DefenseManager.Texts.NotQueuedUpgrade": {
+      "en": "The game would not queue the upgrade of {0}.",
+      "zh": "游戏没有把{0}加入升级队列。",
+      "text": "Le jeu n'a pas mis en file l'amélioration : {0}."
+    },
+    "DefenseManager.Texts.StartReloadFailed": {
+      "en": "Could not start reloading, see BepInEx/defense-manager.log.",
+      "zh": "无法开始装填，详见 BepInEx/defense-manager.log。",
+      "text": "Impossible de lancer le rechargement. Voir BepInEx/defense-manager.log."
+    },
+    "DefenseManager.Texts.StartUpgradeFailed": {
+      "en": "Could not start the upgrade, see BepInEx/defense-manager.log.",
+      "zh": "无法开始升级，详见 BepInEx/defense-manager.log。",
+      "text": "Impossible de lancer l'amélioration. Voir BepInEx/defense-manager.log."
+    },
+    "DefenseManager.Texts.AllLoaded": {
+      "en": "Every defense is full.",
+      "zh": "所有防御设施都已装满。",
+      "text": "Toutes les défenses sont pleines."
+    },
+    "DefenseManager.Texts.AlreadyQueuedReload": {
+      "en": "{0} is already queued for a reload.",
+      "zh": "{0}已在装填队列中。",
+      "text": "{0} : déjà en file pour le rechargement."
+    },
+    "DefenseManager.Texts.AlreadyQueuedUpgrade": {
+      "en": "{0} is already queued for an upgrade.",
+      "zh": "{0}已在升级队列中。",
+      "text": "{0} : déjà en file pour l'amélioration."
+    },
+    "DefenseManager.Texts.IsFull": {
+      "en": "{0} is full.",
+      "zh": "{0}已装满。",
+      "text": "{0} : plein."
+    },
+    "DefenseManager.Texts.TakesNoSupply": {
+      "en": "{0} needs no ammo or fuel.",
+      "zh": "{0}不需要弹药或燃料。",
+      "text": "{0} : pas besoin de munitions ni de combustible."
+    },
+    "DefenseManager.Texts.TopLevel": {
+      "en": "{0} can't be upgraded.",
+      "zh": "{0}无法升级。",
+      "text": "Impossible d'améliorer : {0}."
+    },
+    "DefenseManager.Texts.CantReloadWhy": {
+      "en": "Can't reload {0}: {1}.",
+      "zh": "无法装填{0}：{1}。",
+      "text": "Impossible de recharger {0} : {1}."
+    },
+    "DefenseManager.Texts.CantReload": {
+      "en": "Can't reload {0}.",
+      "zh": "无法装填{0}。",
+      "text": "Impossible de recharger : {0}."
+    },
+    "DefenseManager.Texts.CantUpgradeWhy": {
+      "en": "Can't upgrade {0}: {1}.",
+      "zh": "无法升级{0}：{1}。",
+      "text": "Impossible d'améliorer {0} : {1}."
+    },
+    "DefenseManager.Texts.NoneLeft": {
+      "en": "You have no {0}",
+      "zh": "你没有{0}",
+      "text": "Vous n'avez pas : {0}"
+    },
+    "DefenseManager.Texts.NoItemsLeft": {
+      "en": "You have run out of {0}.",
+      "zh": "{0}已用完。",
+      "text": "Il ne reste plus : {0}."
+    },
+    "DefenseManager.Texts.NothingReloaded": {
+      "en": "Nothing was reloaded.",
+      "zh": "没有装填任何防御设施。",
+      "text": "Rien n'a été rechargé."
+    },
+    "DefenseManager.Texts.BlockedBecause": {
+      "en": "The game refused some: {0}.",
+      "zh": "游戏拒绝了一部分：{0}。",
+      "text": "Le jeu en a refusé certaines : {0}."
+    },
+    "DefenseManager.Texts.TooTired": {
+      "en": "Not enough stamina (needs {0})",
+      "zh": "精力不足（需要 {0}）",
+      "text": "Pas assez d'endurance (il faut {0})"
+    },
+    "DefenseManager.Texts.UpgradeQueuedFirst": {
+      "en": "Upgrade queued: let it finish or cancel it first",
+      "zh": "已排队升级：请等它完成或先取消",
+      "text": "Amélioration en file : laissez-la finir ou annulez-la d'abord"
+    },
+    "DefenseManager.Texts.BeingUpgraded": {
+      "en": "Kept {0} already queued for an upgrade.",
+      "zh": "{0} 个已排队升级，因此保留。",
+      "text": "Gardées, déjà en file pour l'amélioration : {0}."
+    },
+    "DefenseManager.Texts.CantUpgrade": {
+      "en": "Can't upgrade {0}.",
+      "zh": "无法升级{0}。",
+      "text": "Impossible d'améliorer maintenant : {0}."
+    },
     "DefenseManager.Texts.Page.listComma": {
       "en": ", ",
       "zh": "、",
@@ -630,11 +745,6 @@
       "en": "Defense list ({0})",
       "zh": "防御列表（{0}）",
       "text": "Liste des défenses ({0})"
-    },
-    "DefenseManager.Texts.Page.title": {
-      "en": "DEFENSES",
-      "zh": "防御设施",
-      "text": "DÉFENSES"
     },
     "DefenseManager.Texts.Page.placed": {
       "en": "{0} placed, {1} of {2} squares are yours",
@@ -725,11 +835,6 @@
       "en": "Nothing needs repair.",
       "zh": "没有需要修理的防御设施。",
       "text": "Rien à réparer."
-    },
-    "DefenseManager.Texts.Page.back": {
-      "en": "< Back to repairs",
-      "zh": "< 返回修理列表",
-      "text": "< Retour aux réparations"
     },
     "DefenseManager.Texts.Page.where": {
       "en": "Row {0}, square {1}",
@@ -1080,6 +1185,264 @@
       "en": "Settings are not available right now.",
       "zh": "现在无法读取设置。",
       "text": "Les paramètres ne sont pas disponibles pour l'instant."
+    },
+    "DefenseManager.Texts.Page.tabList": {
+      "en": "All defenses",
+      "zh": "全部防御设施",
+      "text": "Toutes les défenses"
+    },
+    "DefenseManager.Texts.Page.lowAmmo": {
+      "en": "Low on ammo",
+      "zh": "弹药不足",
+      "text": "Presque à court"
+    },
+    "DefenseManager.Texts.Page.poweredOn": {
+      "en": "Powered on",
+      "zh": "已通电",
+      "text": "Sous tension"
+    },
+    "DefenseManager.Texts.Page.points": {
+      "en": "Survival Points",
+      "zh": "生存点",
+      "text": "Points de survie"
+    },
+    "DefenseManager.Texts.Page.search": {
+      "en": "Search defenses",
+      "zh": "搜索防御设施",
+      "text": "Chercher une défense"
+    },
+    "DefenseManager.Texts.Page.all": {
+      "en": "All",
+      "zh": "全部",
+      "text": "Toutes"
+    },
+    "DefenseManager.Texts.Page.queuedChip": {
+      "en": "Queued",
+      "zh": "已排队",
+      "text": "En file"
+    },
+    "DefenseManager.Texts.Page.powered": {
+      "en": "Uses power",
+      "zh": "用电",
+      "text": "Électriques"
+    },
+    "DefenseManager.Texts.Page.canUpgradeChip": {
+      "en": "Can be upgraded",
+      "zh": "可升级",
+      "text": "Améliorables"
+    },
+    "DefenseManager.Texts.Page.noMatch": {
+      "en": "No defenses match.",
+      "zh": "没有符合条件的防御设施。",
+      "text": "Aucune défense ne correspond."
+    },
+    "DefenseManager.Texts.Page.ammo": {
+      "en": "Ammo and fuel",
+      "zh": "弹药和燃料",
+      "text": "Munitions et combustible"
+    },
+    "DefenseManager.Texts.Page.reloadAll": {
+      "en": "Reload all ({0})",
+      "zh": "全部装填（{0}）",
+      "text": "Tout recharger ({0})"
+    },
+    "DefenseManager.Texts.Page.reload": {
+      "en": "Reload",
+      "zh": "装填",
+      "text": "Recharger"
+    },
+    "DefenseManager.Texts.Page.reloadQueued": {
+      "en": "Reload queued",
+      "zh": "已排队装填",
+      "text": "Recharge en file"
+    },
+    "DefenseManager.Texts.Page.upgradeQueued": {
+      "en": "Upgrade queued",
+      "zh": "已排队升级",
+      "text": "Amélioration en file"
+    },
+    "DefenseManager.Texts.Page.full": {
+      "en": "Full",
+      "zh": "已满",
+      "text": "Plein"
+    },
+    "DefenseManager.Texts.Page.lowCount": {
+      "en": "Low on ammo or fuel: {0}",
+      "zh": "弹药或燃料不足：{0} 个",
+      "text": "Presque à court de munitions ou de combustible : {0}"
+    },
+    "DefenseManager.Texts.Page.upgrade": {
+      "en": "Upgrade",
+      "zh": "升级",
+      "text": "Améliorer"
+    },
+    "DefenseManager.Texts.Page.upgradesTo": {
+      "en": "Upgrades to",
+      "zh": "可升级为",
+      "text": "S'améliore en"
+    },
+    "DefenseManager.Texts.Page.upgradeAsk": {
+      "en": "Use these materials for the upgrade?",
+      "zh": "使用这些材料进行升级？",
+      "text": "Utiliser ces matériaux pour l'amélioration ?"
+    },
+    "DefenseManager.Texts.Page.stats": {
+      "en": "Stats",
+      "zh": "属性",
+      "text": "Statistiques"
+    },
+    "DefenseManager.Texts.Page.level": {
+      "en": "Level {0}",
+      "zh": "等级 {0}",
+      "text": "Niveau {0}"
+    },
+    "DefenseManager.Texts.Page.onCount": {
+      "en": "{0} of {1} on",
+      "zh": "{1} 个中 {0} 个通电",
+      "text": "{0} sur {1} en marche"
+    },
+    "DefenseManager.Texts.Page.seconds": {
+      "en": "{0} s",
+      "zh": "{0} 秒",
+      "text": "{0} s"
+    },
+    "DefenseManager.Texts.Page.stat_damage": {
+      "en": "Damage",
+      "zh": "伤害",
+      "text": "Dégâts"
+    },
+    "DefenseManager.Texts.Page.stat_burst": {
+      "en": "Shots per burst",
+      "zh": "每次连射发数",
+      "text": "Tirs par rafale"
+    },
+    "DefenseManager.Texts.Page.stat_every": {
+      "en": "Time between attacks",
+      "zh": "攻击间隔",
+      "text": "Temps entre deux attaques"
+    },
+    "DefenseManager.Texts.Page.stat_range": {
+      "en": "Range",
+      "zh": "范围",
+      "text": "Portée"
+    },
+    "DefenseManager.Texts.Page.stat_targets": {
+      "en": "Zombies hit at once",
+      "zh": "同时攻击的丧尸数",
+      "text": "Zombies touchés à la fois"
+    },
+    "DefenseManager.Texts.Page.stat_counter": {
+      "en": "Damage to zombies that hit it",
+      "zh": "对攻击它的丧尸造成的伤害",
+      "text": "Dégâts aux zombies qui la frappent"
+    },
+    "DefenseManager.Texts.Page.stat_slowMove": {
+      "en": "Slows walking by",
+      "zh": "移动速度降低",
+      "text": "Ralentit la marche de"
+    },
+    "DefenseManager.Texts.Page.stat_slowAttack": {
+      "en": "Slows attacks by",
+      "zh": "攻击速度降低",
+      "text": "Ralentit les attaques de"
+    },
+    "DefenseManager.Texts.Page.stat_slowTime": {
+      "en": "Slowed for",
+      "zh": "减速持续时间",
+      "text": "Durée du ralentissement"
+    },
+    "DefenseManager.Texts.Page.stat_burn": {
+      "en": "Burn damage per second",
+      "zh": "每秒燃烧伤害",
+      "text": "Dégâts de brûlure par seconde"
+    },
+    "DefenseManager.Texts.Page.stat_burnTime": {
+      "en": "Burns for",
+      "zh": "燃烧持续时间",
+      "text": "Durée de la brûlure"
+    },
+    "DefenseManager.Texts.Page.stat_blast": {
+      "en": "Blast damage",
+      "zh": "爆炸伤害",
+      "text": "Dégâts d'explosion"
+    },
+    "DefenseManager.Texts.Page.stat_blastRange": {
+      "en": "Blast radius",
+      "zh": "爆炸半径",
+      "text": "Rayon de l'explosion"
+    },
+    "DefenseManager.Texts.Page.stat_zoneDamage": {
+      "en": "Damage per second",
+      "zh": "每秒伤害",
+      "text": "Dégâts par seconde"
+    },
+    "DefenseManager.Texts.Page.stat_lureRange": {
+      "en": "Lures zombies within",
+      "zh": "吸引丧尸的范围",
+      "text": "Attire les zombies à moins de"
+    },
+    "DefenseManager.Texts.Page.stat_lureChance": {
+      "en": "Chance to lure",
+      "zh": "吸引几率",
+      "text": "Chance d'attirer"
+    },
+    "DefenseManager.Texts.Page.stat_lureMax": {
+      "en": "Zombies lured at once",
+      "zh": "同时吸引的丧尸数",
+      "text": "Zombies attirés à la fois"
+    },
+    "DefenseManager.Texts.Page.stat_lightRange": {
+      "en": "Light range",
+      "zh": "照明范围",
+      "text": "Portée de la lumière"
+    },
+    "DefenseManager.Texts.Page.stat_lightDamage": {
+      "en": "Extra damage to lit zombies",
+      "zh": "被照亮的丧尸受到的额外伤害",
+      "text": "Dégâts en plus aux zombies éclairés"
+    },
+    "DefenseManager.Texts.Page.stat_holds": {
+      "en": "Can hold",
+      "zh": "容量",
+      "text": "Capacité"
+    },
+    "DefenseManager.Texts.Page.stat_powerPerHit": {
+      "en": "Power per hit",
+      "zh": "每次攻击耗电",
+      "text": "Énergie par coup"
+    },
+    "DefenseManager.Texts.Page.back": {
+      "en": "Back",
+      "zh": "返回",
+      "text": "Retour"
+    },
+    "DefenseManager.Texts.Reloading.One": {
+      "en": "Reloading {0} defense.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "Rechargement de {0} défense."
+    },
+    "DefenseManager.Texts.Reloading.Many": {
+      "en": "Reloading {0} defenses.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "Rechargement de {0} défenses.",
+      "counts": {
+        "one": "Rechargement de {0} défense.",
+        "other": "Rechargement de {0} défenses."
+      }
+    },
+    "DefenseManager.Texts.AlreadyReloading.One": {
+      "en": "Already reloading: {0} reload still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "Rechargement déjà en cours : encore {0} rechargement en file."
+    },
+    "DefenseManager.Texts.AlreadyReloading.Many": {
+      "en": "Already reloading: {0} reloads still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "Rechargement déjà en cours : encore {0} rechargements en file.",
+      "counts": {
+        "one": "Rechargement déjà en cours : encore {0} rechargement en file.",
+        "other": "Rechargement déjà en cours : encore {0} rechargements en file."
+      }
     },
     "DefenseManager.Texts.PageCounts.rowsOut.One": {
       "en": "{0} row out from the house",

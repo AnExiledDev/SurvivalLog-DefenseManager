@@ -20,6 +20,8 @@ public sealed record RepairStamina(float Have, int NeededToStart);
 /// squares (null when it could not be read), the defense packages waiting to be installed, and whether an install is
 /// already under way (the game runs one at a time). SurvivalPoints and DefenseLevel are what buying a yard square is
 /// judged on, null when they could not be read; Plans are the installs and moves waiting in the game's plan queue.
+/// Kinds is what each type of defense here does and upgrades to, by furniture id. Others are the items that are no repair
+/// material but go into an upgrade or a reload.
 /// </summary>
 public sealed record Survey(
     IReadOnlyList<Defense> Defenses,
@@ -35,13 +37,24 @@ public sealed record Survey(
     bool IsInstalling = false,
     int? SurvivalPoints = null,
     int? DefenseLevel = null,
-    IReadOnlyList<QueuedPlan>? Plans = null)
+    IReadOnlyList<QueuedPlan>? Plans = null,
+    IReadOnlyDictionary<int, DefenseKind>? Kinds = null,
+    IReadOnlyDictionary<int, Material>? Others = null)
 {
     /// <summary>A material the game did not describe is still named, so a message never shows a bare id alone.</summary>
-    public string MaterialName(int itemId) => Materials.TryGetValue(itemId, out var material) ? material.Name : Texts.UnnamedItem.Say(IsChinese, itemId);
+    public string MaterialName(int itemId) => ItemOf(itemId) is { } material ? material.Name : Texts.UnnamedItem.Say(IsChinese, itemId);
 
     /// <summary>A material the game did not describe counts as none in stock, so no repair is promised on it.</summary>
-    public int Stock(int itemId) => Materials.TryGetValue(itemId, out var material) ? material.Stock : 0;
+    public int Stock(int itemId) => ItemOf(itemId)?.Stock ?? 0;
+
+    public Material? ItemOf(int itemId)
+    {
+        if (Materials.TryGetValue(itemId, out var material)) return material;
+
+        return Others != null && Others.TryGetValue(itemId, out var other) ? other : null;
+    }
+
+    public DefenseKind? KindOf(Defense defense) => Kinds != null && Kinds.TryGetValue(defense.ConfigId, out var kind) ? kind : null;
 }
 
 /// <summary>

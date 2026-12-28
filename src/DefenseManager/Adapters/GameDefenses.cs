@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using DefenseManager.Core;
 using ExiledToolkit.Game;
@@ -22,6 +23,8 @@ internal sealed class GameDefenses : IDefenseGame
 {
     internal const int DefenseSlot = 10;
     private const int RepairFunc = 9121;
+    private const int ReloadFunc = 9132;
+    private const int UpgradeFunc = 9134;
     private const int DefaultRemoveFunc = 299;
     private const int DefaultRepairAction = 9121;
     private const int DefaultRemoveAction = 199;
@@ -38,7 +41,7 @@ internal sealed class GameDefenses : IDefenseGame
     private readonly HashSet<string> _reportedFailures = new();
 
     /// <summary>Defense id to the actions its own menu would line up, from the latest read. Every press reads before it queues.</summary>
-    private readonly Dictionary<long, (int Repair, int Remove)> _actions = new();
+    private readonly Dictionary<long, JobActions> _actions = new();
 
     private static readonly Func<Task<(IconIndex Icons, string Note)>> ScanIcons = WebIcons.StartScan;
 
@@ -55,6 +58,12 @@ internal sealed class GameDefenses : IDefenseGame
     // buttons) comes from table rows that never change, so each is read once per table, language and icon set.
     private readonly RowCache<TableKey, FurnitureFacts> _furniture = new();
     private readonly RowCache<TableKey, ItemFacts> _items = new();
+    private readonly GameTowers _towers = new();
+    private readonly StockClock _stockClock = new(() => DateTime.UtcNow);
+    private readonly Dictionary<int, int> _otherStock = new();
+    private readonly Dictionary<int, (TowerUpgradeBlock Block, string? Tip)> _upgradeBlocks = new();
+    private readonly Dictionary<int, DefensePart> _partOfType = new();
+    private readonly Dictionary<int, TowerDeviceComponent> _deviceOfSupply = new();
     private int? _staminaRule;
     private Il2CppSystem.Collections.Generic.List<string>? _cells;
 
@@ -76,7 +85,10 @@ internal sealed class GameDefenses : IDefenseGame
     }
 
     /// <summary>What a furniture row gives a defense, or null for a row that is not a defense.</summary>
-    private sealed record FurnitureFacts(string Name, string? Icon, bool IsElectrical, bool HasRepair, int RepairConditionSetId, int RepairAction, int RemoveAction);
+    private sealed record FurnitureFacts(string Name, string? Icon, bool IsElectrical, bool HasRepair, int RepairConditionSetId, JobActions Actions, int ReloadConditionSetId);
+
+    /// <summary>The action behind each menu button. Null for a button this type does not have.</summary>
+    private sealed record JobActions(int Repair, int Remove, int? Reload, int? Upgrade);
 
     private sealed record ItemFacts(string Name, string? Icon);
 
@@ -95,7 +107,7 @@ internal sealed class GameDefenses : IDefenseGame
     }
 
     /// <summary>
-    /// Lines up the defense's repair or removal the way its menu buttons do, without starting it. A removal lined up
+    /// Lines up a job on the defense the way its menu buttons do, without starting it. A removal lined up
     /// here skips the menu's are-you-sure box: that box belongs to the menu, not to the action.
     /// </summary>
     public bool TryQueue(Job job, long defenseId)
@@ -106,15 +118,19 @@ internal sealed class GameDefenses : IDefenseGame
 
             if (role == null || !_actions.TryGetValue(defenseId, out var actions)) return false;
 
-            var actionId = job switch
+            int? actionId = job switch
             {
                 Job.Repair => actions.Repair,
                 Job.Remove => actions.Remove,
+                Job.Reload => actions.Reload,
+                Job.Upgrade => actions.Upgrade,
                 _ => throw new ArgumentOutOfRangeException(nameof(job), job, "unknown job"),
             };
 
-            role.AddLeadingRoleAction(actionId, defenseId, Vector3.zero, Quaternion.identity);
-            _log($"lined up {job} of defense {defenseId} (action {actionId})");
+            if (actionId is not { } action) return false;
+
+            role.AddLeadingRoleAction(action, defenseId, Vector3.zero, Quaternion.identity);
+            _log($"lined up {job} of defense {defenseId} (action {action})");
 
             return true;
         }
@@ -236,14 +252,21 @@ internal sealed class GameDefenses : IDefenseGame
         if (_furniture.Follow(tables)) _staminaRule = null;
 
         _items.Follow(tables);
+        _towers.Follow(tables);
+        _partOfType.Clear();
+        _deviceOfSupply.Clear();
 
         var plans = world._InstallPlanManager;
         var load = GamePower.ReadLoad(world);
         var defenses = ReadDefenses(agents, config, load, actions, conditions, world._PowerManager, plans, role.InstanceId, tables.Icons);
         var materials = ReadMaterials(config, defenses, tables.Icons);
+        ForgetOldStock();
+
+        var kinds = ReadKinds(config, tables.Icons);
+        var others = ReadOthers(config, kinds, materials, tables.Icons);
         var isWaveLocked = !WaveLockPatch.AllowsWaves && (world._TowerWaveManager?.IsWaveOperationLocked() ?? false);
         var survey = new Survey(defenses, PositionOf(role), materials, ReadQueueOnStart(role, actions), isWaveLocked, IsHome(agents), ReadStamina(config, role), isChinese, _yard.Read(world, config, load),
-            ReadPackages(config, agents, role, plans, tables.Icons), IsInstalling(plans), ReadSurvivalPoints(world), ReadDefenseLevel(), ReadPlans(config, agents, actions, role.InstanceId, plans, tables.Icons));
+            ReadPackages(config, agents, role, plans, tables.Icons), IsInstalling(plans), ReadSurvivalPoints(world), ReadDefenseLevel(), ReadPlans(config, agents, actions, role.InstanceId, plans, tables.Icons), kinds, others);
 
         LogDefenseCount(defenses.Count);
 
@@ -637,8 +660,9 @@ internal sealed class GameDefenses : IDefenseGame
 
         var position = part.Position();
         var (cost, blockedReason) = state.IsDamaged ? ReadRepair(part, config, conditions, facts, state) : (NoCost, null);
-        var (isRepairQueued, isRemovalQueued) = ReadQueued(actions, roleId, part.Id, facts);
-        _actions[part.Id] = (facts.RepairAction, facts.RemoveAction);
+        var queued = ReadQueued(actions, roleId, part.Id, facts);
+        _actions[part.Id] = facts.Actions;
+        _partOfType.TryAdd(part.ConfigId, part);
 
         return new Defense(
             part.Id,
@@ -651,10 +675,153 @@ internal sealed class GameDefenses : IDefenseGame
             position,
             cost,
             blockedReason,
-            isRepairQueued,
-            isRemovalQueued,
+            queued.Repair,
+            queued.Removal,
             facts.IsElectrical ? ReadPower(part, state, power) : null,
-            CoveredSquares(plans, part, position));
+            CoveredSquares(plans, part, position),
+            ReadSupply(part, config, conditions, facts, queued.Reload),
+            queued.Upgrade);
+    }
+
+    /// <summary>A defense whose ammo cannot be read shows none, and the rest of it still shows.</summary>
+    private Supply? ReadSupply(DefensePart part, ConfigManager config, ConditionSetManager conditions, FurnitureFacts facts, bool isQueued)
+    {
+        if (facts.Actions.Reload is null || part.Device is not { } device) return null;
+
+        try
+        {
+            if (_towers.SupplyOf(device) is not { } supply) return null;
+
+            _deviceOfSupply.TryAdd(supply.ItemId, device);
+
+            if (isQueued) return supply with { IsReloadQueued = true };
+
+            return supply.IsFull ? supply : supply with { BlockedReason = WhyRepairRefused(config, conditions, facts.ReloadConditionSetId, part.Id) };
+        }
+        catch (Exception ex)
+        {
+            ReportOnce("supply read", ex);
+
+            return null;
+        }
+    }
+
+    /// <summary>Counts the home's items again on the next read, for a press that must not go by counts a few seconds old.</summary>
+    public void ForgetStock() => _stockClock.Forget();
+
+    /// <summary>
+    /// Every few seconds, forgets the ammo and part counts and asks the game again what stops each type's upgrade. What
+    /// is asked for below is then read anew.
+    /// </summary>
+    private void ForgetOldStock()
+    {
+        if (!_stockClock.IsDue()) return;
+
+        _otherStock.Clear();
+        _upgradeBlocks.Clear();
+    }
+
+    /// <summary>What each type here does and upgrades to.</summary>
+    private Dictionary<int, DefenseKind> ReadKinds(ConfigManager config, IconIndex icons)
+    {
+        var kinds = new Dictionary<int, DefenseKind>();
+
+        foreach (var (configId, part) in _partOfType)
+        {
+            try
+            {
+                if (_towers.Of(config, configId) is { } tower) kinds[configId] = KindOf(config, configId, part, tower, icons);
+            }
+            catch (Exception ex)
+            {
+                ReportOnce("kind read", ex);
+            }
+        }
+
+        return kinds;
+    }
+
+    private DefenseKind KindOf(ConfigManager config, int configId, DefensePart part, TowerFacts tower, IconIndex icons)
+    {
+        var plain = new DefenseKind(configId, tower.Tier, tower.Stats);
+
+        if (_actions.TryGetValue(part.Id, out var actions) && actions.Upgrade is null) return plain;
+
+        var nextId = TowerUpgradeRules.GetUpgradeTargetId(configId);
+
+        if (nextId <= 0 || FactsOf(config, nextId, icons) is not { } next) return plain;
+
+        var (block, tip) = UpgradeBlockOf(configId, part);
+
+        if (block == TowerUpgradeBlock.NotUpgradable) return plain;
+
+        return plain with
+        {
+            Next = new NextLevel(next.Name, next.Icon, _towers.Of(config, nextId)?.Stats ?? Array.Empty<Stat>()),
+            Parts = tower.Parts,
+            BlockedReason = block == TowerUpgradeBlock.None ? null : tip ?? "",
+        };
+    }
+
+    /// <summary>
+    /// The game's test for the upgrade, without the materials: those differ for each defense and are worked out
+    /// from the counts. What it does test (the Defense level, a role's lock, a wave) is the same for the whole type.
+    /// </summary>
+    private (TowerUpgradeBlock Block, string? Tip) UpgradeBlockOf(int configId, DefensePart part)
+    {
+        if (_upgradeBlocks.TryGetValue(configId, out var known)) return known;
+
+        var block = TowerUpgradeRules.Evaluate(part.Furniture, false, out var tip);
+
+        return _upgradeBlocks[configId] = (block, GameNames.NonEmpty(tip));
+    }
+
+    /// <summary>
+    /// The upgrade parts, ammo and fuel the defenses here take, with how many the home has. An item repairs take too is
+    /// already in the materials.
+    /// </summary>
+    private Dictionary<int, Material> ReadOthers(ConfigManager config, Dictionary<int, DefenseKind> kinds, Dictionary<int, Material> materials, IconIndex icons)
+    {
+        var others = new Dictionary<int, Material>();
+
+        foreach (var kind in kinds.Values)
+        {
+            foreach (var itemId in kind.Parts?.Keys ?? Enumerable.Empty<int>())
+            {
+                if (!materials.ContainsKey(itemId) && !others.ContainsKey(itemId)) others[itemId] = Other(config, itemId, icons, () => TowerRepairMaterial.CountAvailable(itemId));
+            }
+        }
+
+        foreach (var (itemId, device) in _deviceOfSupply)
+        {
+            if (!materials.ContainsKey(itemId) && !others.ContainsKey(itemId)) others[itemId] = Other(config, itemId, icons, () => GameTowers.CountHave(device));
+        }
+
+        return others;
+    }
+
+    private Material Other(ConfigManager config, int itemId, IconIndex icons, Func<int> count)
+    {
+        var item = ItemOf(config, itemId, icons);
+
+        if (!_otherStock.TryGetValue(itemId, out var stock)) _otherStock[itemId] = stock = CountOrNone(count);
+
+        return new Material(item.Name, item.Icon, stock);
+    }
+
+    /// <summary>An item that cannot be counted reads as none, which turns its buttons off rather than promising a job the game may refuse.</summary>
+    private int CountOrNone(Func<int> count)
+    {
+        try
+        {
+            return count();
+        }
+        catch (Exception ex)
+        {
+            ReportOnce("stock count", ex);
+
+            return 0;
+        }
     }
 
     /// <summary>
@@ -702,6 +869,8 @@ internal sealed class GameDefenses : IDefenseGame
         if (row == null || row.SlotType != DefenseSlot) return _furniture.Add(configId, null);
 
         var repairFunc = Contains(row.FurnitureFunc, RepairFunc) ? FurnitureFunc(config, RepairFunc) : null;
+        var reloadFunc = Contains(row.FurnitureFunc, ReloadFunc) ? FurnitureFunc(config, ReloadFunc) : null;
+        var upgradeFunc = Contains(row.FurnitureFunc, UpgradeFunc) ? FurnitureFunc(config, UpgradeFunc) : null;
         var removeFunc = FurnitureFunc(config, First(row.RemoveFunc) ?? DefaultRemoveFunc);
 
         return _furniture.Add(configId, new FurnitureFacts(
@@ -710,8 +879,8 @@ internal sealed class GameDefenses : IDefenseGame
             row.IsElectrical,
             repairFunc != null,
             repairFunc?.ConditionSetId ?? 0,
-            First(repairFunc?.ActionIds) ?? DefaultRepairAction,
-            First(removeFunc?.ActionIds) ?? DefaultRemoveAction));
+            new JobActions(First(repairFunc?.ActionIds) ?? DefaultRepairAction, First(removeFunc?.ActionIds) ?? DefaultRemoveAction, First(reloadFunc?.ActionIds), First(upgradeFunc?.ActionIds)),
+            reloadFunc?.ConditionSetId ?? 0));
     }
 
     /// <summary>The furniture table's row, read the way the game's lookup reads it, without its error line for a missing id.</summary>
@@ -752,18 +921,22 @@ internal sealed class GameDefenses : IDefenseGame
     }
 
     /// <summary>
-    /// Whether a repair and a removal of the defense are lined up. Most defenses have no job at all, so that is asked
+    /// Which jobs of the defense are lined up. Most defenses have no job at all, so that is asked
     /// first. The game files a removal under its own id or the one it maps it to for the time of day, so either counts.
     /// </summary>
-    private (bool Repair, bool Removal) ReadQueued(ActionManager actions, long roleId, long defenseId, FurnitureFacts facts)
+    private (bool Repair, bool Removal, bool Reload, bool Upgrade) ReadQueued(ActionManager actions, long roleId, long defenseId, FurnitureFacts facts)
     {
-        if (!HasJobFor(actions, roleId, defenseId)) return (false, false);
+        if (!HasJobFor(actions, roleId, defenseId)) return default;
 
-        var removeAction = facts.RemoveAction;
+        var removeAction = facts.Actions.Remove;
         var mapped = ActionManager.MapDemolishActionByWorldState(removeAction);
         var isRemovalQueued = HasJob(actions, roleId, removeAction, defenseId) || (mapped != removeAction && HasJob(actions, roleId, mapped, defenseId));
 
-        return (HasJob(actions, roleId, facts.RepairAction, defenseId), isRemovalQueued);
+        return (
+            HasJob(actions, roleId, facts.Actions.Repair, defenseId),
+            isRemovalQueued,
+            facts.Actions.Reload is { } reload && HasJob(actions, roleId, reload, defenseId),
+            facts.Actions.Upgrade is { } upgrade && HasJob(actions, roleId, upgrade, defenseId));
     }
 
     /// <summary>The character's jobs, read once so the defenses and plans below need no game call each.</summary>

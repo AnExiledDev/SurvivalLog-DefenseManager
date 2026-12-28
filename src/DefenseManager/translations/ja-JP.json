@@ -537,6 +537,121 @@
       "zh": "设置已保存。",
       "text": "設定を保存しました。"
     },
+    "DefenseManager.Texts.QueuedReload": {
+      "en": "Reloading {0}.",
+      "zh": "正在装填{0}。",
+      "text": "{0}を装填します。"
+    },
+    "DefenseManager.Texts.QueuedUpgrade": {
+      "en": "Upgrading {0}.",
+      "zh": "正在升级{0}。",
+      "text": "{0}を強化します。"
+    },
+    "DefenseManager.Texts.NotQueuedReload": {
+      "en": "The game would not queue the reload of {0}.",
+      "zh": "游戏没有把{0}加入装填队列。",
+      "text": "{0}の装填をゲームがキューに入れませんでした。"
+    },
+    "DefenseManager.Texts.NotQueuedUpgrade": {
+      "en": "The game would not queue the upgrade of {0}.",
+      "zh": "游戏没有把{0}加入升级队列。",
+      "text": "{0}の強化をゲームがキューに入れませんでした。"
+    },
+    "DefenseManager.Texts.StartReloadFailed": {
+      "en": "Could not start reloading, see BepInEx/defense-manager.log.",
+      "zh": "无法开始装填，详见 BepInEx/defense-manager.log。",
+      "text": "装填を始められませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.StartUpgradeFailed": {
+      "en": "Could not start the upgrade, see BepInEx/defense-manager.log.",
+      "zh": "无法开始升级，详见 BepInEx/defense-manager.log。",
+      "text": "強化を始められませんでした。BepInEx/defense-manager.logを見てください。"
+    },
+    "DefenseManager.Texts.AllLoaded": {
+      "en": "Every defense is full.",
+      "zh": "所有防御设施都已装满。",
+      "text": "すべての防衛設備が満タンです。"
+    },
+    "DefenseManager.Texts.AlreadyQueuedReload": {
+      "en": "{0} is already queued for a reload.",
+      "zh": "{0}已在装填队列中。",
+      "text": "{0}はすでに装填のキューにあります。"
+    },
+    "DefenseManager.Texts.AlreadyQueuedUpgrade": {
+      "en": "{0} is already queued for an upgrade.",
+      "zh": "{0}已在升级队列中。",
+      "text": "{0}はすでに強化のキューにあります。"
+    },
+    "DefenseManager.Texts.IsFull": {
+      "en": "{0} is full.",
+      "zh": "{0}已装满。",
+      "text": "{0}は満タンです。"
+    },
+    "DefenseManager.Texts.TakesNoSupply": {
+      "en": "{0} needs no ammo or fuel.",
+      "zh": "{0}不需要弹药或燃料。",
+      "text": "{0}に弾薬や燃料は必要ありません。"
+    },
+    "DefenseManager.Texts.TopLevel": {
+      "en": "{0} can't be upgraded.",
+      "zh": "{0}无法升级。",
+      "text": "{0}は強化できません。"
+    },
+    "DefenseManager.Texts.CantReloadWhy": {
+      "en": "Can't reload {0}: {1}.",
+      "zh": "无法装填{0}：{1}。",
+      "text": "{0}は装填できません：{1}。"
+    },
+    "DefenseManager.Texts.CantReload": {
+      "en": "Can't reload {0}.",
+      "zh": "无法装填{0}。",
+      "text": "{0}は装填できません。"
+    },
+    "DefenseManager.Texts.CantUpgradeWhy": {
+      "en": "Can't upgrade {0}: {1}.",
+      "zh": "无法升级{0}：{1}。",
+      "text": "{0}は強化できません：{1}。"
+    },
+    "DefenseManager.Texts.NoneLeft": {
+      "en": "You have no {0}",
+      "zh": "你没有{0}",
+      "text": "{0}がありません"
+    },
+    "DefenseManager.Texts.NoItemsLeft": {
+      "en": "You have run out of {0}.",
+      "zh": "{0}已用完。",
+      "text": "{0}がなくなりました。"
+    },
+    "DefenseManager.Texts.NothingReloaded": {
+      "en": "Nothing was reloaded.",
+      "zh": "没有装填任何防御设施。",
+      "text": "装填したものはありません。"
+    },
+    "DefenseManager.Texts.BlockedBecause": {
+      "en": "The game refused some: {0}.",
+      "zh": "游戏拒绝了一部分：{0}。",
+      "text": "一部はゲームに断られました：{0}。"
+    },
+    "DefenseManager.Texts.TooTired": {
+      "en": "Not enough stamina (needs {0})",
+      "zh": "精力不足（需要 {0}）",
+      "text": "スタミナが足りません（必要：{0}）"
+    },
+    "DefenseManager.Texts.UpgradeQueuedFirst": {
+      "en": "Upgrade queued: let it finish or cancel it first",
+      "zh": "已排队升级：请等它完成或先取消",
+      "text": "強化がキューにあります。先に終わるのを待つか、キャンセルしてください"
+    },
+    "DefenseManager.Texts.BeingUpgraded": {
+      "en": "Kept {0} already queued for an upgrade.",
+      "zh": "{0} 个已排队升级，因此保留。",
+      "text": "すでに強化のキューにある{0}個は残しました。"
+    },
+    "DefenseManager.Texts.CantUpgrade": {
+      "en": "Can't upgrade {0}.",
+      "zh": "无法升级{0}。",
+      "text": "{0}は今は強化できません。"
+    },
     "DefenseManager.Texts.Page.listComma": {
       "en": ", ",
       "zh": "、",
@@ -621,11 +736,6 @@
       "en": "Defense list ({0})",
       "zh": "防御列表（{0}）",
       "text": "防衛設備の一覧（{0}）"
-    },
-    "DefenseManager.Texts.Page.title": {
-      "en": "DEFENSES",
-      "zh": "防御设施",
-      "text": "防衛設備"
     },
     "DefenseManager.Texts.Page.placed": {
       "en": "{0} placed, {1} of {2} squares are yours",
@@ -716,11 +826,6 @@
       "en": "Nothing needs repair.",
       "zh": "没有需要修理的防御设施。",
       "text": "修理が必要なものはありません。"
-    },
-    "DefenseManager.Texts.Page.back": {
-      "en": "< Back to repairs",
-      "zh": "< 返回修理列表",
-      "text": "< 修理に戻る"
     },
     "DefenseManager.Texts.Page.where": {
       "en": "Row {0}, square {1}",
@@ -1071,6 +1176,262 @@
       "en": "Settings are not available right now.",
       "zh": "现在无法读取设置。",
       "text": "今は設定を使えません。"
+    },
+    "DefenseManager.Texts.Page.tabList": {
+      "en": "All defenses",
+      "zh": "全部防御设施",
+      "text": "すべての防衛設備"
+    },
+    "DefenseManager.Texts.Page.lowAmmo": {
+      "en": "Low on ammo",
+      "zh": "弹药不足",
+      "text": "弾薬が少ない"
+    },
+    "DefenseManager.Texts.Page.poweredOn": {
+      "en": "Powered on",
+      "zh": "已通电",
+      "text": "電源オン"
+    },
+    "DefenseManager.Texts.Page.points": {
+      "en": "Survival Points",
+      "zh": "生存点",
+      "text": "サバイバルポイント"
+    },
+    "DefenseManager.Texts.Page.search": {
+      "en": "Search defenses",
+      "zh": "搜索防御设施",
+      "text": "防衛設備を検索"
+    },
+    "DefenseManager.Texts.Page.all": {
+      "en": "All",
+      "zh": "全部",
+      "text": "すべて"
+    },
+    "DefenseManager.Texts.Page.queuedChip": {
+      "en": "Queued",
+      "zh": "已排队",
+      "text": "待機列"
+    },
+    "DefenseManager.Texts.Page.powered": {
+      "en": "Uses power",
+      "zh": "用电",
+      "text": "電気を使う"
+    },
+    "DefenseManager.Texts.Page.canUpgradeChip": {
+      "en": "Can be upgraded",
+      "zh": "可升级",
+      "text": "強化できる"
+    },
+    "DefenseManager.Texts.Page.noMatch": {
+      "en": "No defenses match.",
+      "zh": "没有符合条件的防御设施。",
+      "text": "当てはまる防衛設備はありません。"
+    },
+    "DefenseManager.Texts.Page.ammo": {
+      "en": "Ammo and fuel",
+      "zh": "弹药和燃料",
+      "text": "弾薬と燃料"
+    },
+    "DefenseManager.Texts.Page.reloadAll": {
+      "en": "Reload all ({0})",
+      "zh": "全部装填（{0}）",
+      "text": "すべて装填（{0}）"
+    },
+    "DefenseManager.Texts.Page.reload": {
+      "en": "Reload",
+      "zh": "装填",
+      "text": "装填"
+    },
+    "DefenseManager.Texts.Page.reloadQueued": {
+      "en": "Reload queued",
+      "zh": "已排队装填",
+      "text": "装填待ち"
+    },
+    "DefenseManager.Texts.Page.upgradeQueued": {
+      "en": "Upgrade queued",
+      "zh": "已排队升级",
+      "text": "強化待ち"
+    },
+    "DefenseManager.Texts.Page.full": {
+      "en": "Full",
+      "zh": "已满",
+      "text": "満杯"
+    },
+    "DefenseManager.Texts.Page.lowCount": {
+      "en": "Low on ammo or fuel: {0}",
+      "zh": "弹药或燃料不足：{0} 个",
+      "text": "弾薬か燃料が少ない防衛設備：{0}個"
+    },
+    "DefenseManager.Texts.Page.upgrade": {
+      "en": "Upgrade",
+      "zh": "升级",
+      "text": "強化"
+    },
+    "DefenseManager.Texts.Page.upgradesTo": {
+      "en": "Upgrades to",
+      "zh": "可升级为",
+      "text": "強化先"
+    },
+    "DefenseManager.Texts.Page.upgradeAsk": {
+      "en": "Use these materials for the upgrade?",
+      "zh": "使用这些材料进行升级？",
+      "text": "この素材を使って強化しますか？"
+    },
+    "DefenseManager.Texts.Page.stats": {
+      "en": "Stats",
+      "zh": "属性",
+      "text": "ステータス"
+    },
+    "DefenseManager.Texts.Page.level": {
+      "en": "Level {0}",
+      "zh": "等级 {0}",
+      "text": "レベル{0}"
+    },
+    "DefenseManager.Texts.Page.onCount": {
+      "en": "{0} of {1} on",
+      "zh": "{1} 个中 {0} 个通电",
+      "text": "{1}個中{0}個がオン"
+    },
+    "DefenseManager.Texts.Page.seconds": {
+      "en": "{0} s",
+      "zh": "{0} 秒",
+      "text": "{0}秒"
+    },
+    "DefenseManager.Texts.Page.stat_damage": {
+      "en": "Damage",
+      "zh": "伤害",
+      "text": "ダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_burst": {
+      "en": "Shots per burst",
+      "zh": "每次连射发数",
+      "text": "1回の連射数"
+    },
+    "DefenseManager.Texts.Page.stat_every": {
+      "en": "Time between attacks",
+      "zh": "攻击间隔",
+      "text": "攻撃間隔"
+    },
+    "DefenseManager.Texts.Page.stat_range": {
+      "en": "Range",
+      "zh": "范围",
+      "text": "射程"
+    },
+    "DefenseManager.Texts.Page.stat_targets": {
+      "en": "Zombies hit at once",
+      "zh": "同时攻击的丧尸数",
+      "text": "同時に当たるゾンビの数"
+    },
+    "DefenseManager.Texts.Page.stat_counter": {
+      "en": "Damage to zombies that hit it",
+      "zh": "对攻击它的丧尸造成的伤害",
+      "text": "攻撃してきたゾンビへのダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_slowMove": {
+      "en": "Slows walking by",
+      "zh": "移动速度降低",
+      "text": "移動速度の低下"
+    },
+    "DefenseManager.Texts.Page.stat_slowAttack": {
+      "en": "Slows attacks by",
+      "zh": "攻击速度降低",
+      "text": "攻撃速度の低下"
+    },
+    "DefenseManager.Texts.Page.stat_slowTime": {
+      "en": "Slowed for",
+      "zh": "减速持续时间",
+      "text": "減速の長さ"
+    },
+    "DefenseManager.Texts.Page.stat_burn": {
+      "en": "Burn damage per second",
+      "zh": "每秒燃烧伤害",
+      "text": "1秒あたりの燃焼ダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_burnTime": {
+      "en": "Burns for",
+      "zh": "燃烧持续时间",
+      "text": "燃焼の長さ"
+    },
+    "DefenseManager.Texts.Page.stat_blast": {
+      "en": "Blast damage",
+      "zh": "爆炸伤害",
+      "text": "爆発ダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_blastRange": {
+      "en": "Blast radius",
+      "zh": "爆炸半径",
+      "text": "爆発の半径"
+    },
+    "DefenseManager.Texts.Page.stat_zoneDamage": {
+      "en": "Damage per second",
+      "zh": "每秒伤害",
+      "text": "1秒あたりのダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_lureRange": {
+      "en": "Lures zombies within",
+      "zh": "吸引丧尸的范围",
+      "text": "ゾンビを引き寄せる範囲"
+    },
+    "DefenseManager.Texts.Page.stat_lureChance": {
+      "en": "Chance to lure",
+      "zh": "吸引几率",
+      "text": "引き寄せる確率"
+    },
+    "DefenseManager.Texts.Page.stat_lureMax": {
+      "en": "Zombies lured at once",
+      "zh": "同时吸引的丧尸数",
+      "text": "同時に引き寄せるゾンビの数"
+    },
+    "DefenseManager.Texts.Page.stat_lightRange": {
+      "en": "Light range",
+      "zh": "照明范围",
+      "text": "明かりの届く距離"
+    },
+    "DefenseManager.Texts.Page.stat_lightDamage": {
+      "en": "Extra damage to lit zombies",
+      "zh": "被照亮的丧尸受到的额外伤害",
+      "text": "照らされたゾンビへの追加ダメージ"
+    },
+    "DefenseManager.Texts.Page.stat_holds": {
+      "en": "Can hold",
+      "zh": "容量",
+      "text": "入る量"
+    },
+    "DefenseManager.Texts.Page.stat_powerPerHit": {
+      "en": "Power per hit",
+      "zh": "每次攻击耗电",
+      "text": "攻撃1回の電力"
+    },
+    "DefenseManager.Texts.Page.back": {
+      "en": "Back",
+      "zh": "返回",
+      "text": "戻る"
+    },
+    "DefenseManager.Texts.Reloading.One": {
+      "en": "Reloading {0} defense.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "防衛設備を{0}個装填します。"
+    },
+    "DefenseManager.Texts.Reloading.Many": {
+      "en": "Reloading {0} defenses.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "防衛設備を{0}個装填します。",
+      "counts": {
+        "other": "防衛設備を{0}個装填します。"
+      }
+    },
+    "DefenseManager.Texts.AlreadyReloading.One": {
+      "en": "Already reloading: {0} reload still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "すでに装填中です。キューに残っている装填：{0}件。"
+    },
+    "DefenseManager.Texts.AlreadyReloading.Many": {
+      "en": "Already reloading: {0} reloads still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "すでに装填中です。キューに残っている装填：{0}件。",
+      "counts": {
+        "other": "すでに装填中です。キューに残っている装填：{0}件。"
+      }
     },
     "DefenseManager.Texts.PageCounts.rowsOut.One": {
       "en": "{0} row out from the house",

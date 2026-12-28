@@ -168,6 +168,15 @@ internal sealed class DefenseSession
             case PageCommand.Remove remove:
                 Press($"remove {remove.DefenseId}", () => DefenseRun.Remove(_game, remove.DefenseId));
                 break;
+            case PageCommand.Reload reload:
+                Press($"reload {reload.DefenseId}", () => DefenseRun.Reload(_game, reload.DefenseId));
+                break;
+            case PageCommand.ReloadAll:
+                Press("reload all", () => DefenseRun.ReloadAll(_game));
+                break;
+            case PageCommand.Upgrade upgrade:
+                Press($"upgrade {upgrade.DefenseId}", () => DefenseRun.Upgrade(_game, upgrade.DefenseId));
+                break;
             case PageCommand.Install install:
                 Press($"install {install.ConfigId} on {install.Square}", () => DefenseRun.Install(_game, install.Square, install.ConfigId));
                 break;
@@ -492,6 +501,8 @@ internal sealed class DefenseSession
 
         try
         {
+            _game.ForgetStock();
+
             var outcome = press();
             message = OutcomeMessage.Describe(outcome, isInLayout: _game.IsInLayout(), isChinese: GameLanguage.IsChinese());
             _log($"{name}: {outcome} -> {message ?? "(no message)"}");

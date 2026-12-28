@@ -88,6 +88,16 @@ var FakeElement = class {
 
   get firstChild() { return this.children.length ? this.children[0] : null; }
 
+  get lastChild() { return this.children.length ? this.children[this.children.length - 1] : null; }
+
+  get nextSibling() {
+    var siblings = this.parentElement ? this.parentElement.children : [];
+
+    return siblings[siblings.indexOf(this) + 1] || null;
+  }
+
+  get ownerDocument() { return document; }
+
   get className() { return this.classes.join(' '); }
 
   set className(value) { this.classes = String(value).split(' ').filter(function (name) { return name !== ''; }); }
@@ -105,6 +115,8 @@ var FakeElement = class {
   hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name); }
 
   getAttribute(name) { return this.hasAttribute(name) ? this.attrs[name] : null; }
+
+  removeAttribute(name) { delete this.attrs[name]; }
 
   setAttribute(name, value) { this.attrs[name] = String(value); }
 
@@ -245,7 +257,7 @@ var FakeDocument = class {
     this.body = new FakeElement('body');
     this.head.isRoot = true;
     this.body.isRoot = true;
-    this.defaultView = { location: { href: href || 'about:blank' } };
+    this.defaultView = { location: { href: href || 'about:blank' }, document: this };
   }
 
   createElement(tagName) { return new FakeElement(tagName); }
@@ -376,4 +388,16 @@ function isCoveredForClicks(element) {
   }
 
   return false;
+}
+
+// The rows an empty square lists, one for each kind of packed defense.
+function installRows() {
+  return document.querySelectorAll('button').filter(function (button) { return button.getAttribute('data-act') === 'install'; })
+    .map(function (button) { return button.parentElement; });
+}
+
+// The ids of the defenses the All defenses tab has drawn.
+function cards() {
+  return document.querySelectorAll('.ex-card').filter(function (card) { return card.getAttribute('data-act') === 'pick'; })
+    .map(function (card) { return card.getAttribute('data-args'); });
 }

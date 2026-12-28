@@ -14,6 +14,9 @@ public abstract record RemoveVerdict
 
     /// <summary>A repair of it is queued; taking it down first would throw that repair's materials away.</summary>
     public sealed record QueuedForRepair : RemoveVerdict;
+
+    /// <summary>Its upgrade is queued, and taking it down first would waste what the player meant to put in.</summary>
+    public sealed record QueuedForUpgrade : RemoveVerdict;
 }
 
 /// <summary>
@@ -26,6 +29,7 @@ public static class RemoveCheck
     {
         if (defense.IsRemovalQueued) return new RemoveVerdict.AlreadyQueued();
         if (defense.IsRepairQueued) return new RemoveVerdict.QueuedForRepair();
+        if (defense.IsUpgradeQueued) return new RemoveVerdict.QueuedForUpgrade();
 
         return new RemoveVerdict.Allowed();
     }

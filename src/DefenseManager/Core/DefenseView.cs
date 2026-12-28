@@ -40,7 +40,10 @@ public static class DefenseView
             .Append(",\"global\":").AppendPowerMode(power?.Global, survey.IsChinese)
             .Append(",\"settings\":").AppendSettings(settings)
             .Append(",\"packages\":[").AppendPackages(survey.Packages)
-            .Append("],").AppendLayout(survey)
+            .Append("],\"kinds\":[").AppendKinds(survey, settings?.AttackRate ?? 1)
+            .Append("],\"supplies\":[").AppendSupplies(survey, budget)
+            .Append("],\"reloadAll\":").AppendNumber(survey.IsHome ? survey.Defenses.Count(IsForReloadAll) : 0)
+            .Append(',').AppendLayout(survey)
             .Append('}')
             .ToString();
     }
@@ -50,7 +53,7 @@ public static class DefenseView
         new StringBuilder(1024).AppendHead(note, locked: null, repairAll: 0, clearAll: 0)
             .Append(",\"materials\":[],\"defenses\":[],\"yard\":null,\"global\":null")
             .Append(",\"settings\":").AppendSettings(settings)
-            .Append(",\"packages\":[],").Append(NoLayout)
+            .Append(",\"packages\":[],\"kinds\":[],\"supplies\":[],\"reloadAll\":0,").Append(NoLayout)
             .Append('}')
             .ToString();
 
@@ -88,7 +91,10 @@ public static class DefenseView
         OutcomeMessage.Describe(new DefenseOutcome.NotReady(notReady.Reason), isChinese) ?? notReady.Reason;
 
     /// <summary>Damaged and not queued for anything: what Repair all takes on.</summary>
-    private static bool IsForRepairAll(Defense defense) => defense.IsDamaged && !defense.IsRepairQueued && !defense.IsRemovalQueued;
+    private static bool IsForRepairAll(Defense defense) => defense.IsDamaged && !defense.IsRepairQueued && !defense.IsRemovalQueued && !defense.IsUpgradeQueued;
+
+    /// <summary>What Reload all counts: room in it, and nothing lined up that fills it or takes it down.</summary>
+    private static bool IsForReloadAll(Defense defense) => defense is { Supply: { IsFull: false, IsReloadQueued: false }, IsRemovalQueued: false };
 
     /// <summary>Broken and allowed to come down: what Clear all broken takes on.</summary>
     private static bool IsForClearAll(Defense defense) => defense.IsBroken && RemoveCheck.Judge(defense) is RemoveVerdict.Allowed;
@@ -156,6 +162,7 @@ public static class DefenseView
     {
         var repair = RepairCheck.Judge(defense, budget, survey);
         var remove = RemoveCheck.Judge(defense);
+        var upgrade = UpgradeCheck.Judge(defense, budget, survey);
         var place = survey.Yard is { } yard && yard.AnchorOf(defense) is { } anchor ? yard.PlaceOf(anchor) : (GridPlace?)null;
 
         return json.Append("{\"id\":\"").AppendNumber(defense.Id).Append("\",\"type\":").AppendNumber(defense.ConfigId)
@@ -164,11 +171,15 @@ public static class DefenseView
             .Append(",\"more\":[").AppendMore(defense, survey.Yard)
             .Append("],\"cur\":").AppendNumber(defense.Current).Append(",\"max\":").AppendNumber(defense.Max)
             .Append(",\"state\":").AppendText(State(defense)).Append(",\"queued\":").AppendText(Queued(defense))
-            .Append(",\"cost\":[").AppendCost(defense, survey, budget)
+            .Append(",\"cost\":[").AppendCost(defense.Cost, survey, budget)
             .Append("],\"canRepair\":").AppendFlag(isUnlocked && repair is RepairVerdict.Allowed)
             .Append(",\"why\":").AppendText(OutcomeMessage.WhyNot(repair, survey.IsChinese))
             .Append(",\"canRemove\":").AppendFlag(isUnlocked && remove is RemoveVerdict.Allowed)
             .Append(",\"removeWhy\":").AppendText(OutcomeMessage.WhyNotRemove(remove, survey.IsChinese))
+            .Append(",\"supply\":").AppendSupply(defense, survey, budget)
+            .Append(",\"up\":[").AppendCost(upgrade is UpgradeVerdict.TopLevel ? NoCost : UpgradeCheck.CostOf(defense, survey.KindOf(defense)), survey, budget)
+            .Append("],\"canUpgrade\":").AppendFlag(isUnlocked && upgrade is UpgradeVerdict.Allowed)
+            .Append(",\"upgradeWhy\":").AppendText(OutcomeMessage.WhyNotUpgrade(upgrade, survey.IsChinese))
             .Append(",\"power\":").AppendPower(defense, power, survey.IsChinese)
             .Append('}');
     }
@@ -195,20 +206,106 @@ public static class DefenseView
         return json;
     }
 
-    /// <summary>Each item the repair takes, by item id, with how many of it the materials left fall short.</summary>
-    private static StringBuilder AppendCost(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget)
-    {
-        if (defense.Cost.Count == 0) return json;
+    private static readonly IReadOnlyDictionary<int, int> NoCost = new Dictionary<int, int>();
 
-        var itemIds = defense.Cost.Keys.ToArray();
+    /// <summary>
+    /// Null for a defense that takes no ammo or fuel. A reload is offered during waves too, as the game does, so only
+    /// being away turns it off.
+    /// </summary>
+    private static StringBuilder AppendSupply(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget)
+    {
+        if (defense.Supply is not { } supply) return json.Append("null");
+
+        var verdict = ReloadCheck.Judge(defense, survey, budget.Left);
+
+        return json.Append("{\"name\":").AppendText(survey.MaterialName(supply.ItemId))
+            .Append(",\"icon\":").AppendText(survey.ItemOf(supply.ItemId)?.Icon)
+            .Append(",\"left\":").AppendNumber(supply.Left).Append(",\"max\":").AppendNumber(supply.Max)
+            .Append(",\"low\":").AppendFlag(supply.IsLow).Append(",\"full\":").AppendFlag(supply.IsFull)
+            .Append(",\"queued\":").AppendFlag(supply.IsReloadQueued)
+            .Append(",\"can\":").AppendFlag(survey.IsHome && verdict is ReloadVerdict.Allowed)
+            .Append(",\"why\":").AppendText(OutcomeMessage.WhyNotReload(verdict, survey.IsChinese))
+            .Append('}');
+    }
+
+    /// <summary>The ammo and fuel the defenses here take: how much the home has free, and how much would fill them all.</summary>
+    private static StringBuilder AppendSupplies(this StringBuilder json, Survey survey, MaterialBudget budget)
+    {
+        var count = 0;
+        var waiting = survey.Defenses.Where(defense => defense.Supply is not null).GroupBy(defense => defense.Supply!.ItemId).OrderBy(group => group.Key);
+
+        foreach (var group in waiting)
+        {
+            if (count++ > 0) json.Append(',');
+
+            json.Append("{\"name\":").AppendText(survey.MaterialName(group.Key))
+                .Append(",\"icon\":").AppendText(survey.ItemOf(group.Key)?.Icon)
+                .Append(",\"free\":").AppendNumber(budget.Left(group.Key))
+                .Append(",\"need\":").AppendNumber(group.Where(IsForReloadAll).Sum(defense => defense.Supply!.Needed))
+                .Append('}');
+        }
+
+        return json;
+    }
+
+    /// <summary>What each type here does and upgrades to. The attack rate setting is worked into the time between hits, because the game's table does not have it.</summary>
+    private static StringBuilder AppendKinds(this StringBuilder json, Survey survey, double attackRate)
+    {
+        var count = 0;
+
+        foreach (var kind in (survey.Kinds ?? NoKinds).Values.OrderBy(kind => kind.ConfigId))
+        {
+            if (count++ > 0) json.Append(',');
+
+            json.Append("{\"type\":").AppendNumber(kind.ConfigId).Append(",\"tier\":").AppendNumber(kind.Tier)
+                .Append(",\"stats\":[").AppendStats(kind.Stats, attackRate).Append("],\"next\":");
+
+            if (kind.Next is { } next)
+            {
+                json.Append("{\"name\":").AppendText(next.Name).Append(",\"icon\":").AppendText(next.Icon)
+                    .Append(",\"stats\":[").AppendStats(next.Stats, attackRate).Append("]}");
+            }
+            else
+            {
+                json.Append("null");
+            }
+
+            json.Append('}');
+        }
+
+        return json;
+    }
+
+    private static readonly IReadOnlyDictionary<int, DefenseKind> NoKinds = new Dictionary<int, DefenseKind>();
+
+    private static StringBuilder AppendStats(this StringBuilder json, IReadOnlyList<Stat> stats, double attackRate)
+    {
+        for (var i = 0; i < stats.Count; i++)
+        {
+            var (key, value) = stats[i];
+
+            if (i > 0) json.Append(',');
+
+            json.Append("{\"key\":").AppendText(key).Append(",\"value\":").Append(Dec(key == "every" && attackRate > 0 ? value / attackRate : value)).Append('}');
+        }
+
+        return json;
+    }
+
+    /// <summary>Each item a job takes, by item id, with how many of it the materials left fall short.</summary>
+    private static StringBuilder AppendCost(this StringBuilder json, IReadOnlyDictionary<int, int> cost, Survey survey, MaterialBudget budget)
+    {
+        if (cost.Count == 0) return json;
+
+        var itemIds = cost.Keys.ToArray();
 
         Array.Sort(itemIds);
 
         for (var i = 0; i < itemIds.Length; i++)
         {
             var itemId = itemIds[i];
-            var count = defense.Cost[itemId];
-            var icon = survey.Materials.TryGetValue(itemId, out var material) ? material.Icon : null;
+            var count = cost[itemId];
+            var icon = survey.ItemOf(itemId)?.Icon;
 
             if (i > 0) json.Append(',');
 
@@ -408,10 +505,12 @@ public static class DefenseView
         return defense.IsDamaged ? "damaged" : "intact";
     }
 
-    /// <summary>A removal outranks a repair: the defense is coming down either way.</summary>
+    /// <summary>A removal outranks the rest: the defense is coming down either way.</summary>
     private static string? Queued(Defense defense)
     {
         if (defense.IsRemovalQueued) return "remove";
+
+        if (defense.IsUpgradeQueued) return "upgrade";
 
         return defense.IsRepairQueued ? "repair" : null;
     }

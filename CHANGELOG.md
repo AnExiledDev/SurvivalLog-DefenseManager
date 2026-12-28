@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0
+
+- A new look for the panel, matching Cooking Hub and Crafting Hub.
+- New: defenses that take ammo or fuel show how much is left. Reload one, or press Reload all to fill every one you have ammo for.
+- New: upgrade a defense from the panel. It shows what the upgrade costs and how each stat changes, and asks once before it starts.
+- New: every defense shows its stats, such as attack, range and how often it strikes.
+- New: an All defenses tab lists every defense by type, with a search box and filters.
+- Needs Exiled's Toolkit 0.51.0 or newer.
+- Made for Survival Log 1.3.25706.
+
 ## 0.12.16
 
 - Made for Survival Log 1.3.25706.

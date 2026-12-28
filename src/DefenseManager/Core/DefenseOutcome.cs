@@ -33,6 +33,12 @@ public abstract record DefenseOutcome
 
     public sealed record RemoveRefused(string Name, RemoveVerdict Verdict) : DefenseOutcome;
 
+    public sealed record ReloadRefused(string Name, ReloadVerdict Verdict) : DefenseOutcome;
+
+    public sealed record UpgradeRefused(string Name, UpgradeVerdict Verdict) : DefenseOutcome;
+
+    public sealed record Reloaded(ReloadTally Tally) : DefenseOutcome;
+
     /// <summary>The game would not line up the one job a row button asked for.</summary>
     public sealed record NotQueued(Job Job, string Name) : DefenseOutcome;
 
@@ -112,10 +118,16 @@ public abstract record DefenseOutcome
 public sealed record RepairTally(int Queued, int AlreadyQueued, IReadOnlyList<Shortfall> Short, int Blocked, string? BlockedReason, int BeingRemoved, int Refused);
 
 /// <summary>
+/// What Reload all did, counted in defenses. MissingItems names what the home ran out of; Blocked were refused by the
+/// game's check (the first reason kept); Refused were turned down by the game's queue.
+/// </summary>
+public sealed record ReloadTally(int Queued, int AlreadyQueued, IReadOnlyList<string> MissingItems, int Blocked, string? BlockedReason, int Refused);
+
+/// <summary>
 /// What Clear all broken did, counted in broken defenses. Queued started coming down; AlreadyQueued were queued for
 /// removal from before; BeingRepaired are queued for repair and were kept; Refused were turned down by the game's queue.
 /// </summary>
-public sealed record ClearTally(int Queued, int AlreadyQueued, int BeingRepaired, int Refused);
+public sealed record ClearTally(int Queued, int AlreadyQueued, int BeingRepaired, int BeingUpgraded, int Refused);
 
 /// <summary>A defense left unrepaired for lack of materials, and what it is missing.</summary>
 public sealed record Shortfall(string Name, IReadOnlyList<Need> Missing);

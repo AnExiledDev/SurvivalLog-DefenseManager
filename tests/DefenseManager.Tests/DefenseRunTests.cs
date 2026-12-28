@@ -327,7 +327,7 @@ public class DefenseRunTests
 
         var tally = Cleared(DefenseRun.ClearBroken(game));
 
-        Assert.Equal(new ClearTally(0, 2, 0, 0), tally);
+        Assert.Equal(new ClearTally(0, 2, 0, 0, 0), tally);
         Assert.Equal(runningAfterFirst, game.Running);
     }
 
@@ -354,7 +354,7 @@ public class DefenseRunTests
     {
         var game = new FakeGame { Refuses = { 1 }, Defenses = { Broken(1), Broken(2, x: 1) } };
 
-        Assert.Equal(new ClearTally(1, 0, 0, 1), Cleared(DefenseRun.ClearBroken(game)));
+        Assert.Equal(new ClearTally(1, 0, 0, 0, 1), Cleared(DefenseRun.ClearBroken(game)));
         Assert.Equal(new long[] { 2 }, game.Removing);
     }
 

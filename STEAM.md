@@ -11,7 +11,7 @@ Description (Steam BBCode):
 [h2]Before you subscribe[/h2]
 [list]
 [*]This is a BepInEx mod. Install BepInEx 6 first with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857711972]this guide[/url]. The game's mod menu can't load it.[/*]
-[*]It also needs [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.38.0 or later and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 or later. Mod Manager also lets you change the settings in game. With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 or later you can install defenses straight from the bank.[/*]
+[*]It also needs [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.51.0 or later and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 or later. Mod Manager also lets you change the settings in game. With [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 or later you can install defenses straight from the bank.[/*]
 [*]BepInEx mods can do anything on your PC, and nobody checks them. Only install mods from authors you trust.[/*]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] installs this mod when you subscribe and removes it when you unsubscribe.[/*]
 [*]Made for Survival Log 1.3.25706. A game update can break it until the mod is updated.[/*]
@@ -23,14 +23,15 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [list]
 [*][b]Repair all:[/b] Queues a repair for every damaged defense your materials cover, nearest first. [b]Clear all broken[/b] queues the removal of every broken one.[/*]
 [*][b]Your yard as a grid:[/b] Every square, with each defense colored by its state. Click one for its condition, repair cost, Repair, Remove and power mode.[/*]
+[*][b]Ammo and upgrades:[/b] Reload one defense or all of them, see how the next level's stats compare, and upgrade from the panel.[/*]
 [*][b]Power modes:[/b] Electrical defenses switch on only during waves, or when a zombie comes close, and off the rest of the time. Set it for one defense, a type, or all of them.[/*]
 [*][b]Buy and move from the panel:[/b] An option, off by default. Buy squares with Survival Points and move defenses, in the same plan queue as the Layout screen.[/*]
 [*][b]Crawlers can be hit by the chainsaw:[/b] Set how often each kind of crawler dodges it. The default is 100%, the same as the base game.[/*]
 [*][b]Buttons say why not:[/b] A greyed-out button shows the reason, such as needing 3 more Wood.[/*]
-[*][b]Six languages:[/b] English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
+[*][b]Six languages:[/b] English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations. The game has no French pack, so to get French, pick it in Exiled's Toolkit's Language setting.[/*]
 [/list]
 
-The repairs and removals it queues are real: they use your materials and take defenses down. Without the Unlocks options, the mod writes nothing into your save.
+The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down. Without the Unlocks options, the mod writes nothing into your save.
 
 [h2]What it touches[/h2]
 Nothing outside the game folder, no internet. Power settings are saved in BepInEx\config\com.dev.survivallog.defensemanager.power.txt.
@@ -46,7 +47,7 @@ For bugs, send BepInEx\LogOutput.log and BepInEx\defense-manager.log.
 [h2]简体中文[/h2]
 [list]
 [*]这是一个 BepInEx 模组。请先按[url=https://sldb.core-directive.com/zh/mods/install/]这篇教程[/url]安装 BepInEx 6。游戏的模组菜单无法加载它。[/*]
-[*]还需要 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.38.0 或更高版本和 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 或更高版本。Mod Manager 还可以让你在游戏里修改设置。装了 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 或更高版本时，可以直接从仓库安装防御设施。[/*]
+[*]还需要 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857695440]Exiled's Toolkit[/url] 0.51.0 或更高版本和 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 0.22.1 或更高版本。Mod Manager 还可以让你在游戏里修改设置。装了 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857798712]Package Bank[/url] 0.5.0 或更高版本时，可以直接从仓库安装防御设施。[/*]
 [*]BepInEx 模组能在你的电脑上做任何事，且无人审核。只安装你信任的作者的模组。[/*]
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3857707463]Mod Manager[/url] 会在你订阅时自动安装本模组，取消订阅时自动移除。[/*]
 [*]适用于 Survival Log 1.3.25706。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
@@ -58,14 +59,15 @@ For bugs, send BepInEx\LogOutput.log and BepInEx\defense-manager.log.
 [list]
 [*][b]全部修理：[/b]为材料够用的每个受损防御设施排队修理，最近的优先。「清除全部损毁」会为每个损毁的防御设施排队拆除。[/*]
 [*][b]空地网格：[/b]显示每个格子，防御设施的颜色表示状态。点击可查看耐久、修理费用、「修理」「拆除」和供电模式。[/*]
+[*][b]弹药和升级：[/b]可以装填一个或全部防御设施，查看下一级的属性对比，并直接在面板里升级。[/*]
 [*][b]供电模式：[/b]电力防御设施只在尸潮期间或丧尸靠近时开启，其余时间关闭。可以单独设置，也可以按类型或全部设置。[/*]
 [*][b]在面板中购买和移动：[/b]默认关闭的选项。用生存点购买格子、移动防御设施，与「规划模式」使用同一个计划队列。[/*]
 [*][b]电锯能打到爬行者：[/b]可设置每种爬行者闪避电锯的概率。默认 100%，和不装模组时一样。[/*]
 [*][b]按钮会说明原因：[/b]灰掉的按钮会显示原因，例如「还差 3 个木材」。[/*]
-[*][b]六种语言：[/b]英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译，需要 Exiled's Toolkit 0.47.0 或更高版本。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
+[*][b]六种语言：[/b]英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译。游戏没有法语翻译包，想用法语请在 Exiled's Toolkit 的「Language」设置中选择。[/*]
 [/list]
 
-它排队的修理和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。不开提前解锁选项时，模组不会往存档里写入任何数据。
+它排队的修理、装填、升级和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。不开提前解锁选项时，模组不会往存档里写入任何数据。
 
 [h2]会用到什么[/h2]
 不会访问游戏目录以外的任何地方，不联网。供电设置保存在 BepInEx\config\com.dev.survivallog.defensemanager.power.txt。

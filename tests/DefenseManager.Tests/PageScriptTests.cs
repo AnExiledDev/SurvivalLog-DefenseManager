@@ -357,9 +357,9 @@ public class PageScriptTests
 
         page.Click("panelButtonWith('pick', '1')");
 
-        Assert.Equal("Row 1, square 1", page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+        Assert.Equal("Row 1, square 1", page.Text("document.querySelector('.dm-ihd').querySelector('.ex-soft').textContent"));
         Assert.Equal("Same as every Tesla coil (Wave only)", page.Text("panelButtonWith('power', '1|none').textContent"));
-        Assert.True(page.Is("panelButtonWith('power', '1|none').classList.contains('dm-on')"));
+        Assert.True(page.Is("panelButtonWith('power', '1|none').classList.contains('on')"));
 
         page.Click("panelButtonWith('power', '1|Proximity')");
         page.Status("Tesla coil set to Proximity.");
@@ -407,7 +407,7 @@ public class PageScriptTests
 
         page.Click("panelButtonWith('row', '1')");
 
-        Assert.Equal("Against the house", page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+        Assert.Equal("Against the house", page.Text("document.querySelector('.dm-ihd').querySelector('.ex-soft').textContent"));
     }
 
     [Theory]
@@ -423,7 +423,7 @@ public class PageScriptTests
         page.Open(YardView(new FakeGame { Yard = yard, Defenses = { Def(1, x: 0, z: 0) } }));
         page.Click($"panelButtonWith('row', '{row}')");
 
-        Assert.Equal(says, page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+        Assert.Equal(says, page.Text("document.querySelector('.dm-ihd').querySelector('.ex-soft').textContent"));
     }
 
     [Fact]
@@ -472,7 +472,7 @@ public class PageScriptTests
         page.Open(YardView(game));
         page.Click("panelButtonWith('cell', '1:2')");
 
-        Assert.Equal(words["inYard"].Replace("{0}", "2") + comma + words["inBank"].Replace("{0}", "1"), page.Text("document.querySelectorAll('.dm-rrow')[0].querySelector('small').textContent"));
+        Assert.Equal(words["inYard"].Replace("{0}", "2") + comma + words["inBank"].Replace("{0}", "1"), page.Text("installRows()[0].querySelector('small').textContent"));
 
         var empty = OpenYard(isChinese);
 
@@ -493,8 +493,8 @@ public class PageScriptTests
         page.Click("panelButtonWith('cell', '1:2')");
 
         Assert.Equal("Install a packed defense here:", page.Text("document.querySelector('.dm-desc').textContent"));
-        Assert.Equal("2 in the yard, 1 in Package Bank", page.Text("document.querySelectorAll('.dm-rrow')[1].querySelector('small').textContent"));
-        Assert.Equal("3 in Package Bank", page.Text("document.querySelectorAll('.dm-rrow')[0].querySelector('small').textContent"));
+        Assert.Equal("2 in the yard, 1 in Package Bank", page.Text("installRows()[1].querySelector('small').textContent"));
+        Assert.Equal("3 in Package Bank", page.Text("installRows()[0].querySelector('small').textContent"));
 
         page.Click("panelButtonWith('install', 'b|36005')");
 
@@ -573,7 +573,7 @@ public class PageScriptTests
 
         page.Click("panelButtonWith('pick', '1')");
 
-        Assert.Equal("第 1 行，第 1 格", page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+        Assert.Equal("第 1 行，第 1 格", page.Text("document.querySelector('.dm-ihd').querySelector('.ex-soft').textContent"));
         Assert.Equal("与所有Tesla coil相同（仅尸潮）", page.Text("panelButtonWith('power', '1|none').textContent"));
         Assert.Equal("丧尸靠近", page.Text("panelButtonWith('power', '1|Proximity').textContent"));
     }
@@ -590,7 +590,135 @@ public class PageScriptTests
 
         page.Click("panelButtonWith('pick', '2')");
 
-        Assert.Equal("Not on the yard grid", page.Text("document.querySelector('.dm-ihd').querySelector('small').textContent"));
+        Assert.Equal("Not on the yard grid", page.Text("document.querySelector('.dm-ihd').querySelector('.ex-soft').textContent"));
+    }
+
+    // ===== Ammo, upgrades and the list of all defenses =====
+
+    /// <summary>A yard with an upgradable wall that is damaged, one that is whole, and a gun low on nails.</summary>
+    private static FakeGame Armed() => new()
+    {
+        Yard = TwoRows(),
+        Stock = { [Wood] = 9, [Nail] = 30 },
+        Kinds = { [36001] = Upgradable() },
+        Defenses = { Def(1, -1.4, 0), Def(2, x: 0, z: 0, cur: 100), Gun(3, needed: 16) with { ConfigId = 36012, Position = new Spot(-0.7, 0, -0.7) } },
+    };
+
+    private static PageScript OpenArmed(FakeGame game)
+    {
+        var page = new PageScript();
+
+        page.Open(YardView(game));
+
+        return page;
+    }
+
+    [Fact]
+    public void A_gun_shows_its_ammo_and_reload_sends_it()
+    {
+        var page = OpenArmed(Armed());
+
+        page.Click("panelButtonWith('pick', '3')");
+
+        Assert.Equal("4 / 20", page.Text("panelButtonWith('reload', '3').parentElement.querySelector('.dm-hpl').querySelector('b').textContent"));
+
+        page.Click("panelButtonWith('reload', '3')");
+
+        Assert.Equal(new PageCommand[] { new PageCommand.Reload(3) }, page.Sent);
+    }
+
+    [Fact]
+    public void With_nothing_picked_reload_all_counts_what_is_not_full_and_sends_it()
+    {
+        var page = OpenArmed(Armed());
+
+        Assert.Contains("Reload all (1)", page.Text("panelButtonWith('reloadall', null).textContent"));
+
+        page.Click("panelButtonWith('reloadall', null)");
+
+        Assert.Equal(new PageCommand[] { new PageCommand.ReloadAll() }, page.Sent);
+    }
+
+    [Fact]
+    public void Upgrade_asks_once_before_it_spends()
+    {
+        var page = OpenArmed(Armed());
+
+        page.Click("panelButtonWith('pick', '1')");
+        page.Click("panelButtonWith('askupgrade', '1')");
+
+        Assert.Empty(page.Sent);
+        Assert.True(page.Is("panelButtonWith('upgrade', '1')"));
+
+        page.Click("panelButtonWith('noupgrade', null)");
+
+        Assert.False(page.Is("panelButtonWith('upgrade', '1')"));
+
+        page.Click("panelButtonWith('askupgrade', '1')");
+        page.Click("panelButtonWith('upgrade', '1')");
+
+        Assert.Equal(new PageCommand[] { new PageCommand.Upgrade(1) }, page.Sent);
+    }
+
+    [Fact]
+    public void The_question_about_an_upgrade_goes_away_when_another_defense_is_picked()
+    {
+        var page = OpenArmed(Armed());
+
+        page.Click("panelButtonWith('pick', '1')");
+        page.Click("panelButtonWith('askupgrade', '1')");
+        page.Click("panelButtonWith('pick', '2')");
+        page.Click("panelButtonWith('pick', '1')");
+
+        Assert.False(page.Is("panelButtonWith('upgrade', '1')"));
+    }
+
+    [Fact]
+    public void Stats_show_the_next_level_beside_the_number_now()
+    {
+        var page = OpenArmed(Armed());
+
+        page.Click("panelButtonWith('pick', '1')");
+
+        Assert.Equal("12 \u2192 18", page.Text("document.querySelector('.dm-stats').querySelector('b').textContent"));
+    }
+
+    [Fact]
+    public void The_list_tab_groups_the_defenses_by_type_and_its_filters_leave_out_the_rest()
+    {
+        var page = OpenArmed(Armed());
+
+        page.Click("panelButtonWith('tab', 'list')");
+
+        Assert.Equal("3", page.Text("cards().length"));
+
+        page.Click("panelButtonWith('filter', 'lowAmmo')");
+
+        Assert.Equal("3", page.Text("cards().join()"));
+
+        page.Click("panelButtonWith('filter', 'needsRepair')");
+
+        Assert.Equal("1", page.Text("cards().join()"));
+
+        page.Click("panelButtonWith('filter', 'all')");
+
+        Assert.Equal("3", page.Text("cards().length"));
+        Assert.Empty(page.Sent);
+    }
+
+    /// <summary>A yard full of defenses must open fast, so the list draws a first part and the rest as the player scrolls.</summary>
+    [Fact]
+    public void A_long_list_draws_forty_defenses_first()
+    {
+        var game = new FakeGame { Yard = TwoRows() };
+
+        for (var i = 1; i <= 90; i++) game.Defenses.Add(Def(i, x: i));
+
+        var page = OpenArmed(game);
+
+        page.Click("panelButtonWith('tab', 'list')");
+
+        Assert.Equal("40", page.Text("cards().length"));
     }
 
     // ===== Buying and moving from the panel =====
@@ -778,7 +906,7 @@ public class PageScriptTests
         var page = OpenWithActions(game);
 
         Assert.True(page.Is("panelButtonWith('cell', '2:1').classList.contains('dm-plan')"));
-        Assert.Equal("Move Defense 3 to row 2, square 1", page.Text("document.querySelector('.dm-plist').querySelector('small').textContent"));
+        Assert.Equal("Move Defense 3 to row 2, square 1", page.Text("document.querySelector('.dm-plist').querySelector('b').textContent"));
 
         page.Click("panelButtonWith('cancel', 'move|3')");
 
@@ -929,9 +1057,9 @@ public class PageScriptTests
         Assert.Equal("0", Count(page, ".dm-def"));
     }
 
-    /// <summary>The head draws only from the view, the tab and the words, so a pick must not build it again; anything it shows must.</summary>
+    /// <summary>The head draws only from the view and the words, so a pick or another tab must not build it again; anything it shows must.</summary>
     [Fact]
-    public void A_pick_leaves_the_head_as_drawn_and_a_new_view_or_tab_draws_it_again()
+    public void A_pick_or_a_tab_leaves_the_head_as_drawn_and_a_new_view_draws_it_again()
     {
         var game = Yard();
         var page = new PageScript();
@@ -944,15 +1072,14 @@ public class PageScriptTests
 
         page.Click("panelButtonWith('tab', 'power')");
 
-        Assert.False(page.Is("document.querySelector('.dm-logo') === logo"));
-        Assert.True(page.Is("panelButtonWith('tab', 'power').classList.contains('dm-on')"));
+        Assert.True(page.Is("document.querySelector('.dm-logo') === logo"));
+        Assert.True(page.Is("panelButtonWith('tab', 'power').classList.contains('on')"));
 
-        page.Run("logo = document.querySelector('.dm-logo')");
         game.Defenses.RemoveAt(2);
         page.Show(YardView(game));
 
         Assert.False(page.Is("document.querySelector('.dm-logo') === logo"));
-        Assert.Equal("2 placed, 5 of 6 squares are yours", page.Text("document.querySelector('.dm-ttl').querySelector('small').textContent"));
+        Assert.Equal("2 placed, 5 of 6 squares are yours", page.Text("document.querySelector('.dm-ttl').querySelector('.ex-sub').textContent"));
     }
 
     /// <summary>Opening the panel again sends only the rows that changed while it was shut, and must draw it as a whole view would.</summary>
@@ -1032,7 +1159,7 @@ public class PageScriptTests
 
         Assert.False(page.Is("panelButtonWith('pick', '2') === hit"));
         Assert.False(page.Is("list.children[0] === hitRow"));
-        Assert.Equal("40%", page.Text("list.children[0].querySelector('.dm-fill').style.width"));
+        Assert.Equal("scaleX(0.4)", page.Text("list.children[0].querySelector('.ex-bar').children[0].style.transform"));
 
         foreach (var kept in new[] { "list.children[1] === otherRow", "document.querySelector('.dm-rlist') === list", "panelButtonWith('pick', '1') === other", "panelButtonWith('pick', '3') === intact", "document.querySelector('.dm-yard') === yardBox", "document.querySelector('.dm-grid') === grid", "document.querySelector('.dm-rlab') === label", "document.querySelector('.dm-side') === side", "document.querySelector('.dm-logo') === logo" })
         {

@@ -99,12 +99,19 @@ internal sealed class FakeGame : IDefenseGame
     /// <summary>Material stock by item id.</summary>
     public Dictionary<int, int> Stock { get; } = new();
 
+    /// <summary>What each type of defense does and upgrades to, by furniture id; none by default, so nothing can be upgraded.</summary>
+    public Dictionary<int, DefenseKind> Kinds { get; } = new();
+
     public List<Act> LinedUp { get; } = new();
 
     /// <summary>The character's action queue, the running action first.</summary>
     public List<Act> Running { get; private set; } = new() { Walking };
 
     public IEnumerable<long> Repairing => Running.Where(act => act.Job == Job.Repair).Select(act => act.Target);
+
+    public IEnumerable<long> Reloading => Running.Where(act => act.Job == Job.Reload).Select(act => act.Target);
+
+    public IEnumerable<long> Upgrading => Running.Where(act => act.Job == Job.Upgrade).Select(act => act.Target);
 
     public IEnumerable<long> Removing => Running.Where(act => act.Job == Job.Remove).Select(act => act.Target);
 
@@ -142,6 +149,14 @@ internal sealed class FakeGame : IDefenseGame
     public static Defense Def(long id, double x = 0, double z = 0, int cur = 50, int max = 100, bool broken = false, string? blocked = null, IReadOnlyDictionary<int, int>? cost = null, string? name = null) =>
         new(id, 36001, name ?? $"Defense {id}", null, cur, max, broken, new Spot(x, 0, z), cost ?? Cost(), blocked, IsRepairQueued: false, IsRemovalQueued: false);
 
+    /// <summary>A gun that takes nails, missing <paramref name="needed"/> of them.</summary>
+    public static Defense Gun(long id, double x = 0, int needed = 5, string? blocked = null, int item = Nail) =>
+        Def(id, x: x, cur: 100, name: $"Gun {id}") with { Supply = new Supply(item, 20 - needed, 20, needed, BlockedReason: blocked) };
+
+    /// <summary>What a type that upgrades to "Big wall" looks like.</summary>
+    public static DefenseKind Upgradable(IReadOnlyDictionary<int, int>? parts = null, string? blocked = null) =>
+        new(36001, 1, new[] { new Stat("damage", 12) }, new NextLevel("Big wall", null, new[] { new Stat("damage", 18) }), parts ?? Cost((Wood, 4)), blocked);
+
     public static IReadOnlyDictionary<int, int> Cost(params (int ItemId, int Count)[] items) => items.ToDictionary(item => item.ItemId, item => item.Count);
 
     public static string NameOf(int itemId) => itemId switch
@@ -157,10 +172,10 @@ internal sealed class FakeGame : IDefenseGame
         if (NotReadyReason is { } reason) return new DefenseRead.NotReady(reason);
 
         var queue = LinedUp.Concat(Running).ToList();
-        var defenses = Defenses.Select(defense => defense with { IsRepairQueued = queue.Contains(new Act(Job.Repair, defense.Id)), IsRemovalQueued = queue.Contains(new Act(Job.Remove, defense.Id)) }).ToList();
+        var defenses = Defenses.Select(defense => defense with { IsRepairQueued = queue.Contains(new Act(Job.Repair, defense.Id)), IsRemovalQueued = queue.Contains(new Act(Job.Remove, defense.Id)), IsUpgradeQueued = queue.Contains(new Act(Job.Upgrade, defense.Id)), Supply = defense.Supply is { } supply ? supply with { IsReloadQueued = queue.Contains(new Act(Job.Reload, defense.Id)) } : null }).ToList();
         var materials = Stock.ToDictionary(entry => entry.Key, entry => new Material(NameOf(entry.Key), null, entry.Value));
 
-        return new DefenseRead.Ready(new Survey(defenses, Character, materials, WhatStartDoes(), IsWaveLocked, IsHome, Stamina, IsChinese, Yard, Packages.ToList(), IsInstalling, SurvivalPoints, DefenseLevel, Plans.ToList()));
+        return new DefenseRead.Ready(new Survey(defenses, Character, materials, WhatStartDoes(), IsWaveLocked, IsHome, Stamina, IsChinese, Yard, Packages.ToList(), IsInstalling, SurvivalPoints, DefenseLevel, Plans.ToList(), Kinds));
     }
 
     /// <summary>Like the game's queue, this takes any job it is handed, whatever the materials or the repair check say.</summary>

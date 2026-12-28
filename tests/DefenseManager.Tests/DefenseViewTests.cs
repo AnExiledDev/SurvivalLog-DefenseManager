@@ -426,4 +426,90 @@ public class DefenseViewTests
         Assert.Equal(new DefensePower(isOn, isOperational), DefensePower.Of(isOn, isOperational));
         Assert.Same(DefensePower.Of(isOn, isOperational), DefensePower.Of(isOn, isOperational));
     }
+
+    // ===== Ammo, upgrades and what each type does =====
+
+    private static JsonElement ViewOf(FakeGame game) => JsonDocument.Parse(DefenseView.Of(game.Read()) ?? throw new InvalidOperationException("no view")).RootElement;
+
+    [Fact]
+    public void A_row_says_what_ammo_is_in_it_and_whether_it_can_be_reloaded_now()
+    {
+        var game = new FakeGame { IsWaveLocked = true, Stock = { [Nail] = 3 }, Defenses = { Gun(1, needed: 15), Gun(2, needed: 0), Def(3) } };
+        var view = ViewOf(game);
+        var supply = Row(view, 1).GetProperty("supply");
+
+        Assert.Equal("Nail", supply.GetProperty("name").GetString());
+        Assert.Equal(5, supply.GetProperty("left").GetInt32());
+        Assert.Equal(20, supply.GetProperty("max").GetInt32());
+        Assert.True(supply.GetProperty("low").GetBoolean());
+        Assert.True(supply.GetProperty("can").GetBoolean());
+        Assert.True(Row(view, 2).GetProperty("supply").GetProperty("full").GetBoolean());
+        Assert.False(Row(view, 2).GetProperty("supply").GetProperty("can").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, Row(view, 3).GetProperty("supply").ValueKind);
+        Assert.Equal(1, view.GetProperty("reloadAll").GetInt32());
+
+        var item = Assert.Single(view.GetProperty("supplies").EnumerateArray());
+
+        Assert.Equal(3, item.GetProperty("free").GetInt32());
+        Assert.Equal(15, item.GetProperty("need").GetInt32());
+
+        game.IsHome = false;
+
+        Assert.False(Row(ViewOf(game), 1).GetProperty("supply").GetProperty("can").GetBoolean());
+    }
+
+    [Fact]
+    public void With_none_of_its_ammo_left_a_row_says_so()
+    {
+        var game = new FakeGame { Stock = { [Nail] = 0 }, Defenses = { Gun(1) } };
+        var supply = Row(ViewOf(game), 1).GetProperty("supply");
+
+        Assert.False(supply.GetProperty("can").GetBoolean());
+        Assert.Equal("You have no Nail", supply.GetProperty("why").GetString());
+    }
+
+    [Fact]
+    public void A_row_says_what_its_upgrade_takes_and_what_is_short()
+    {
+        var game = new FakeGame { Stock = { [Wood] = 5 }, Kinds = { [36001] = Upgradable() }, Defenses = { Def(1, cost: Cost((Wood, 3))), Def(2, cur: 100) } };
+        var view = ViewOf(game);
+        var up = Assert.Single(Row(view, 1).GetProperty("up").EnumerateArray());
+
+        Assert.Equal(7, up.GetProperty("count").GetInt32());
+        Assert.Equal(2, up.GetProperty("short").GetInt32());
+        Assert.False(Row(view, 1).GetProperty("canUpgrade").GetBoolean());
+        Assert.Equal("Needs 2 more Wood", Row(view, 1).GetProperty("upgradeWhy").GetString());
+        Assert.True(Row(view, 2).GetProperty("canUpgrade").GetBoolean());
+
+        DefenseRun.Upgrade(game, 2);
+
+        Assert.Equal("upgrade", Row(ViewOf(game), 2).GetProperty("queued").GetString());
+    }
+
+    [Fact]
+    public void A_type_says_what_it_does_now_and_at_its_next_level()
+    {
+        var game = new FakeGame { Kinds = { [36001] = Upgradable(), [36002] = new DefenseKind(36002, 3, Array.Empty<Stat>()) }, Defenses = { Def(1) } };
+        var kinds = ViewOf(game).GetProperty("kinds").EnumerateArray().ToList();
+
+        Assert.Equal(12, kinds[0].GetProperty("stats")[0].GetProperty("value").GetDouble());
+        Assert.Equal("Big wall", kinds[0].GetProperty("next").GetProperty("name").GetString());
+        Assert.Equal(18, kinds[0].GetProperty("next").GetProperty("stats")[0].GetProperty("value").GetDouble());
+        Assert.Equal(3, kinds[1].GetProperty("tier").GetInt32());
+        Assert.Equal(JsonValueKind.Null, kinds[1].GetProperty("next").ValueKind);
+    }
+
+    /// <summary>With the attack rate at 2 a saw strikes twice as often, so the panel must not show the game's slower number.</summary>
+    [Fact]
+    public void The_attack_rate_setting_shows_in_how_often_a_type_strikes()
+    {
+        var saw = new DefenseKind(36001, 1, new[] { new Stat("damage", 12), new Stat("every", 3) }, new NextLevel("Big saw", null, new[] { new Stat("every", 2) }));
+        var game = new FakeGame { Kinds = { [36001] = saw }, Defenses = { Def(1) } };
+        var settings = new PanelSettings("F7", false, PowerMode.Proximity, 15, 0.25f, 0.3f, 2f);
+        var kind = JsonDocument.Parse(DefenseView.Of(game.Read(), settings: settings)!).RootElement.GetProperty("kinds")[0];
+
+        Assert.Equal(12, kind.GetProperty("stats")[0].GetProperty("value").GetDouble());
+        Assert.Equal(1.5, kind.GetProperty("stats")[1].GetProperty("value").GetDouble());
+        Assert.Equal(1, kind.GetProperty("next").GetProperty("stats")[0].GetProperty("value").GetDouble());
+    }
 }

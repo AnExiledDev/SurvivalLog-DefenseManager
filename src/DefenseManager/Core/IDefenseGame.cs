@@ -1,10 +1,16 @@
 namespace DefenseManager.Core;
 
-/// <summary>The two things the player can have the character do to a defense.</summary>
+/// <summary>What the player can have the character do to a defense.</summary>
 public enum Job
 {
     Repair,
     Remove,
+
+    /// <summary>Fill it up with ammo or fuel from the home.</summary>
+    Reload,
+
+    /// <summary>Turn it into the next level of its line. The game mends it on the way.</summary>
+    Upgrade,
 }
 
 /// <summary>
@@ -15,7 +21,7 @@ public interface IDefenseGame
 {
     DefenseRead Read();
 
-    /// <summary>Lines up one repair or removal of the defense for the character, without starting it. False when the game would not take it.</summary>
+    /// <summary>Lines up one job on the defense for the character, without starting it. False when the game would not take it.</summary>
     bool TryQueue(Job job, long defenseId);
 
     /// <summary>Starts everything lined up as one batch, the way the game's menu buttons do. False when that failed.</summary>

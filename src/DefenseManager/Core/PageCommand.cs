@@ -35,6 +35,12 @@ public abstract record PageCommand
 
     public sealed record Remove(long DefenseId) : PageCommand;
 
+    public sealed record Reload(long DefenseId) : PageCommand;
+
+    public sealed record ReloadAll : PageCommand;
+
+    public sealed record Upgrade(long DefenseId) : PageCommand;
+
     /// <summary>Install a packed defense, by its furniture id, on a yard square, by the game's name for the square.</summary>
     public sealed record Install(string Square, int ConfigId) : PageCommand;
 
@@ -85,6 +91,9 @@ public abstract record PageCommand
             ("repairrow", 2) when TryRow(parts[1], out var row) => new RepairRow(row),
             ("repair", 2) when TryId(parts[1], out var id) => new Repair(id),
             ("remove", 2) when TryId(parts[1], out var id) => new Remove(id),
+            ("reload", 2) when TryId(parts[1], out var id) => new Reload(id),
+            ("reloadall", 1) => new ReloadAll(),
+            ("upgrade", 2) when TryId(parts[1], out var id) => new Upgrade(id),
             ("install", 3) when parts[1].Length > 0 && TryConfigId(parts[2], out var configId) => new Install(parts[1], configId),
             ("buy", 2) when parts[1].Length > 0 => new Buy(parts[1]),
             ("move", 3) when TryId(parts[1], out var id) && parts[2].Length > 0 => new Move(id, parts[2]),

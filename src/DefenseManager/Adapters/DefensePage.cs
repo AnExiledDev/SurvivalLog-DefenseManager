@@ -29,7 +29,7 @@ internal sealed class DefensePage
         _page = new WebPage(typeof(DefensePage).Assembly, ScriptResource, Global, PageCommand.Prefix + "noscript", log)
         {
             Words = Texts.Words.Script,
-            ToolkitScripts = new[] { WebPage.Text },
+            ToolkitScripts = new[] { WebPage.Text, WebPage.Look },
             CheckOffset = CheckOffset,
         };
     }

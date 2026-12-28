@@ -29,6 +29,30 @@ public static class Texts
 
     public static readonly Phrase QueuedRepair = new("Repairing {0}.", "正在修理{0}。");
     public static readonly Phrase QueuedRemoval = new("Removing {0}.", "正在拆除{0}。");
+    public static readonly Phrase QueuedReload = new("Reloading {0}.", "正在装填{0}。");
+    public static readonly Phrase QueuedUpgrade = new("Upgrading {0}.", "正在升级{0}。");
+    public static readonly Phrase NotQueuedReload = new("The game would not queue the reload of {0}.", "游戏没有把{0}加入装填队列。");
+    public static readonly Phrase NotQueuedUpgrade = new("The game would not queue the upgrade of {0}.", "游戏没有把{0}加入升级队列。");
+    public static readonly Phrase StartReloadFailed = new("Could not start reloading, see " + Log + ".", "无法开始装填，详见 " + Log + "。");
+    public static readonly Phrase StartUpgradeFailed = new("Could not start the upgrade, see " + Log + ".", "无法开始升级，详见 " + Log + "。");
+    public static readonly Phrase AllLoaded = new("Every defense is full.", "所有防御设施都已装满。");
+    public static readonly Phrase AlreadyQueuedReload = new("{0} is already queued for a reload.", "{0}已在装填队列中。");
+    public static readonly Phrase AlreadyQueuedUpgrade = new("{0} is already queued for an upgrade.", "{0}已在升级队列中。");
+    public static readonly Phrase IsFull = new("{0} is full.", "{0}已装满。");
+    public static readonly Phrase TakesNoSupply = new("{0} needs no ammo or fuel.", "{0}不需要弹药或燃料。");
+    public static readonly Phrase TopLevel = new("{0} can't be upgraded.", "{0}无法升级。");
+    public static readonly Phrase CantReloadWhy = new("Can't reload {0}: {1}.", "无法装填{0}：{1}。");
+    public static readonly Phrase CantReload = new("Can't reload {0}.", "无法装填{0}。");
+    public static readonly Phrase CantUpgradeWhy = new("Can't upgrade {0}: {1}.", "无法升级{0}：{1}。");
+    public static readonly Phrase CantUpgrade = new("Can't upgrade {0}.", "无法升级{0}。");
+    public static readonly Phrase NoneLeft = new("You have no {0}", "你没有{0}");
+    public static readonly Phrase NoItemsLeft = new("You have run out of {0}.", "{0}已用完。");
+    public static readonly Phrase NothingReloaded = new("Nothing was reloaded.", "没有装填任何防御设施。");
+    public static readonly Phrase BlockedBecause = new("The game refused some: {0}.", "游戏拒绝了一部分：{0}。");
+    public static readonly Phrase TooTired = new("Not enough stamina (needs {0})", "精力不足（需要 {0}）");
+    public static readonly Counted Reloading = new(new("Reloading {0} defense.", "正在装填 {0} 个防御设施。"), new("Reloading {0} defenses.", "正在装填 {0} 个防御设施。"));
+    public static readonly Counted AlreadyReloading = new(new("Already reloading: {0} reload still queued.", "已在装填：还有 {0} 项装填在排队。"), new("Already reloading: {0} reloads still queued.", "已在装填：还有 {0} 项装填在排队。"));
+    public static readonly Phrase UpgradeQueuedFirst = new("Upgrade queued: let it finish or cancel it first", "已排队升级：请等它完成或先取消");
     public static readonly Phrase SquareTaken = new("That square is not free any more.", "这个格子已经不是空格了。");
     public static readonly Phrase NoPackage = new("No package of that defense in the yard or in Package Bank.", "院子里和 Package Bank 中都没有这个防御设施的包裹。");
     public static readonly Phrase InstallBusy = new("Already installing something: let it finish first.", "正在安装别的东西：请等它完成。");
@@ -75,6 +99,7 @@ public static class Texts
     public static readonly Counted RemovingMore = new(new("Removing {0} broken defense, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"), new("Removing {0} broken defenses, {1} more already queued.", "正在拆除 {0} 个损毁的防御设施，另有 {1} 个已在队列中。"));
     public static readonly Phrase BeingRemoved = new("Skipped {0} already queued for removal.", "{0} 个已排队拆除，因此未修理。");
     public static readonly Phrase BeingRepaired = new("Kept {0} already queued for repair.", "{0} 个已排队修理，因此保留。");
+    public static readonly Phrase BeingUpgraded = new("Kept {0} already queued for an upgrade.", "{0} 个已排队升级，因此保留。");
     public static readonly Phrase RefusedByQueue = new("The game's queue refused {0}.", "{0} 个被游戏的队列拒绝。");
 
     /// <summary>{0} is how many, {1} the named list.</summary>
@@ -157,7 +182,7 @@ public static class Texts
         ("tip", new("Repair or remove your outdoor defenses", "修理或拆除你的室外防御设施")),
         ("defenseList", new("Defense list", "防御列表")),
         ("defenseListKey", new("Defense list ({0})", "防御列表（{0}）")),
-        ("title", new("DEFENSES", "防御设施")),
+        ("title", Source),
         ("placed", new("{0} placed, {1} of {2} squares are yours", "已放置 {0} 个，{2} 格中 {1} 格属于你")),
         ("placedOnly", new("{0} placed", "已放置 {0} 个")),
         ("tabYard", new("Yard", "空地")),
@@ -176,7 +201,7 @@ public static class Texts
         ("queuedCount", new("{0} queued", "{0} 个已排队")),
         ("allGood", new("All good", "一切正常")),
         ("nothingNeeds", new("Nothing needs repair.", "没有需要修理的防御设施。")),
-        ("back", new("< Back to repairs", "< 返回修理列表")),
+        ("back", new("Back", "返回")),
         ("where", new("Row {0}, square {1}", "第 {0} 行，第 {1} 格")),
         ("offGrid", new("Not on the yard grid", "不在空地格子上")),
         ("condition", new("Condition", "耐久")),
@@ -251,6 +276,51 @@ public static class Texts
         ("setFortsDesc", new("Reinforce Fortifications on doors and windows, with its recipe, from the first day of a story run. The base game gives it on day 54.", "剧情模式第一天起即可对门窗使用「强化加固」，并获得对应配方。游戏本来在第 54 天提供。")),
         ("keyClose", new("{0} or Esc to close", "按 {0} 或 Esc 关闭")),
         ("noSettings", new("Settings are not available right now.", "现在无法读取设置。")),
+        ("tabList", new("All defenses", "全部防御设施")),
+        ("lowAmmo", new("Low on ammo", "弹药不足")),
+        ("poweredOn", new("Powered on", "已通电")),
+        ("points", new("Survival Points", "生存点")),
+        ("search", new("Search defenses", "搜索防御设施")),
+        ("all", new("All", "全部")),
+        ("queuedChip", new("Queued", "已排队")),
+        ("powered", new("Uses power", "用电")),
+        ("canUpgradeChip", new("Can be upgraded", "可升级")),
+        ("noMatch", new("No defenses match.", "没有符合条件的防御设施。")),
+        ("ammo", new("Ammo and fuel", "弹药和燃料")),
+        ("reloadAll", new("Reload all ({0})", "全部装填（{0}）")),
+        ("reload", new("Reload", "装填")),
+        ("reloadQueued", new("Reload queued", "已排队装填")),
+        ("upgradeQueued", new("Upgrade queued", "已排队升级")),
+        ("full", new("Full", "已满")),
+        ("lowCount", new("Low on ammo or fuel: {0}", "弹药或燃料不足：{0} 个")),
+        ("upgrade", new("Upgrade", "升级")),
+        ("upgradesTo", new("Upgrades to", "可升级为")),
+        ("upgradeAsk", new("Use these materials for the upgrade?", "使用这些材料进行升级？")),
+        ("stats", new("Stats", "属性")),
+        ("level", new("Level {0}", "等级 {0}")),
+        ("onCount", new("{0} of {1} on", "{1} 个中 {0} 个通电")),
+        ("seconds", new("{0} s", "{0} 秒")),
+        ("stat_damage", new("Damage", "伤害")),
+        ("stat_burst", new("Shots per burst", "每次连射发数")),
+        ("stat_every", new("Time between attacks", "攻击间隔")),
+        ("stat_range", new("Range", "范围")),
+        ("stat_targets", new("Zombies hit at once", "同时攻击的丧尸数")),
+        ("stat_counter", new("Damage to zombies that hit it", "对攻击它的丧尸造成的伤害")),
+        ("stat_slowMove", new("Slows walking by", "移动速度降低")),
+        ("stat_slowAttack", new("Slows attacks by", "攻击速度降低")),
+        ("stat_slowTime", new("Slowed for", "减速持续时间")),
+        ("stat_burn", new("Burn damage per second", "每秒燃烧伤害")),
+        ("stat_burnTime", new("Burns for", "燃烧持续时间")),
+        ("stat_blast", new("Blast damage", "爆炸伤害")),
+        ("stat_blastRange", new("Blast radius", "爆炸半径")),
+        ("stat_zoneDamage", new("Damage per second", "每秒伤害")),
+        ("stat_lureRange", new("Lures zombies within", "吸引丧尸的范围")),
+        ("stat_lureChance", new("Chance to lure", "吸引几率")),
+        ("stat_lureMax", new("Zombies lured at once", "同时吸引的丧尸数")),
+        ("stat_lightRange", new("Light range", "照明范围")),
+        ("stat_lightDamage", new("Extra damage to lit zombies", "被照亮的丧尸受到的额外伤害")),
+        ("stat_holds", new("Can hold", "容量")),
+        ("stat_powerPerHit", new("Power per hit", "每次攻击耗电")),
     };
 
     /// <summary>The counts page.js reads by name: "name.one" for one and "name" for any other number, which goes in {0}.</summary>
@@ -269,6 +339,7 @@ public static class Texts
     public static IReadOnlyList<Counted> Counts { get; } = new[]
     {
         AlreadyRepairing, Repairing, RepairingMore, AlreadyClearing, Removing, RemovingMore, StartRepairFailed, StartRemovalFailed, Bought,
+        Reloading, AlreadyReloading,
     };
 
     public static IReadOnlyList<Phrase> All { get; } = Collect();
@@ -280,7 +351,7 @@ public static class Texts
             NotReady, WaveLocked, AwayFromHome, InLayout, QueueBusy, AllRepaired, NoneBroken, Gone, NotQueuedRepair, NotQueuedRemoval,
             QueuedRepair, QueuedRemoval, NothingRepaired, NothingCleared,
             SquareTaken, NoPackage, InstallBusy, NoFreeSpot, BankFailed, NotInstalled, Installing, TakenOutOfBank,
-            BeingRemoved, BeingRepaired, RefusedByQueue, ShortOfMaterials, ShortfallNamed, AndMore, CantRepairCount, CantRepairCountWhy,
+            BeingRemoved, BeingRepaired, BeingUpgraded, RefusedByQueue, ShortOfMaterials, ShortfallNamed, AndMore, CantRepairCount, CantRepairCountWhy,
             AlreadyQueuedRepair, QueuedForRemoval, NeedsNoRepair, CantRepairWhy, CantRepair, CantRepairShort, AlreadyQueuedRemoval,
             QueuedForRepair, NotAllowed, Needs, RepairQueuedFirst, NeedItem, OutOfStamina, UnnamedItem,
             NoWorld, ReadFailed, NoRepair, CostUnreadable, CheckFailed, Failed,
@@ -288,6 +359,9 @@ public static class Texts
             AlwaysOn, WaveOnly, Proximity, GameDefault, Saved,
             ActionsOff, AlreadyYours, CantBuy, NotBought, NotOwned, SameSquare, MoveQueued, NotMoved, Moving, PlanGone, NotCancelled,
             Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyNotNextToOwned, BuyShort,
+            QueuedReload, QueuedUpgrade, NotQueuedReload, NotQueuedUpgrade, StartReloadFailed, StartUpgradeFailed, AllLoaded, AlreadyQueuedReload, AlreadyQueuedUpgrade,
+            IsFull, TakesNoSupply, TopLevel, CantReloadWhy, CantReload, CantUpgradeWhy, CantUpgrade, NoneLeft, NoItemsLeft, NothingReloaded, BlockedBecause, TooTired,
+            UpgradeQueuedFirst,
         };
 
         foreach (var counted in Counts.Concat(PageCounts.Select(count => count.Counted)))

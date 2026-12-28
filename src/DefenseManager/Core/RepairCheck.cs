@@ -23,6 +23,9 @@ public abstract record RepairVerdict
     /// <summary>It is queued for removal, and repairing what is about to be taken down would waste the materials.</summary>
     public sealed record QueuedForRemoval : RepairVerdict;
 
+    /// <summary>Its upgrade is queued, which mends it too.</summary>
+    public sealed record QueuedForUpgrade : RepairVerdict;
+
     /// <summary>The game's check refuses the repair, with its reason.</summary>
     public sealed record Blocked(string Reason) : RepairVerdict;
 
@@ -37,6 +40,7 @@ public static class RepairCheck
     {
         if (defense.IsRepairQueued) return new RepairVerdict.AlreadyQueued();
         if (defense.IsRemovalQueued) return new RepairVerdict.QueuedForRemoval();
+        if (defense.IsUpgradeQueued) return new RepairVerdict.QueuedForUpgrade();
         if (!defense.IsDamaged) return new RepairVerdict.Undamaged();
         if (defense.RepairBlockedReason is { } reason) return new RepairVerdict.Blocked(reason);
         if (IsShortOfStaminaToStart(survey, out var needed)) return new RepairVerdict.Blocked(Texts.OutOfStamina.Say(survey.IsChinese, needed));
@@ -49,10 +53,10 @@ public static class RepairCheck
     }
 
     /// <summary>
-    /// Only the stamina the game asks for before a repair starts is checked, and only when the repair would be the
-    /// next thing the character does. What each repair spends is left to the game, which refuses any that run short.
+    /// Only the stamina the game asks for before a job starts is checked, and only when the job would be the
+    /// next thing the character does. Repairs, reloads and upgrades all ask for the same. What each one spends is left to the game, which refuses any that run short.
     /// </summary>
-    private static bool IsShortOfStaminaToStart(Survey survey, out int needed)
+    internal static bool IsShortOfStaminaToStart(Survey survey, out int needed)
     {
         needed = survey.Stamina?.NeededToStart ?? 0;
 

@@ -564,6 +564,121 @@
       "zh": "设置已保存。",
       "text": "Настройка сохранена."
     },
+    "DefenseManager.Texts.QueuedReload": {
+      "en": "Reloading {0}.",
+      "zh": "正在装填{0}。",
+      "text": "Зарядка: {0}."
+    },
+    "DefenseManager.Texts.QueuedUpgrade": {
+      "en": "Upgrading {0}.",
+      "zh": "正在升级{0}。",
+      "text": "Улучшение: {0}."
+    },
+    "DefenseManager.Texts.NotQueuedReload": {
+      "en": "The game would not queue the reload of {0}.",
+      "zh": "游戏没有把{0}加入装填队列。",
+      "text": "Игра не поставила зарядку в очередь: {0}."
+    },
+    "DefenseManager.Texts.NotQueuedUpgrade": {
+      "en": "The game would not queue the upgrade of {0}.",
+      "zh": "游戏没有把{0}加入升级队列。",
+      "text": "Игра не поставила улучшение в очередь: {0}."
+    },
+    "DefenseManager.Texts.StartReloadFailed": {
+      "en": "Could not start reloading, see BepInEx/defense-manager.log.",
+      "zh": "无法开始装填，详见 BepInEx/defense-manager.log。",
+      "text": "Не удалось начать зарядку. См. BepInEx/defense-manager.log."
+    },
+    "DefenseManager.Texts.StartUpgradeFailed": {
+      "en": "Could not start the upgrade, see BepInEx/defense-manager.log.",
+      "zh": "无法开始升级，详见 BepInEx/defense-manager.log。",
+      "text": "Не удалось начать улучшение. См. BepInEx/defense-manager.log."
+    },
+    "DefenseManager.Texts.AllLoaded": {
+      "en": "Every defense is full.",
+      "zh": "所有防御设施都已装满。",
+      "text": "Все сооружения полностью заряжены."
+    },
+    "DefenseManager.Texts.AlreadyQueuedReload": {
+      "en": "{0} is already queued for a reload.",
+      "zh": "{0}已在装填队列中。",
+      "text": "Уже в очереди на зарядку: {0}."
+    },
+    "DefenseManager.Texts.AlreadyQueuedUpgrade": {
+      "en": "{0} is already queued for an upgrade.",
+      "zh": "{0}已在升级队列中。",
+      "text": "Уже в очереди на улучшение: {0}."
+    },
+    "DefenseManager.Texts.IsFull": {
+      "en": "{0} is full.",
+      "zh": "{0}已装满。",
+      "text": "Полностью заряжено: {0}."
+    },
+    "DefenseManager.Texts.TakesNoSupply": {
+      "en": "{0} needs no ammo or fuel.",
+      "zh": "{0}不需要弹药或燃料。",
+      "text": "Не нужны ни боеприпасы, ни топливо: {0}."
+    },
+    "DefenseManager.Texts.TopLevel": {
+      "en": "{0} can't be upgraded.",
+      "zh": "{0}无法升级。",
+      "text": "Нельзя улучшить: {0}."
+    },
+    "DefenseManager.Texts.CantReloadWhy": {
+      "en": "Can't reload {0}: {1}.",
+      "zh": "无法装填{0}：{1}。",
+      "text": "Нельзя зарядить «{0}»: {1}."
+    },
+    "DefenseManager.Texts.CantReload": {
+      "en": "Can't reload {0}.",
+      "zh": "无法装填{0}。",
+      "text": "Нельзя зарядить: {0}."
+    },
+    "DefenseManager.Texts.CantUpgradeWhy": {
+      "en": "Can't upgrade {0}: {1}.",
+      "zh": "无法升级{0}：{1}。",
+      "text": "Нельзя улучшить «{0}»: {1}."
+    },
+    "DefenseManager.Texts.NoneLeft": {
+      "en": "You have no {0}",
+      "zh": "你没有{0}",
+      "text": "Нет в наличии: {0}"
+    },
+    "DefenseManager.Texts.NoItemsLeft": {
+      "en": "You have run out of {0}.",
+      "zh": "{0}已用完。",
+      "text": "Закончилось: {0}."
+    },
+    "DefenseManager.Texts.NothingReloaded": {
+      "en": "Nothing was reloaded.",
+      "zh": "没有装填任何防御设施。",
+      "text": "Ничего не заряжено."
+    },
+    "DefenseManager.Texts.BlockedBecause": {
+      "en": "The game refused some: {0}.",
+      "zh": "游戏拒绝了一部分：{0}。",
+      "text": "Игра отклонила часть: {0}."
+    },
+    "DefenseManager.Texts.TooTired": {
+      "en": "Not enough stamina (needs {0})",
+      "zh": "精力不足（需要 {0}）",
+      "text": "Не хватает выносливости (нужно {0})"
+    },
+    "DefenseManager.Texts.UpgradeQueuedFirst": {
+      "en": "Upgrade queued: let it finish or cancel it first",
+      "zh": "已排队升级：请等它完成或先取消",
+      "text": "Улучшение в очереди: сначала дождитесь конца или отмените его"
+    },
+    "DefenseManager.Texts.BeingUpgraded": {
+      "en": "Kept {0} already queued for an upgrade.",
+      "zh": "{0} 个已排队升级，因此保留。",
+      "text": "Оставлено, уже в очереди на улучшение: {0}."
+    },
+    "DefenseManager.Texts.CantUpgrade": {
+      "en": "Can't upgrade {0}.",
+      "zh": "无法升级{0}。",
+      "text": "Сейчас нельзя улучшить: {0}."
+    },
     "DefenseManager.Texts.Page.listComma": {
       "en": ", ",
       "zh": "、",
@@ -648,11 +763,6 @@
       "en": "Defense list ({0})",
       "zh": "防御列表（{0}）",
       "text": "Список сооружений ({0})"
-    },
-    "DefenseManager.Texts.Page.title": {
-      "en": "DEFENSES",
-      "zh": "防御设施",
-      "text": "СООРУЖЕНИЯ"
     },
     "DefenseManager.Texts.Page.placed": {
       "en": "{0} placed, {1} of {2} squares are yours",
@@ -743,11 +853,6 @@
       "en": "Nothing needs repair.",
       "zh": "没有需要修理的防御设施。",
       "text": "Ремонт не нужен."
-    },
-    "DefenseManager.Texts.Page.back": {
-      "en": "< Back to repairs",
-      "zh": "< 返回修理列表",
-      "text": "< Назад к ремонту"
     },
     "DefenseManager.Texts.Page.where": {
       "en": "Row {0}, square {1}",
@@ -1098,6 +1203,268 @@
       "en": "Settings are not available right now.",
       "zh": "现在无法读取设置。",
       "text": "Настройки сейчас недоступны."
+    },
+    "DefenseManager.Texts.Page.tabList": {
+      "en": "All defenses",
+      "zh": "全部防御设施",
+      "text": "Все сооружения"
+    },
+    "DefenseManager.Texts.Page.lowAmmo": {
+      "en": "Low on ammo",
+      "zh": "弹药不足",
+      "text": "Мало боеприпасов"
+    },
+    "DefenseManager.Texts.Page.poweredOn": {
+      "en": "Powered on",
+      "zh": "已通电",
+      "text": "Под напряжением"
+    },
+    "DefenseManager.Texts.Page.points": {
+      "en": "Survival Points",
+      "zh": "生存点",
+      "text": "Очки выживания"
+    },
+    "DefenseManager.Texts.Page.search": {
+      "en": "Search defenses",
+      "zh": "搜索防御设施",
+      "text": "Поиск сооружений"
+    },
+    "DefenseManager.Texts.Page.all": {
+      "en": "All",
+      "zh": "全部",
+      "text": "Все"
+    },
+    "DefenseManager.Texts.Page.queuedChip": {
+      "en": "Queued",
+      "zh": "已排队",
+      "text": "В очереди"
+    },
+    "DefenseManager.Texts.Page.powered": {
+      "en": "Uses power",
+      "zh": "用电",
+      "text": "Требуют энергии"
+    },
+    "DefenseManager.Texts.Page.canUpgradeChip": {
+      "en": "Can be upgraded",
+      "zh": "可升级",
+      "text": "Можно улучшить"
+    },
+    "DefenseManager.Texts.Page.noMatch": {
+      "en": "No defenses match.",
+      "zh": "没有符合条件的防御设施。",
+      "text": "Подходящих сооружений нет."
+    },
+    "DefenseManager.Texts.Page.ammo": {
+      "en": "Ammo and fuel",
+      "zh": "弹药和燃料",
+      "text": "Боеприпасы и топливо"
+    },
+    "DefenseManager.Texts.Page.reloadAll": {
+      "en": "Reload all ({0})",
+      "zh": "全部装填（{0}）",
+      "text": "Зарядить все ({0})"
+    },
+    "DefenseManager.Texts.Page.reload": {
+      "en": "Reload",
+      "zh": "装填",
+      "text": "Зарядить"
+    },
+    "DefenseManager.Texts.Page.reloadQueued": {
+      "en": "Reload queued",
+      "zh": "已排队装填",
+      "text": "Зарядка в очереди"
+    },
+    "DefenseManager.Texts.Page.upgradeQueued": {
+      "en": "Upgrade queued",
+      "zh": "已排队升级",
+      "text": "Улучшение в очереди"
+    },
+    "DefenseManager.Texts.Page.full": {
+      "en": "Full",
+      "zh": "已满",
+      "text": "Полно"
+    },
+    "DefenseManager.Texts.Page.lowCount": {
+      "en": "Low on ammo or fuel: {0}",
+      "zh": "弹药或燃料不足：{0} 个",
+      "text": "Мало боеприпасов или топлива: {0}"
+    },
+    "DefenseManager.Texts.Page.upgrade": {
+      "en": "Upgrade",
+      "zh": "升级",
+      "text": "Улучшить"
+    },
+    "DefenseManager.Texts.Page.upgradesTo": {
+      "en": "Upgrades to",
+      "zh": "可升级为",
+      "text": "Улучшается до"
+    },
+    "DefenseManager.Texts.Page.upgradeAsk": {
+      "en": "Use these materials for the upgrade?",
+      "zh": "使用这些材料进行升级？",
+      "text": "Потратить эти материалы на улучшение?"
+    },
+    "DefenseManager.Texts.Page.stats": {
+      "en": "Stats",
+      "zh": "属性",
+      "text": "Характеристики"
+    },
+    "DefenseManager.Texts.Page.level": {
+      "en": "Level {0}",
+      "zh": "等级 {0}",
+      "text": "Уровень {0}"
+    },
+    "DefenseManager.Texts.Page.onCount": {
+      "en": "{0} of {1} on",
+      "zh": "{1} 个中 {0} 个通电",
+      "text": "Включено: {0} из {1}"
+    },
+    "DefenseManager.Texts.Page.seconds": {
+      "en": "{0} s",
+      "zh": "{0} 秒",
+      "text": "{0} с"
+    },
+    "DefenseManager.Texts.Page.stat_damage": {
+      "en": "Damage",
+      "zh": "伤害",
+      "text": "Урон"
+    },
+    "DefenseManager.Texts.Page.stat_burst": {
+      "en": "Shots per burst",
+      "zh": "每次连射发数",
+      "text": "Выстрелов в очереди"
+    },
+    "DefenseManager.Texts.Page.stat_every": {
+      "en": "Time between attacks",
+      "zh": "攻击间隔",
+      "text": "Время между атаками"
+    },
+    "DefenseManager.Texts.Page.stat_range": {
+      "en": "Range",
+      "zh": "范围",
+      "text": "Дальность"
+    },
+    "DefenseManager.Texts.Page.stat_targets": {
+      "en": "Zombies hit at once",
+      "zh": "同时攻击的丧尸数",
+      "text": "Зомби за один удар"
+    },
+    "DefenseManager.Texts.Page.stat_counter": {
+      "en": "Damage to zombies that hit it",
+      "zh": "对攻击它的丧尸造成的伤害",
+      "text": "Урон зомби, которые его бьют"
+    },
+    "DefenseManager.Texts.Page.stat_slowMove": {
+      "en": "Slows walking by",
+      "zh": "移动速度降低",
+      "text": "Замедляет шаг на"
+    },
+    "DefenseManager.Texts.Page.stat_slowAttack": {
+      "en": "Slows attacks by",
+      "zh": "攻击速度降低",
+      "text": "Замедляет атаки на"
+    },
+    "DefenseManager.Texts.Page.stat_slowTime": {
+      "en": "Slowed for",
+      "zh": "减速持续时间",
+      "text": "Длительность замедления"
+    },
+    "DefenseManager.Texts.Page.stat_burn": {
+      "en": "Burn damage per second",
+      "zh": "每秒燃烧伤害",
+      "text": "Урон от огня в секунду"
+    },
+    "DefenseManager.Texts.Page.stat_burnTime": {
+      "en": "Burns for",
+      "zh": "燃烧持续时间",
+      "text": "Длительность горения"
+    },
+    "DefenseManager.Texts.Page.stat_blast": {
+      "en": "Blast damage",
+      "zh": "爆炸伤害",
+      "text": "Урон от взрыва"
+    },
+    "DefenseManager.Texts.Page.stat_blastRange": {
+      "en": "Blast radius",
+      "zh": "爆炸半径",
+      "text": "Радиус взрыва"
+    },
+    "DefenseManager.Texts.Page.stat_zoneDamage": {
+      "en": "Damage per second",
+      "zh": "每秒伤害",
+      "text": "Урон в секунду"
+    },
+    "DefenseManager.Texts.Page.stat_lureRange": {
+      "en": "Lures zombies within",
+      "zh": "吸引丧尸的范围",
+      "text": "Приманивает зомби в радиусе"
+    },
+    "DefenseManager.Texts.Page.stat_lureChance": {
+      "en": "Chance to lure",
+      "zh": "吸引几率",
+      "text": "Шанс приманить"
+    },
+    "DefenseManager.Texts.Page.stat_lureMax": {
+      "en": "Zombies lured at once",
+      "zh": "同时吸引的丧尸数",
+      "text": "Приманивает зомби сразу"
+    },
+    "DefenseManager.Texts.Page.stat_lightRange": {
+      "en": "Light range",
+      "zh": "照明范围",
+      "text": "Дальность света"
+    },
+    "DefenseManager.Texts.Page.stat_lightDamage": {
+      "en": "Extra damage to lit zombies",
+      "zh": "被照亮的丧尸受到的额外伤害",
+      "text": "Доп. урон освещённым зомби"
+    },
+    "DefenseManager.Texts.Page.stat_holds": {
+      "en": "Can hold",
+      "zh": "容量",
+      "text": "Вмещает"
+    },
+    "DefenseManager.Texts.Page.stat_powerPerHit": {
+      "en": "Power per hit",
+      "zh": "每次攻击耗电",
+      "text": "Энергии за удар"
+    },
+    "DefenseManager.Texts.Page.back": {
+      "en": "Back",
+      "zh": "返回",
+      "text": "Назад"
+    },
+    "DefenseManager.Texts.Reloading.One": {
+      "en": "Reloading {0} defense.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "Зарядка: {0} сооружение."
+    },
+    "DefenseManager.Texts.Reloading.Many": {
+      "en": "Reloading {0} defenses.",
+      "zh": "正在装填 {0} 个防御设施。",
+      "text": "Зарядка: {0} сооружений.",
+      "counts": {
+        "one": "Зарядка: {0} сооружение.",
+        "few": "Зарядка: {0} сооружения.",
+        "many": "Зарядка: {0} сооружений.",
+        "other": "Зарядка: {0} сооружения."
+      }
+    },
+    "DefenseManager.Texts.AlreadyReloading.One": {
+      "en": "Already reloading: {0} reload still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "Зарядка уже идёт: в очереди ещё {0}."
+    },
+    "DefenseManager.Texts.AlreadyReloading.Many": {
+      "en": "Already reloading: {0} reloads still queued.",
+      "zh": "已在装填：还有 {0} 项装填在排队。",
+      "text": "Зарядка уже идёт: в очереди ещё {0}.",
+      "counts": {
+        "one": "Зарядка уже идёт: в очереди ещё {0}.",
+        "few": "Зарядка уже идёт: в очереди ещё {0}.",
+        "many": "Зарядка уже идёт: в очереди ещё {0}.",
+        "other": "Зарядка уже идёт: в очереди ещё {0}."
+      }
     },
     "DefenseManager.Texts.PageCounts.rowsOut.One": {
       "en": "{0} row out from the house",

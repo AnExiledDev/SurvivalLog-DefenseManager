@@ -16,7 +16,7 @@ public class OutcomeMessageTests
     private static string? Repaired(RepairTally tally) => OutcomeMessage.Describe(new DefenseOutcome.Repaired(tally));
 
     private static string? Cleared(int queued = 0, int alreadyQueued = 0, int beingRepaired = 0, int refused = 0) =>
-        OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(queued, alreadyQueued, beingRepaired, refused)));
+        OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(queued, alreadyQueued, beingRepaired, 0, refused)));
 
     [Fact]
     public void A_press_outside_a_game_passes_without_a_word()
@@ -166,14 +166,14 @@ public class OutcomeMessageTests
         Assert.Equal("Repairing Sandbags. " + Texts.InLayout.En, InLayout(new DefenseOutcome.Queued(Job.Repair, "Sandbags")));
         Assert.Equal("Removing Sandbags. " + Texts.InLayout.En, InLayout(new DefenseOutcome.Queued(Job.Remove, "Sandbags")));
         Assert.Equal("Repairing 2 defenses. " + Texts.InLayout.En, InLayout(new DefenseOutcome.Repaired(Tally(queued: 2))));
-        Assert.Equal("Removing 3 broken defenses. " + Texts.InLayout.En, InLayout(new DefenseOutcome.Cleared(new ClearTally(3, 0, 0, 0))));
+        Assert.Equal("Removing 3 broken defenses. " + Texts.InLayout.En, InLayout(new DefenseOutcome.Cleared(new ClearTally(3, 0, 0, 0, 0))));
     }
 
     [Fact]
     public void A_second_press_in_Layout_also_says_the_queued_work_is_waiting()
     {
         Assert.Equal("Already repairing: 2 repairs still queued. " + Texts.InLayout.En, OutcomeMessage.Describe(new DefenseOutcome.Repaired(Tally(alreadyQueued: 2)), isInLayout: true));
-        Assert.Equal("Already clearing: 1 removal still queued. " + Texts.InLayout.En, OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(0, 1, 0, 0)), isInLayout: true));
+        Assert.Equal("Already clearing: 1 removal still queued. " + Texts.InLayout.En, OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(0, 1, 0, 0, 0)), isInLayout: true));
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public class OutcomeMessageTests
     {
         Assert.Equal("Repairing Sandbags.", OutcomeMessage.Describe(new DefenseOutcome.Queued(Job.Repair, "Sandbags"), isInLayout: false));
         Assert.Equal("Repairing 2 defenses.", OutcomeMessage.Describe(new DefenseOutcome.Repaired(Tally(queued: 2)), isInLayout: false));
-        Assert.Equal("Removing 3 broken defenses.", OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(3, 0, 0, 0)), isInLayout: false));
+        Assert.Equal("Removing 3 broken defenses.", OutcomeMessage.Describe(new DefenseOutcome.Cleared(new ClearTally(3, 0, 0, 0, 0)), isInLayout: false));
     }
 
     [Fact]
@@ -199,6 +199,6 @@ public class OutcomeMessageTests
         Assert.Equal("The game would not queue the removal of Sandbags.", InLayout(new DefenseOutcome.NotQueued(Job.Remove, "Sandbags")));
         Assert.Equal("Could not start the repair, see BepInEx/defense-manager.log.", InLayout(new DefenseOutcome.StartFailed(Job.Repair, 1)));
         Assert.Equal("Nothing repaired. 2 can't be repaired right now.", InLayout(new DefenseOutcome.Repaired(Tally(blocked: 2))));
-        Assert.Equal("Nothing cleared. Kept 1 already queued for repair.", InLayout(new DefenseOutcome.Cleared(new ClearTally(0, 0, 1, 0))));
+        Assert.Equal("Nothing cleared. Kept 1 already queued for repair.", InLayout(new DefenseOutcome.Cleared(new ClearTally(0, 0, 1, 0, 0))));
     }
 }

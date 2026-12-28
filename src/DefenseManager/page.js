@@ -1,9 +1,10 @@
 // Defense Manager's web half. Runs in Root.html, the document every game page iframe sits in. Draws the panel over
-// all of them in the warm gold look of the other mod panels: the home yard as a grid of squares with a side panel
-// beside it, and tabs for power and settings. Through Exiled's Toolkit's page API it also puts a button in the HUD's
-// tool column (bottom left, above the phone and bag buttons), built like the game's buttons there so it reads as
-// part of the game, and while the game's Layout screen is up a bar of buttons at the top of that screen, built like
-// Layout's own buttons. Talks to the plugin through the Toolkit's bridge ("slmod|defensemanager|<verb>") and is driven
+// all of them in the look the mods' windows share (ExiledLook): the home yard as a grid of squares, every defense as a
+// list, a column beside them for what is picked or what needs doing, and tabs for power and settings. Through Exiled's
+// Toolkit's page API it also puts a button in the HUD's tool column (bottom left, above the phone and bag buttons),
+// built like the game's buttons there so it reads as part of the game. While the game's Layout screen is up it adds a
+// bar of buttons at the top of that screen, built like the buttons already on it. Talks to the plugin through the
+// Toolkit's bridge ("slmod|defensemanager|<verb>") and is driven
 // by window.__sldefense.
 (function () {
   if (window.__sldefense) return;
@@ -23,8 +24,12 @@
   var BOLT_PATH = 'M13 2L4 14h6l-1 8 9-12h-6z';
   var WRENCH_PATH = 'M21 6.5a5 5 0 0 1-6.6 4.7L6 19.6a2 2 0 0 1-2.8-2.8l8.4-8.4A5 5 0 0 1 17.5 3l-3 3 .6 2.9 2.9.6z';
   var LOCK_PATH = 'M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z';
+  var AMMO_PATH = 'M12 2c2 1.6 3.5 4.4 3.5 7.5V17h-7V9.5C8.5 6.4 10 3.6 12 2zM8 18.5h8V22H8z';
+  var UP_PATH = 'M12 3l8 8h-5v4H9v-4H4zM9 17h6v3H9z';
+  var PLUS_PATH = 'M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z';
   var STATE_WORD = { broken: 'broken', damaged: 'damaged', intact: 'intact' };
-  var QUEUED_WORD = { repair: 'repairQueued', remove: 'removeQueued' };
+  var STATE_TONE = { broken: 'bad', damaged: 'warn', intact: 'good' };
+  var QUEUED_WORD = { repair: 'repairQueued', remove: 'removeQueued', upgrade: 'upgradeQueued' };
   // The modes in the order the panel lists them, by the names the plugin takes.
   var MODES = ['WaveOnly', 'Proximity', 'AlwaysOn', 'Default'];
   var MODE_WORD = { WaveOnly: 'modeWaveOnly', Proximity: 'modeProximity', AlwaysOn: 'modeAlwaysOn', Default: 'modeDefault' };
@@ -38,9 +43,19 @@
     attackrate: { step: 0.25, min: 0.25, max: 10 }
   };
   // Clicks the page answers itself: they change what the panel shows, not the game.
-  var LOCAL = { tab: true, pick: true, row: true, cell: true, back: true, askbuy: true, nobuy: true, startmove: true, stopmove: true };
+  var LOCAL = { tab: true, pick: true, row: true, cell: true, back: true, askbuy: true, nobuy: true, startmove: true, stopmove: true, askupgrade: true, noupgrade: true, filter: true };
+  // The ones of those that leave the picked defense or square as it is.
+  var KEEPS_PICK = { askbuy: true, nobuy: true, startmove: true, stopmove: true, askupgrade: true, noupgrade: true };
+  var TABS = { yard: true, list: true, power: true, settings: true };
+  // How many cards the list of every defense starts with, and how many more come each time its end is near.
+  var LIST_STEP = 40;
+  var FIND_WAIT_MS = 150;
+  // How a type's numbers read: a share, a time or a distance. The rest are plain numbers.
+  var PERCENTS = { slowMove: true, slowAttack: true, lureChance: true, lightDamage: true };
+  var SECONDS = { every: true, slowTime: true, burnTime: true };
+  var METERS = { range: true, blastRange: true, lureRange: true, lightRange: true };
   // Lists that keep their scroll when the panel is drawn again.
-  var SCROLLERS = ['dm-rlist', 'dm-plist', 'dm-yard', 'dm-pcards', 'dm-stab'];
+  var SCROLLERS = ['dm-rlist', 'dm-plist', 'dm-yard', 'dm-dlist', 'dm-insp', 'dm-pcards', 'dm-stab'];
   // The plugin hands over the words in the game's language before every call (Texts.cs); English stands in until then.
   var ENGLISH = {
     listComma: ', ', twoSentences: '{0} {1}',
@@ -48,11 +63,11 @@
     repairAll: 'Repair all ({0})', clearAll: 'Clear all broken ({0})', empty: 'No traps or barricades outside your home yet.',
     unmanaged: 'Not switched while broken or not working', repair: 'Repair', remove: 'Remove', escClose: 'Esc to close',
     tip: 'Repair or remove your outdoor defenses', defenseList: 'Defense list', defenseListKey: 'Defense list ({0})',
-    title: 'DEFENSES', placed: '{0} placed, {1} of {2} squares are yours', placedOnly: '{0} placed', tabYard: 'Yard',
+    title: 'Defense Manager', placed: '{0} placed, {1} of {2} squares are yours', placedOnly: '{0} placed', tabYard: 'Yard',
     tabPower: 'Power', tabSettings: 'Settings', house: 'House', hint: 'Click a defense, a row number or a square',
     window: 'Window', door: 'Door', road: 'Road side', offGridLabel: 'Not on the grid', legEmpty: 'Yours, empty',
     legBuy: 'Not yours yet (Survival Points)', needsRepair: 'Needs repair', shortOf: 'Not enough for every repair: {0}',
-    queuedCount: '{0} queued', allGood: 'All good', nothingNeeds: 'Nothing needs repair.', back: '< Back to repairs',
+    queuedCount: '{0} queued', allGood: 'All good', nothingNeeds: 'Nothing needs repair.', back: 'Back',
     where: 'Row {0}, square {1}', offGrid: 'Not on the yard grid', condition: 'Condition', nothingToRepair: 'Nothing to repair',
     onNow: 'On now', offNow: 'Off now', sameAsType: 'Same as every {0} ({1})', row: 'Row {0}', againstHouse: 'Against the house',
     'rowsOut.one': '{0} row out from the house', rowsOut: '{0} rows out from the house',
@@ -90,10 +105,23 @@
     setWindowsDesc: 'Advanced Repair, Advanced Reinforce and Reinforce Window on windows, with their recipes, from the first day of a story run. The base game gives them on days 13 and 14.',
     setForts: 'Reinforce Fortifications from day one',
     setFortsDesc: 'Reinforce Fortifications on doors and windows, with its recipe, from the first day of a story run. The base game gives it on day 54.',
-    keyClose: '{0} or Esc to close', noSettings: 'Settings are not available right now.'
+    keyClose: '{0} or Esc to close', noSettings: 'Settings are not available right now.',
+    tabList: 'All defenses', lowAmmo: 'Low on ammo', poweredOn: 'Powered on', points: 'Survival Points',
+    search: 'Search defenses', all: 'All', queuedChip: 'Queued', powered: 'Uses power',
+    canUpgradeChip: 'Can be upgraded', noMatch: 'No defenses match.', ammo: 'Ammo and fuel',
+    reloadAll: 'Reload all ({0})', reload: 'Reload', reloadQueued: 'Reload queued', upgradeQueued: 'Upgrade queued',
+    full: 'Full', lowCount: 'Low on ammo or fuel: {0}', upgrade: 'Upgrade', upgradesTo: 'Upgrades to',
+    upgradeAsk: 'Use these materials for the upgrade?', stats: 'Stats', level: 'Level {0}', onCount: '{0} of {1} on',
+    seconds: '{0} s', stat_damage: 'Damage', stat_burst: 'Shots per burst', stat_every: 'Time between attacks',
+    stat_range: 'Range', stat_targets: 'Zombies hit at once', stat_counter: 'Damage to zombies that hit it',
+    stat_slowMove: 'Slows walking by', stat_slowAttack: 'Slows attacks by', stat_slowTime: 'Slowed for',
+    stat_burn: 'Burn damage per second', stat_burnTime: 'Burns for', stat_blast: 'Blast damage',
+    stat_blastRange: 'Blast radius', stat_zoneDamage: 'Damage per second', stat_lureRange: 'Lures zombies within',
+    stat_lureChance: 'Chance to lure', stat_lureMax: 'Zombies lured at once', stat_lightRange: 'Light range',
+    stat_lightDamage: 'Extra damage to lit zombies', stat_holds: 'Can hold', stat_powerPerHit: 'Power per hit'
   };
 
-  var state = { data: emptyData(), isOpen: false, isLive: false, key: '', layout: null, tab: 'yard', sel: null, row: null, cell: null, moving: null, asking: null };
+  var state = { data: emptyData(), isOpen: false, isLive: false, key: '', layout: null, tab: 'yard', filter: 'all', query: '', limit: LIST_STEP, sel: null, row: null, cell: null, moving: null, asking: null, upgrading: null, isTopWanted: false };
   var ui = null;
   var isBusy = false;
   var busyTimer = 0;
@@ -110,7 +138,7 @@
   var layoutPages = null;
 
   function emptyData() {
-    return { note: null, locked: null, repairAll: 0, clearAll: 0, materials: [], defenses: [], yard: null, global: null, settings: null, points: null, buy: {}, plans: [] };
+    return { note: null, locked: null, repairAll: 0, clearAll: 0, materials: [], defenses: [], yard: null, global: null, settings: null, points: null, buy: {}, plans: [], kinds: [], supplies: [], reloadAll: 0 };
   }
 
   function say(key) {
@@ -154,6 +182,11 @@
     clearTimeout(busyTimer);
   }
 
+  // The look the mods' windows share. It travels ahead of this script (DefensePage).
+  function look() {
+    return window.ExiledLook;
+  }
+
   function el(tag, className, text) {
     var node = document.createElement(tag);
 
@@ -181,7 +214,7 @@
   }
 
   function button(text, action, args, isEnabled, extraClass) {
-    var node = act(el('button', 'dm-btn' + (extraClass ? ' ' + extraClass : ''), text), action, args);
+    var node = act(el('button', 'ex-btn' + (extraClass ? ' ' + extraClass : ''), text), action, args);
 
     if (!isEnabled) node.disabled = true;
 
@@ -211,220 +244,190 @@
     return made.cloneNode(true);
   }
 
-  // A button with a wrench before its words, for the repair presses.
-  function wrenchButton(text, action, args, isEnabled, extraClass) {
-    var node = button(null, action, args, isEnabled, extraClass);
+  // A button with an icon before its words.
+  function iconButton(path, text, action, args, isEnabled, className) {
+    var node = act(el('button', className + ' dm-ib'), action, args);
 
-    add(node, svg(WRENCH_PATH), el('span', '', text));
+    if (!isEnabled) node.disabled = true;
 
-    return node;
+    return add(node, svg(path), el('span', '', text));
   }
 
+  // Only what the shared look (ExiledLook, the ex- classes) does not have: the yard grid and this window's sizes. Flat
+  // colours, because the game's page draws slowly.
   var CSS = [
-    '#dm-root{--dm-accent:#FFC83A;--dm-glow:rgba(255,200,58,.35);--dm-text:#f0e8d8;--dm-text2:#cbbfa8;--dm-text3:#a89a82;--dm-text4:#7a6e5a;--dm-line:rgba(220,188,120,.2);--dm-soft:rgba(220,188,120,.11);--dm-card:rgba(70,58,44,.55);--dm-red:#e53935;--dm-red2:#ff8a80;--dm-green:#8cc56a;--dm-green2:#b5e09a;position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.45);font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;color:var(--dm-text);user-select:none}',
-    '#dm-root *{box-sizing:border-box}',
-    '.dm-plate{position:relative;width:min(1600px,96vw);height:min(780px,92vh);display:flex;flex-direction:column;gap:12px;padding:18px 22px;border-radius:4px;border:1px solid rgba(220,188,120,.28);background:radial-gradient(ellipse at 15% 0%,rgba(150,100,40,.3),transparent 55%),linear-gradient(180deg,#3a3129 0%,#2b241d 55%,#241e18 100%);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,230,180,.08)}',
-    '.dm-plate::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 10%,var(--dm-accent) 50%,transparent 90%);opacity:.6}',
-    '.dm-svg{width:15px;height:15px;flex:none}',
-    '.dm-hd{display:flex;align-items:center;gap:16px}',
-    '.dm-logo{width:40px;height:40px;flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ffd25a,#e8a91c);border:1px solid #ffd36a;color:#2a1f10;box-shadow:0 0 14px rgba(255,200,58,.25)}',
-    '.dm-logo .dm-svg{width:24px;height:24px}',
-    '.dm-ttl{font-size:26px;letter-spacing:6px;color:#fff;line-height:1;white-space:nowrap}',
-    '.dm-ttl small{display:block;font-size:12px;letter-spacing:1px;color:var(--dm-text3);margin-top:5px}',
-    '.dm-sp{flex:1}',
-    '.dm-have{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}',
-    '.dm-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:4px;background:rgba(20,14,8,.45);border:1px solid var(--dm-line);font-size:13px;white-space:nowrap}',
-    '.dm-chip b{color:var(--dm-accent);font-weight:700}',
-    '.dm-chip.dm-short{border-color:rgba(229,57,53,.7)}',
-    '.dm-chip.dm-short b{color:var(--dm-red2)}',
-    '.dm-tabs{display:flex;gap:8px}',
-    '.dm-tab{padding:7px 18px;border-radius:4px;border:1px solid var(--dm-line);background:rgba(255,240,210,.05);font-size:14px;color:var(--dm-text2);cursor:pointer;display:flex;gap:7px;align-items:center;white-space:nowrap}',
-    '.dm-tab:hover{border-color:rgba(255,200,58,.6);color:#fff}',
-    '.dm-tab.dm-on{color:var(--dm-accent);font-weight:600;background:rgba(255,200,58,.13);border-color:var(--dm-accent);box-shadow:0 0 12px rgba(255,200,58,.18)}',
-    '.dm-n{font-style:normal;font-size:11px;padding:0 6px;border-radius:7px;background:#D32F2F;color:#fff;font-weight:700}',
-    '.dm-body{flex:1;min-height:0;display:flex;gap:12px}',
-    '.dm-well{background:linear-gradient(180deg,rgba(58,48,38,.75),rgba(44,36,28,.75));border:1px solid var(--dm-line);border-radius:4px;min-height:0;overflow-y:auto}',
-    '.dm-well::-webkit-scrollbar,.dm-rlist::-webkit-scrollbar,.dm-plist::-webkit-scrollbar{width:6px}',
-    '.dm-well::-webkit-scrollbar-thumb,.dm-rlist::-webkit-scrollbar-thumb,.dm-plist::-webkit-scrollbar-thumb{background:rgba(255,200,58,.35);border-radius:3px}',
-    '.dm-sect{font-size:15px;font-weight:700;letter-spacing:3px;color:var(--dm-accent);text-shadow:0 0 12px var(--dm-glow);display:flex;align-items:center;gap:10px;padding:14px 16px 6px;text-transform:uppercase}',
-    '.dm-sect::before{content:"";width:4px;height:16px;background:var(--dm-accent);box-shadow:0 0 8px var(--dm-glow)}',
-    '.dm-sect::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,200,58,.25),transparent)}',
-    '.dm-sect .dm-r{order:2;text-transform:none;letter-spacing:0;color:var(--dm-text4);text-shadow:none;font-size:12px;font-weight:400}',
-    '.dm-btn{font:inherit;font-size:13px;color:var(--dm-text);padding:7px 12px;border-radius:4px;border:1px solid var(--dm-line);background:linear-gradient(180deg,rgba(92,78,60,.9),rgba(66,55,42,.92));cursor:pointer;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}',
-    '.dm-btn:hover:not(:disabled){border-color:var(--dm-accent);background:linear-gradient(180deg,rgba(110,90,58,.95),rgba(80,64,40,.95))}',
-    '.dm-btn:disabled{opacity:.4;cursor:default}',
-    '.dm-btn.dm-sm{font-size:12px;padding:4px 9px}',
-    '.dm-btn.dm-x{width:30px;height:30px;padding:0;font-size:18px;justify-content:center}',
-    '.dm-btn.dm-gold{color:#2a1f10;font-weight:700;letter-spacing:1px;border-color:#ffd36a;background:linear-gradient(180deg,#ffd25a,#e8a91c);box-shadow:0 0 14px rgba(255,200,58,.25)}',
-    '.dm-btn.dm-gold:hover:not(:disabled){background:linear-gradient(180deg,#ffdf80,#f0b52a)}',
-    '.dm-btn.dm-quiet{color:var(--dm-accent);font-weight:600;border-color:rgba(255,200,58,.55);background:rgba(255,200,58,.1)}',
-    '.dm-btn.dm-quiet:hover:not(:disabled){background:rgba(255,200,58,.2)}',
-    '.dm-btn.dm-danger{color:#ffcdd2}',
-    '.dm-btn.dm-danger:hover:not(:disabled){background:linear-gradient(180deg,rgba(84,44,42,.92),rgba(58,30,28,.95));border-color:rgba(229,57,53,.75)}',
-    '.dm-badge{flex:none;font-size:11px;padding:2px 7px;border-radius:3px;background:rgba(255,255,255,.1);color:rgba(238,238,238,.8);white-space:nowrap;display:inline-block}',
-    '.dm-b-broken{background:rgba(229,57,53,.28);color:var(--dm-red2)}',
-    '.dm-b-damaged{background:rgba(255,193,7,.24);color:var(--dm-accent)}',
-    '.dm-b-intact{background:rgba(124,179,66,.24);color:var(--dm-green2)}',
-    '.dm-b-queued{background:rgba(100,181,246,.2);color:#90caf9}',
-    '.dm-track{display:flex;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;flex:none}',
-    '.dm-fill{height:100%;border-radius:4px;background:var(--dm-green)}',
-    '.dm-fill.dm-damaged{background:var(--dm-accent)}',
-    '.dm-fill.dm-broken{background:var(--dm-red)}',
-    '.dm-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(255,255,255,.05);overflow:hidden;color:rgba(238,238,238,.7);font-weight:600}',
+    '#dm-root{z-index:2147483000;display:none}',
+    '.dm-plate{width:min(1600px,96vw);height:min(880px,94vh)}',
+    '.dm-svg{width:16px;height:16px;flex:none}',
+    '.dm-tabs{padding:0 8px;border-bottom:1px solid #ffffff1c}',
+    '.dm-tabs .ex-tab{flex:none;min-width:130px}',
+    '.dm-body{flex:1;min-height:0;display:flex}',
+    '.dm-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:#a9a196;font-weight:700}',
     '.dm-ic img{width:100%;height:100%;object-fit:contain}',
-    '.dm-i18{width:18px;height:18px;font-size:10px}',
-    '.dm-i30{width:30px;height:30px;font-size:12px}',
-    '.dm-i56{width:56px;height:56px;font-size:18px}',
-    '.dm-i72{width:72px;height:72px;font-size:22px}',
-    '.dm-yard{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px 18px 12px}',
+    '.dm-i18{width:20px;height:20px;font-size:11px}',
+    '.dm-i30{width:36px;height:36px;font-size:13px}',
+    '.dm-i56{width:48px;height:48px;font-size:18px}',
+    '.dm-i72{width:76px;height:76px;padding:8px;border-radius:14px;background:#0f0c0a;font-size:24px}',
+    '.dm-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px}',
+    '.dm-wide{width:100%}',
+    // ----- The yard -----
+    '.dm-yard{padding:10px 14px 12px 12px;display:flex;flex-direction:column}',
     '.dm-ytop{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}',
-    '.dm-house{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--dm-accent);text-shadow:0 0 12px var(--dm-glow)}',
-    '.dm-hint{margin-left:auto;font-size:12px;color:var(--dm-text3)}',
-    '.dm-wall,.dm-grid{display:grid;column-gap:5px}',
-    '.dm-wall{height:26px;border-bottom:3px solid rgba(255,200,58,.45);margin-bottom:8px;background:linear-gradient(180deg,rgba(150,100,40,.28),rgba(150,100,40,.05));border-radius:4px 4px 0 0}',
-    '.dm-wf{grid-row:1;align-self:end;height:18px;border-radius:4px 4px 0 0;font-size:11px;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}',
-    '.dm-wf.dm-window{background:rgba(255,240,210,.08);color:var(--dm-text2);border:1px solid rgba(220,188,120,.35);border-bottom:none}',
-    '.dm-wf.dm-door{background:rgba(255,200,58,.18);color:var(--dm-accent);border:1px solid rgba(255,200,58,.55);border-bottom:none}',
-    '.dm-grid{row-gap:5px}',
-    '.dm-rlab{display:flex;align-items:center;justify-content:center;position:relative;font-size:15px;font-weight:700;color:var(--dm-text2);border-radius:4px;cursor:pointer}',
-    '.dm-rlab:hover{background:rgba(255,240,210,.07);color:#fff}',
-    '.dm-rlab.dm-on{background:rgba(255,200,58,.13);color:var(--dm-accent);box-shadow:inset 0 0 0 1px var(--dm-accent)}',
-    '.dm-rlab.dm-none{color:var(--dm-text4)}',
-    '.dm-rlab i{position:absolute;top:-3px;right:-4px;font-style:normal;font-size:10px;font-weight:700;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:8px;background:#D32F2F;color:#fff}',
+    '.dm-hint{margin-left:auto}',
+    '.dm-hint.dm-moving{color:#74d162;font-weight:700}',
+    '.dm-wall,.dm-grid{display:grid;column-gap:4px;flex:none}',
+    '.dm-wall{height:26px;margin-bottom:8px;border-bottom:3px solid #c9a46a;border-radius:6px 6px 0 0;background:#2c251e}',
+    '.dm-wf{grid-row:1;align-self:end;height:20px;border-radius:5px 5px 0 0;font-size:11px;line-height:20px;text-align:center;overflow:hidden;white-space:nowrap}',
+    '.dm-wf.dm-window{background:#40372d;color:#d9cfc0}',
+    '.dm-wf.dm-door{background:#c9a46a;color:#17110a;font-weight:700}',
+    '.dm-grid{row-gap:4px}',
+    '.dm-rlab{display:flex;align-items:center;justify-content:center;position:relative;border-radius:6px;color:#d9cfc0;font-size:14px;font-weight:700;cursor:pointer}',
+    '.dm-rlab:hover{background:#352d25}',
+    '.dm-rlab.dm-none{color:#6f675c}',
+    '.dm-rlab.dm-on{background:#ffc933;color:#17110a}',
+    '.dm-rlab i{position:absolute;top:0;right:-2px;min-width:15px;padding:0 3px;border-radius:8px;background:#ff6b57;color:#17110a;font-size:10px;font-style:normal;line-height:15px;text-align:center}',
     // A square cell without aspect-ratio: its padding is a share of its width, so it is as tall as it is wide.
-    '.dm-cell{position:relative;height:0;padding-bottom:100%;border-radius:4px;cursor:pointer;border:1px solid transparent}',
+    '.dm-cell{position:relative;height:0;padding-bottom:calc(100% - 4px);border:2px solid transparent;border-radius:7px;cursor:pointer}',
     '.dm-in{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}',
-    '.dm-cell.dm-buy{background:repeating-linear-gradient(135deg,rgba(150,52,30,.18) 0 6px,rgba(150,52,30,.07) 6px 12px);border-color:rgba(200,80,50,.18)}',
-    '.dm-price{font-size:11px;font-weight:600;color:transparent}',
-    '.dm-cell.dm-buy:hover .dm-price,.dm-cell.dm-buy.dm-sel .dm-price{color:var(--dm-red2)}',
-    '.dm-cell.dm-empty{background:rgba(255,240,210,.07);border-color:rgba(220,188,120,.22)}',
-    '.dm-cell.dm-def{background:linear-gradient(180deg,rgba(74,62,48,.85),rgba(56,46,35,.85));border-color:rgba(220,188,120,.32)}',
-    '.dm-cell:hover{border-color:var(--dm-accent)}',
+    '.dm-cell.dm-buy{background:#1c1713}',
+    '.dm-price{color:#7d7468;font-size:11px}',
+    '.dm-cell.dm-can .dm-price{color:#c9a46a}',
+    '.dm-cell.dm-empty{background:#352d25}',
+    '.dm-cell.dm-def{border-color:#5a5650;background:#0f0c0a}',
+    '.dm-cell.dm-s-damaged{border-color:#ffb02e}',
+    '.dm-cell.dm-s-broken{border-color:#ff6b57;background:#3a1a14}',
+    '.dm-cell.dm-s-broken img,.dm-ghost{opacity:.45}',
+    '.dm-cell.dm-q{border-color:#64b5f6}',
+    '.dm-cell.dm-plan{border:2px dashed #64b5f6}',
+    '.dm-cell.dm-inrow{background-color:#51442f}',
+    '.dm-cell.dm-target{border-color:#4f8e43}',
+    '.dm-cell:hover{border-color:#ffd968}',
+    '.dm-cell.dm-sel{outline:2px solid #fff;z-index:1}',
     '.dm-cell.dm-gap{cursor:default;pointer-events:none;background:none;border-color:transparent}',
-    '.dm-ci{width:78%;height:78%;background:none;font-size:14px}',
-    '.dm-cell.dm-def img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}',
-    '.dm-cell.dm-s-damaged{border-color:var(--dm-accent);box-shadow:inset 0 0 10px rgba(255,200,58,.25)}',
-    '.dm-cell.dm-s-broken{border-color:rgba(229,57,53,.9);background:linear-gradient(180deg,rgba(96,36,26,.75),rgba(60,24,18,.75));box-shadow:inset 0 0 12px rgba(229,57,53,.35)}',
-    '.dm-cell.dm-s-broken img{filter:grayscale(1) brightness(.55)}',
-    '.dm-cell.dm-q{border-color:rgba(100,181,246,.8);box-shadow:none}',
-    '.dm-cell.dm-inrow{box-shadow:0 0 0 1px rgba(255,200,58,.55);z-index:1}',
-    '.dm-cell.dm-sel{box-shadow:0 0 0 2px var(--dm-accent),0 0 14px rgba(255,200,58,.3);z-index:1}',
-    '.dm-cell.dm-plan{border:1px dashed rgba(100,181,246,.9)}',
-    '.dm-ghost{opacity:.45}',
-    '.dm-cell.dm-target{box-shadow:inset 0 0 0 1px rgba(140,197,106,.7)}',
-    '.dm-cell.dm-target:hover{border-color:var(--dm-green);box-shadow:inset 0 0 12px rgba(140,197,106,.45)}',
-    '.dm-hint.dm-moving{color:var(--dm-green2);font-weight:600}',
-    '.dm-cell .dm-track{position:absolute;left:5px;right:5px;bottom:4px;height:4px}',
-    '.dm-pw{position:absolute;top:3px;right:3px;width:13px;height:13px;color:rgba(255,240,210,.3)}',
-    '.dm-cell.dm-on .dm-pw{color:#ffd54f;filter:drop-shadow(0 0 3px rgba(255,213,79,.9))}',
-    '.dm-qd{position:absolute;top:3px;left:3px;width:14px;height:14px;color:#90caf9}',
-    '.dm-pw .dm-svg,.dm-qd .dm-svg{width:100%;height:100%}',
-    '.dm-other{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}',
-    '.dm-other .dm-olab{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dm-text3);margin-right:6px}',
-    '.dm-other .dm-cell{width:46px;padding-bottom:44px}',
-    '.dm-road{height:34px;margin-top:8px;border-top:1px dashed var(--dm-line);display:flex;align-items:flex-end;justify-content:flex-end;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dm-text4)}',
-    '.dm-legend{display:flex;gap:18px;font-size:12px;color:var(--dm-text3);margin-top:auto;padding-top:10px;flex-wrap:wrap}',
-    '.dm-legend span{display:flex;align-items:center;gap:6px}',
-    '.dm-lg{width:14px;height:14px;border-radius:3px;display:inline-block}',
-    '.dm-lg.dm-damaged{border:2px solid var(--dm-accent)}',
-    '.dm-lg.dm-broken{border:2px solid rgba(229,57,53,.9);background:rgba(90,30,28,.6)}',
-    '.dm-lg.dm-empty{background:rgba(255,240,210,.07);border:1px solid rgba(220,188,120,.22)}',
-    '.dm-lg.dm-buy{background:repeating-linear-gradient(135deg,rgba(160,40,36,.3) 0 3px,rgba(160,40,36,.12) 3px 6px);border:1px solid rgba(229,57,53,.2)}',
-    '.dm-lg.dm-plan{border:1px dashed rgba(100,181,246,.9)}',
-    '.dm-plans{flex:none;display:flex;flex-direction:column}',
-    '.dm-plist{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:0 10px}',
-    '.dm-note{padding:20px;color:var(--dm-text3);font-size:14px;text-align:center}',
-    '.dm-side{width:380px;flex:none;display:flex;flex-direction:column;padding-bottom:12px;overflow:hidden}',
-    '.dm-lock{margin:12px 16px 0;padding:8px 12px;border-radius:4px;border:1px solid rgba(255,193,7,.6);background:rgba(255,193,7,.1);color:#f3d38a;font-size:13px}',
-    '.dm-big{display:flex;flex-direction:column;gap:8px;padding:4px 16px 10px}',
-    '.dm-big .dm-btn{justify-content:center;font-size:15px;padding:11px 14px}',
-    '.dm-warn{font-size:12px;color:#f3d38a}',
-    '.dm-rlist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:0 10px}',
-    '.dm-rrow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:4px;background:var(--dm-card);border:1px solid var(--dm-soft);cursor:pointer}',
-    '.dm-rrow:hover{background:rgba(84,70,52,.7);border-color:rgba(255,200,58,.4)}',
-    '.dm-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}',
-    '.dm-nm b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.dm-nm small,.dm-why{font-size:11px;color:var(--dm-text3)}',
-    '.dm-rrow .dm-track{height:4px}',
-    '.dm-cost{display:flex;gap:5px;flex-wrap:wrap}',
-    '.dm-cost .dm-chip{font-size:11px;padding:1px 6px 1px 2px}',
-    '.dm-sfoot{display:flex;align-items:center;gap:8px;padding:10px 16px 0;font-size:12px;color:var(--dm-text3)}',
-    '.dm-calm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--dm-text3)}',
-    '.dm-calm .dm-svg{width:54px;height:54px;color:var(--dm-accent);opacity:.8}',
-    '.dm-calm b{font-size:18px;color:var(--dm-text)}',
-    '.dm-back{padding:12px 16px 2px;font-size:13px;color:var(--dm-text3);cursor:pointer}',
-    '.dm-back:hover{color:var(--dm-accent)}',
-    '.dm-ihd{display:flex;gap:14px;align-items:center;padding:10px 16px}',
-    '.dm-ihd b{display:block;font-size:18px}',
-    '.dm-ihd small{display:block;font-size:12px;color:var(--dm-text3);margin:2px 0 6px}',
-    '.dm-rbig{width:56px;height:56px;flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--dm-accent);background:rgba(255,200,58,.1);border:1px solid rgba(255,200,58,.45)}',
-    '.dm-rbig.dm-sq{color:var(--dm-red2);background:rgba(255,240,210,.05);border-color:var(--dm-line)}',
-    '.dm-rbig .dm-svg{width:22px;height:22px}',
-    '.dm-hpl{display:flex;justify-content:space-between;padding:6px 16px 5px;font-size:13px;color:var(--dm-text3)}',
-    '.dm-hpl b{color:var(--dm-text)}',
-    '.dm-side>.dm-track{margin:0 16px;height:10px}',
-    '.dm-side>.dm-cost{padding:8px 16px 0}',
-    '.dm-acts{display:flex;gap:8px;padding:14px 16px 4px}',
-    '.dm-acts .dm-btn:first-child{flex:1;justify-content:center;padding:9px 12px;font-size:14px}',
-    '.dm-side>.dm-why,.dm-side>.dm-warn{padding:4px 16px}',
-    '.dm-desc{font-size:13px;color:var(--dm-text2);line-height:1.5;padding:0 16px 6px}',
-    '.dm-pcol{display:flex;flex-direction:column;gap:4px;padding:0 16px}',
-    '.dm-opt{font:inherit;text-align:left;padding:8px 12px;border-radius:4px;font-size:13px;color:var(--dm-text2);background:var(--dm-card);border:1px solid var(--dm-soft);cursor:pointer}',
-    '.dm-opt:hover{color:#fff;border-color:rgba(255,200,58,.5)}',
-    '.dm-opt.dm-on{color:var(--dm-accent);background:rgba(255,200,58,.13);border-color:var(--dm-accent)}',
-    '.dm-green{color:var(--dm-green2)}',
-    '.dm-ptab{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}',
-    '.dm-pcards{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px;align-content:start}',
-    '.dm-ptype{padding:6px 4px 14px;display:flex;flex-direction:column;gap:4px;overflow:visible}',
-    '.dm-seg{display:flex;margin:0 16px;border:1px solid var(--dm-line);border-radius:4px;overflow:hidden}',
-    '.dm-seg .dm-opt{flex:1;text-align:center;border:none;border-right:1px solid var(--dm-soft);border-radius:0;background:none;padding:9px 4px;color:var(--dm-text3)}',
-    '.dm-seg .dm-opt:last-child{border-right:none}',
-    '.dm-seg .dm-opt.dm-on{color:#2a1f10;background:var(--dm-accent);font-weight:700}',
-    '.dm-orow{display:flex;align-items:center;gap:12px;margin:0 16px;padding:8px 12px;border-radius:4px;background:var(--dm-card);border:1px solid var(--dm-soft);font-size:13px}',
-    '.dm-orow b{margin-left:auto;color:var(--dm-accent);font-weight:600}',
-    '.dm-pnote{font-size:13px;color:var(--dm-text3);padding:0 4px}',
-    '.dm-stab{flex:1}',
-    '.dm-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:6px 16px 16px}',
-    '.dm-col{display:flex;flex-direction:column;gap:6px}',
-    '.dm-col .dm-sect{padding-left:0}',
-    '.dm-set{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:4px;background:var(--dm-card);border:1px solid var(--dm-soft)}',
+    '.dm-ci{width:80%;height:80%;font-size:14px}',
+    '.dm-cell .ex-bar{position:absolute;left:3px;right:3px;bottom:2px}',
+    '.dm-cell i.dm-mk{position:absolute;width:13px;height:13px}',
+    '.dm-mk .dm-svg{display:block;width:100%;height:100%}',
+    '.dm-cell .dm-pw{top:1px;right:1px;color:#6f675c}',
+    '.dm-cell.dm-on .dm-pw{color:#ffc933}',
+    '.dm-cell .dm-qd{top:1px;left:1px;color:#64b5f6}',
+    '.dm-cell .dm-am{bottom:6px;right:1px;color:#ffb02e}',
+    '.dm-other{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}',
+    '.dm-other .dm-cell{width:50px;padding-bottom:46px}',
+    '.dm-road{margin-top:8px;padding-top:4px;border-top:2px dashed #40372d;text-align:right}',
+    '.dm-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:auto;padding-top:12px}',
+    '.dm-legend>span{display:flex;align-items:center;gap:6px}',
+    '.dm-lg{width:14px;height:14px;border:2px solid transparent;border-radius:4px}',
+    '.dm-lg.dm-damaged{border-color:#ffb02e}',
+    '.dm-lg.dm-broken{border-color:#ff6b57;background:#3a1a14}',
+    '.dm-lg.dm-queued{border-color:#64b5f6}',
+    '.dm-lg.dm-empty{background:#352d25}',
+    '.dm-lg.dm-buy{border:1px solid #40372d;background:#1c1713}',
+    '.dm-lg.dm-plan{border:2px dashed #64b5f6}',
+    '.dm-legend .dm-low,.dm-supply .dm-low{color:#ffb02e}',
+    // ----- The column on the right -----
+    '.dm-side{width:390px;gap:8px;padding:12px 6px 10px 14px}',
+    '.dm-side::-webkit-scrollbar{width:6px}',
+    '.dm-side::-webkit-scrollbar-thumb{background:#5a4d3e;border-radius:3px}',
+    '.dm-side>*{margin-right:8px}',
+    '.dm-side>.ex-scroll{margin-right:0}',
+    '.dm-stack{display:flex;flex-direction:column;gap:10px}',
+    '.dm-stack>*{flex:none}',
+    '.dm-lock{flex:none;padding:8px 12px;border-radius:8px;background:#51442f;color:#ffd968}',
+    '.dm-chips{display:flex;flex-wrap:wrap;gap:4px 12px}',
+    '.dm-chip{display:inline-flex;align-items:center;gap:5px;color:#d9cfc0;font-size:12px}',
+    '.dm-chip b{color:#f4efe6;font-size:13px}',
+    '.dm-chip.dm-short b{color:#ff8a78}',
+    '.dm-rlist{display:flex;flex-direction:column;gap:4px}',
+    '.dm-rlist>*{flex:none}',
+    '.dm-plist{display:flex;flex-direction:column;gap:4px;max-height:168px;overflow-y:auto}',
+    '.dm-rrow{align-items:flex-start;padding:8px}',
+    '.dm-rrow>.ex-btn,.dm-rrow>.ex-pill{align-self:center}',
+    '.dm-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}',
+    '.dm-nm small{font-size:12px}',
+    '.dm-nm small:not(.ex-good){color:#a9a196}',
+    '.dm-why{color:#ffb02e;font-size:12px}',
+    '.dm-sfoot{display:flex;align-items:center;gap:8px;flex:none}',
+    '.dm-calm{display:flex;align-items:center;gap:12px;flex:none;padding:12px;border-radius:10px;background:#211b16}',
+    '.dm-calm .dm-svg{width:36px;height:36px;color:#74d162}',
+    '.dm-calm b{display:block;font-size:15px}',
+    '.dm-back{align-self:flex-start}',
+    '.dm-ihd{display:flex;align-items:center;gap:12px}',
+    '.dm-ihd .ex-pill{margin:4px 4px 0 0}',
+    '.dm-rbig{width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#0f0c0a;color:#ffc933;font-size:24px;font-weight:700}',
+    '.dm-rbig .dm-svg{width:24px;height:24px}',
+    '.dm-hpl{display:flex;align-items:center;gap:6px;margin-bottom:5px;color:#d9cfc0}',
+    '.dm-hpl b{margin-left:auto;color:#f4efe6}',
+    '.dm-tall .ex-bar{height:8px;border-radius:4px}',
+    '.dm-acts{display:flex;flex-wrap:wrap;gap:6px}',
+    '.dm-acts>.ex-go,.dm-acts>.ex-btn{flex:1 1 auto}',
+    '.dm-acts>.ex-btn{height:34px}',
+    '.dm-desc{margin:0;color:#d9cfc0;line-height:1.5}',
+    '.dm-box{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#211b16}',
+    '.dm-stats{display:grid;grid-template-columns:1fr auto;gap:4px 12px}',
+    '.dm-stats span{color:#d9cfc0}',
+    '.dm-stats b{text-align:right}',
+    '.dm-stats b.dm-b{display:inline}',
+    '.dm-opts{display:flex;flex-direction:column;gap:4px}',
+    '.dm-opts .ex-btn{height:auto;min-height:30px;padding:5px 10px;text-align:left;font-weight:400;white-space:normal}',
+    '.dm-opts .ex-btn.on{font-weight:700}',
+    // ----- Every defense -----
+    '.dm-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:none}',
+    '.dm-filters .ex-find{width:240px;margin:0}',
+    '.dm-filters .ex-chips{flex:0 1 auto;min-width:0}',
+    '.dm-group{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}',
+    '.dm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}',
+    '.dm-card{display:flex;flex-direction:column;gap:7px}',
+    '.dm-ctop{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}',
+    '.dm-ctop>.dm-nm{flex:1 1 118px}',
+    '.dm-supply{display:flex;align-items:center;gap:6px;color:#a9a196;font-size:12px}',
+    '.dm-supply .ex-bar{flex:1}',
+    '.dm-cfoot{display:flex;justify-content:flex-end;gap:6px;margin-top:auto}',
+    // ----- Power -----
+    '.dm-ptab{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px}',
+    '.dm-pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:10px;align-content:start}',
+    '.dm-ptype{display:flex;flex-direction:column;gap:9px}',
+    '.dm-ptype .dm-ihd .ex-pill{margin:0 0 0 auto}',
+    '.dm-seg{display:flex;flex-wrap:wrap;gap:4px}',
+    '.dm-seg .ex-btn{flex:1 1 auto;font-weight:400}',
+    '.dm-seg .ex-btn.on{font-weight:700}',
+    '.dm-orow b{color:#ffc933}',
+    // ----- Settings -----
+    '.dm-stab{padding:12px}',
+    '.dm-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}',
+    '.dm-col{display:flex;flex-direction:column;gap:6px;min-width:0}',
+    '.dm-set{gap:14px;padding:9px 12px;background:#211b16}',
     '.dm-lbl{flex:1;min-width:0}',
-    '.dm-lbl b{display:block;font-size:14px;font-weight:600}',
-    '.dm-lbl small{display:block;font-size:12px;color:var(--dm-text3);margin-top:2px}',
-    '.dm-set .dm-seg{margin:0;flex:none}',
-    '.dm-set .dm-seg .dm-opt{padding:5px 11px;flex:none}',
-    '.dm-kbd{font-size:14px;color:var(--dm-text2);border:1px solid rgba(220,188,120,.4);border-bottom-width:2px;border-radius:4px;padding:2px 10px}',
-    '.dm-tog{width:38px;height:20px;padding:0;border-radius:10px;background:rgba(20,14,8,.5);border:1px solid var(--dm-line);position:relative;flex:none;cursor:pointer}',
-    '.dm-tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#a89a82}',
-    '.dm-tog.dm-on{background:rgba(255,200,58,.35);border-color:var(--dm-accent)}',
-    '.dm-tog.dm-on::after{left:20px;background:var(--dm-accent)}',
-    '.dm-stepper{display:inline-flex;align-items:center;border:1px solid var(--dm-line);border-radius:4px;overflow:hidden;font-size:13px;flex:none}',
-    '.dm-stepper button{font:inherit;padding:3px 9px;color:var(--dm-text3);cursor:pointer;background:rgba(255,240,210,.06);border:none}',
-    '.dm-stepper button:hover:not(:disabled){color:var(--dm-accent)}',
-    '.dm-stepper button:disabled{opacity:.4;cursor:default}',
-    '.dm-stepper b{padding:3px 10px;color:var(--dm-accent);font-weight:600;min-width:58px;text-align:center}',
-    '.dm-foot{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--dm-text3);border-top:1px solid var(--dm-soft);padding-top:10px}',
-    '.dm-status{flex:1;color:var(--dm-text2)}'
+    '.dm-lbl b{display:block;font-size:14px}',
+    '.dm-lbl small{display:block;margin-top:2px;color:#a9a196;font-size:12px}',
+    '.dm-set .dm-seg{flex:none;max-width:55%;justify-content:flex-end}',
+    '.dm-kbd{padding:3px 12px;border-radius:6px;background:#40372d;font-weight:700}',
+    '.dm-set .ex-step b{min-width:52px}',
+    '@media (max-width:1400px){.dm-side{width:340px}.dm-pcards{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}.dm-cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}}',
+    // On a short screen the repair list has no room of its own, so the whole column scrolls.
+    '@media (max-height:850px){.dm-side{overflow-y:auto}.dm-side>.dm-rlist,.dm-side>.dm-plist{flex:none;max-height:none;overflow:visible;margin-right:8px}}'
   ].join('\n');
 
   function build() {
     if (ui && document.body.contains(ui.root)) return;
 
-    var root = el('div');
+    var root = el('div', 'ex-mask ex-ui');
     root.id = 'dm-root';
-    var plate = el('div', 'dm-plate unity-interactive');
-    var head = el('div', 'dm-hd');
+    var plate = el('div', 'ex-win dm-plate unity-interactive');
+    var head = el('div', 'ex-head');
+    var tabs = el('div', 'ex-tabs dm-tabs');
     var body = el('div', 'dm-body');
-    var foot = el('div', 'dm-foot');
-    var status = el('div', 'dm-status');
+    var foot = el('div', 'ex-foot');
+    var status = el('div', 'ex-say');
     var keys = el('div');
 
     add(foot, status, keys);
-    add(plate, head, body, foot);
+    add(plate, head, tabs, body, foot);
     root.appendChild(plate);
 
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
+    root.addEventListener('input', onInput);
     // Clicks inside the plate must not reach the game pages underneath; the mask itself closes nothing on purpose.
     root.addEventListener('mousedown', function (e) { e.stopPropagation(); });
     // A broken icon path swaps to the first-letter placeholder; error events do not bubble, so capture them.
@@ -434,7 +437,7 @@
       if (img && img.tagName === 'IMG' && img.parentNode) img.parentNode.textContent = img.getAttribute('data-letter') || '?';
     }, true);
 
-    ui = { root: root, plate: plate, head: head, body: body, status: status, keys: keys };
+    ui = { root: root, plate: plate, head: head, tabs: tabs, body: body, status: status, keys: keys };
 
     if (etk) dressPanel();
   }
@@ -443,8 +446,25 @@
   // window on it is what must fit. A panel drawn before the Toolkit arrived gets both when it does; the style outlives
   // a lost panel root, and the Toolkit adds it only once.
   function dressPanel() {
+    look().dress(document);
     etk.addStyle(document, 'dm-style', CSS);
     etk.size(ui.root, { mod: UI_SIZE_NAME, fit: ui.plate });
+  }
+
+  // The search box. It waits for a short stop in the typing, so a word is one redraw and not one per letter.
+  var findTimer = 0;
+
+  function onInput(e) {
+    if (!e.target.getAttribute || e.target.getAttribute('data-find') == null) return;
+
+    var value = e.target.value;
+
+    clearTimeout(findTimer);
+    findTimer = setTimeout(function () {
+      state.query = value;
+      state.limit = LIST_STEP;
+      render();
+    }, FIND_WAIT_MS);
   }
 
   function onClick(e) {
@@ -481,9 +501,10 @@
       return;
     }
 
-    // A buy that went out leaves the question behind; the redrawn square says how it went.
-    if (action === 'buy' && !isBusy) {
+    // A buy or an upgrade that went out leaves the question behind; the redrawn column says how it went.
+    if ((action === 'buy' || action === 'upgrade') && !isBusy) {
       state.asking = null;
+      state.upgrading = null;
       sendAction(action + '|' + args);
       render();
 
@@ -493,14 +514,23 @@
     sendAction(args ? action + '|' + args : action);
   }
 
-  // What the side panel shows: a defense, a row, a square, or with none of those picked the repair list. A second
-  // click on what is already picked lets it go. Asking before a buy and moving a defense keep what is picked.
+  // What the right column shows: a defense, a row, a square, or with none of those picked what needs doing. A second
+  // click on what is already picked lets it go. Asking before a buy or an upgrade, moving a defense and the list's chips keep what is picked.
   function choose(action, args) {
     if (action === 'askbuy') state.asking = state.cell;
     if (action === 'nobuy') state.asking = null;
     if (action === 'startmove') state.moving = args;
     if (action === 'stopmove') state.moving = null;
-    if (action === 'askbuy' || action === 'nobuy' || action === 'startmove' || action === 'stopmove') return;
+    if (action === 'askupgrade') state.upgrading = args;
+    if (action === 'noupgrade') state.upgrading = null;
+    if (KEEPS_PICK[action]) return;
+
+    if (action === 'filter') {
+      state.filter = args;
+      state.limit = LIST_STEP;
+
+      return;
+    }
 
     var was = { sel: state.sel, row: state.row, cell: state.cell };
 
@@ -509,6 +539,8 @@
     state.cell = null;
     state.moving = null;
     state.asking = null;
+    state.upgrading = null;
+    state.isTopWanted = true;
 
     if (action === 'tab') state.tab = args;
     if (action === 'pick' && was.sel !== args) state.sel = args;
@@ -557,20 +589,17 @@
   }
 
   function track(defense) {
-    var bar = el('div', 'dm-track');
-    var fill = el('div', 'dm-fill dm-' + defense.state);
-    var percent = defense.max > 0 ? Math.max(0, Math.min(100, Math.round(defense.cur * 100 / defense.max))) : 0;
-
-    fill.style.width = percent + '%';
-    bar.appendChild(fill);
-
-    return bar;
+    return bar(defense.max > 0 ? defense.cur / defense.max : 0, STATE_TONE[defense.state]);
   }
 
-  function sect(text, right) {
-    var node = el('div', 'dm-sect', text);
+  function supplyBar(supply) {
+    return bar(supply.max > 0 ? supply.left / supply.max : 0, supply.low ? 'warn' : '');
+  }
 
-    if (right != null) node.appendChild(el('span', 'dm-r', String(right)));
+  function bar(share, tone) {
+    var node = add(el('div', 'ex-bar' + (tone && tone !== 'good' ? ' ' + tone : '')), el('i'));
+
+    look().bar(node, share);
 
     return node;
   }
@@ -599,12 +628,15 @@
 
     var found = {
       data: data, squares: Object.create(null), worst: Object.create(null), owned: Object.create(null), waiting: Object.create(null), ids: Object.create(null),
-      plans: Object.create(null), rows: Object.create(null), moves: Object.create(null), rowFacts: Object.create(null), offGrid: [], needing: [], queued: 0, ownedCount: 0, types: null
+      plans: Object.create(null), rows: Object.create(null), moves: Object.create(null), rowFacts: Object.create(null), offGrid: [], needing: [], low: [], kinds: Object.create(null), queued: 0, ownedCount: 0, damaged: 0, broken: 0,
+      on: 0, powered: 0, supplied: 0, types: null, groups: null, groupsBy: null, shownCount: 0
     };
     var list = squares();
     var all = defenses();
     var planned = plans();
     var i;
+
+    (data.kinds || []).forEach(function (kind) { found.kinds[kind.type] = kind; });
 
     for (i = 0; i < planned.length; i++) {
       var plan = planned[i];
@@ -630,7 +662,17 @@
 
       if (!(defense.id in found.ids)) found.ids[defense.id] = defense;
       if (needsRepair(defense)) found.needing.push(defense);
-      if (defense.queued) found.queued++;
+      if (defense.queued || isReloading(defense)) found.queued++;
+      if (defense.state === 'damaged') found.damaged++;
+      if (defense.state === 'broken') found.broken++;
+      if (defense.supply) found.supplied++;
+      if (isLow(defense)) found.low.push(defense);
+
+      if (defense.power) {
+        found.powered++;
+
+        if (defense.power.on) found.on++;
+      }
 
       if (!isOnGrid(defense)) {
         found.offGrid.push(defense);
@@ -663,6 +705,23 @@
   // Damaged and not yet queued for anything: what Repair all would take on.
   function needsRepair(defense) {
     return defense.state !== 'intact' && !defense.queued;
+  }
+
+  function isReloading(defense) {
+    return !!(defense.supply && defense.supply.queued);
+  }
+
+  // Low on ammo or fuel, and nobody on the way to fill it yet.
+  function isLow(defense) {
+    return !!(defense.supply && defense.supply.low && !defense.supply.queued);
+  }
+
+  function needsReload(defense) {
+    return !!defense.supply && !defense.supply.full && !defense.supply.queued && !defense.queued;
+  }
+
+  function kindOf(type) {
+    return looked().kinds[type] || null;
   }
 
   function worstFirst(list) {
@@ -807,11 +866,12 @@
     return reused(key, null, marks, make);
   }
 
-  // A part that holds other parts. It is kept while its own look is the same, and what it holds is put in again each redraw.
+  // A part that holds other parts. It is kept while its own look is the same, and what it holds is put in again each redraw,
+  // in its __dmInner when it keeps something else beside them.
   function holder(key, marks, make, content) {
     var node = part(key, marks, make);
 
-    fill(node, content);
+    fill(node.__dmInner || node, content);
 
     return node;
   }
@@ -882,18 +942,25 @@
     drawing = {};
     showing = {};
 
-    if (state.tab !== 'yard' && state.tab !== 'power' && state.tab !== 'settings') state.tab = 'yard';
+    if (!TABS[state.tab]) state.tab = 'yard';
     if (state.sel != null && !byId(state.sel)) state.sel = null;
     if (state.moving != null && (!isActionsOn() || state.moving !== state.sel)) state.moving = null;
+    if (state.upgrading != null && state.upgrading !== state.sel) state.upgrading = null;
     if (state.asking != null && (!isActionsOn() || state.asking !== state.cell)) state.asking = null;
 
     renderHead();
+    renderTabs();
 
     if (state.tab === 'power') fill(ui.body, [powerTab()]);
     else if (state.tab === 'settings') fill(ui.body, [settingsTab()]);
-    else fill(ui.body, [yard(), sidePanel()]);
+    else fill(ui.body, [state.tab === 'list' ? listTab() : yard(), sidePanel()]);
 
     keepScrolls(tops);
+
+    // Another pick starts at the top of the column, not where the last one was scrolled to.
+    if (state.isTopWanted && showing['dm-insp']) showing['dm-insp'].scrollTop = 0;
+
+    state.isTopWanted = false;
     drawn = drawing;
     shown = showing;
     renderKeys();
@@ -917,46 +984,65 @@
     });
   }
 
-  // The head is drawn again only when something it shows changed: the tab, the counts, the materials or the words. A
-  // click that picks a square or a row, or a refresh that changed none of those, leaves it as it is.
+  // The head is drawn again only when something it shows changed: the counts, the points or the words. A click that
+  // picks a square or a row, or a refresh that changed none of those, leaves it as it is. The tabs go the same way.
   var drawnHead = null;
+  var drawnTabs = null;
 
   function renderHead() {
+    var found = looked();
     var all = defenses();
-    var placed = state.data.yard ? say('placed', all.length, looked().ownedCount, squares().length) : say('placedOnly', all.length);
-    var waiting = looked().needing.length;
-    var materials = state.data.materials || [];
-    var chips = materials.map(function (material) { return [material.name, material.icon, material.free, material.need]; });
-    var shows = JSON.stringify([state.tab, placed, waiting, chips]);
+    var placed = state.data.yard ? say('placed', all.length, found.ownedCount, squares().length) : say('placedOnly', all.length);
+    var points = state.data.points;
+    var shows = JSON.stringify([placed, found.damaged, found.broken, found.on, found.powered, found.low.length, points]);
     var kept = drawnHead;
 
     if (kept && kept.head === ui.head && kept.words === drawnWords && kept.shows === shows) return;
 
-    var ttl = el('div', 'dm-ttl', say('title'));
-    var logo = add(el('div', 'dm-logo'), svg(SHIELD_PATH));
-    var have = el('div', 'dm-have');
-    var tabs = el('div', 'dm-tabs');
+    var figures = el('div', 'ex-figs dm-figs');
 
-    ttl.appendChild(el('small', '', placed));
+    if (all.length > 0) {
+      add(figures, figure('damaged', found.damaged, found.damaged > 0 ? 'ex-warn' : ''), figure('broken', found.broken, found.broken > 0 ? 'ex-bad' : ''));
 
-    materials.forEach(function (material) {
-      var chip = el('span', 'dm-chip' + (material.free < material.need ? ' dm-short' : ''));
+      if (found.supplied > 0) figures.appendChild(figure('lowAmmo', found.low.length, found.low.length > 0 ? 'ex-warn' : ''));
+      if (found.powered > 0) figures.appendChild(figure('poweredOn', found.on + ' / ' + found.powered, ''));
+    }
 
-      add(chip, icon(material, 'dm-i18'), el('span', '', material.name), el('b', '', material.free + ' / ' + material.need));
-      have.appendChild(chip);
-    });
-
-    [['yard', 'tabYard', waiting], ['power', 'tabPower', 0], ['settings', 'tabSettings', 0]].forEach(function (tab) {
-      var node = act(el('span', 'dm-tab' + (state.tab === tab[0] ? ' dm-on' : ''), say(tab[1])), 'tab', tab[0]);
-
-      if (tab[2] > 0) node.appendChild(el('i', 'dm-n', String(tab[2])));
-
-      tabs.appendChild(node);
-    });
+    if (points != null) figures.appendChild(figure('points', number(points), ''));
 
     ui.head.textContent = '';
-    add(ui.head, logo, ttl, el('div', 'dm-sp'), have, tabs, button('X', 'close', null, true, 'dm-x'));
+    add(ui.head, add(el('div', 'ex-logo dm-logo'), svg(SHIELD_PATH)), add(el('div', 'dm-ttl'), el('div', 'ex-title', say('title')), el('div', 'ex-sub', placed)),
+      el('div', 'ex-gap'), figures, act(el('button', 'ex-x', '\u00d7'), 'close'));
     drawnHead = { head: ui.head, words: drawnWords, shows: shows };
+  }
+
+  function figure(key, value, tone) {
+    return add(el('span', 'ex-fig'), el('span', '', say(key)), el('b', tone, String(value)));
+  }
+
+  function number(value) {
+    return window.ExiledText && window.ExiledText.number ? window.ExiledText.number(value) : String(value);
+  }
+
+  function renderTabs() {
+    var waiting = looked().needing.length;
+    var shows = state.tab + '|' + waiting + '|' + defenses().length;
+    var kept = drawnTabs;
+
+    if (kept && kept.tabs === ui.tabs && kept.words === drawnWords && kept.shows === shows) return;
+
+    ui.tabs.textContent = '';
+
+    [['yard', 'tabYard'], ['list', 'tabList'], ['power', 'tabPower'], ['settings', 'tabSettings']].forEach(function (tab) {
+      var node = act(el('button', 'ex-tab' + (state.tab === tab[0] ? ' on' : ''), say(tab[1])), 'tab', tab[0]);
+
+      if (tab[0] === 'yard' && waiting > 0) node.appendChild(el('b', 'bad', String(waiting)));
+      if (tab[0] === 'list' && defenses().length > 0) node.appendChild(el('b', '', String(defenses().length)));
+
+      ui.tabs.appendChild(node);
+    });
+
+    drawnTabs = { tabs: ui.tabs, words: drawnWords, shows: shows };
   }
 
   // ===== The yard =====
@@ -964,25 +1050,31 @@
   function yard() {
     var data = state.data;
     var mover = state.moving != null ? byId(state.moving) : null;
-    var content = [part('_top', mover ? 'move|' + mover.name : 'hint', function () { return yardTop(mover); })];
+    var content = [];
 
     if (defenses().length === 0 && !data.yard) {
-      var text = data.note || say('empty');
-
-      content.push(part('_note', text, function () { return el('div', 'dm-note', text); }));
+      content.push(emptyNote());
     } else {
-      if (data.yard) content.push(wall(data.yard), grid(data.yard), part('_road', '', function () { return el('div', 'dm-road', say('road')); }));
+      content.push(part('_top', mover ? 'move|' + mover.name : 'hint', function () { return yardTop(mover); }));
+
+      if (data.yard) content.push(wall(data.yard), grid(data.yard), part('_road', '', function () { return el('div', 'dm-road ex-soft', say('road')); }));
 
       content.push(offGrid());
 
       if (data.yard) content.push(legend());
     }
 
-    return scrolled('dm-yard', holder('_yard', '', function () { return el('div', 'dm-yard dm-well'); }, content));
+    return scrolled('dm-yard', holder('_yard', '', function () { return el('div', 'ex-scroll dm-yard'); }, content));
+  }
+
+  function emptyNote() {
+    var text = state.data.note || say('empty');
+
+    return part('_note', text, function () { return el('div', 'ex-note', text); });
   }
 
   function yardTop(mover) {
-    return add(el('div', 'dm-ytop'), el('span', 'dm-house', say('house')), el('span', 'dm-hint' + (mover ? ' dm-moving' : ''), mover ? say('moveHint', mover.name) : say('hint')));
+    return add(el('div', 'dm-ytop'), el('b', '', say('house')), el('span', 'dm-hint ex-soft' + (mover ? ' dm-moving' : ''), mover ? say('moveHint', mover.name) : say('hint')));
   }
 
   function columns(yard) {
@@ -1059,6 +1151,8 @@
     var price = square ? square.price : 0;
     var planned = plan ? '|' + plan.kind + plan.id + '|' + plan.icon + '|' + plan.name : '';
 
+    if (!own && buyMark(square) === 'can') marks += ' dm-can';
+
     return reused('c' + key, null, marks + '|' + own + '|' + price + planned, function () { return emptyCell(key, own, price, marks, plan); });
   }
 
@@ -1069,7 +1163,7 @@
     if (plan) inner.appendChild(icon(plan, 'dm-ci dm-ghost'));
 
     if (!own) {
-      if (price > 0) inner.appendChild(el('span', 'dm-price', String(price)));
+      if (price > 0 && !plan) inner.appendChild(el('span', 'dm-price', String(price)));
 
       return add(act(el('div', 'dm-cell dm-buy' + marks), 'cell', key), inner);
     }
@@ -1077,13 +1171,18 @@
     return add(act(el('div', 'dm-cell dm-empty' + marks), 'cell', key), inner);
   }
 
+  function mark(path, className) {
+    return add(el('i', 'dm-mk ' + className), svg(path));
+  }
+
   function defenseCell(defense, marks) {
     var classes = 'dm-cell dm-def dm-s-' + defense.state + marks + (state.sel === defense.id ? ' dm-sel' : '') + (defense.queued ? ' dm-q' : '') + (defense.power && defense.power.on ? ' dm-on' : '');
     var inner = el('div', 'dm-in');
 
     inner.appendChild(icon(defense, 'dm-ci'));
-    if (defense.power) inner.appendChild(add(el('i', 'dm-pw'), svg(BOLT_PATH)));
-    if (defense.queued) inner.appendChild(add(el('i', 'dm-qd'), svg(WRENCH_PATH)));
+    if (defense.power) inner.appendChild(mark(BOLT_PATH, 'dm-pw'));
+    if (defense.queued || isReloading(defense)) inner.appendChild(mark(WRENCH_PATH, 'dm-qd'));
+    if (isLow(defense)) inner.appendChild(mark(AMMO_PATH, 'dm-am'));
     if (defense.state !== 'intact') inner.appendChild(track(defense));
 
     return add(act(el('div', classes), 'pick', defense.id), inner);
@@ -1098,17 +1197,18 @@
     var cells = list.map(function (defense) {
       return reused('o' + defense.id, defense, state.sel === defense.id ? 'sel' : '', function () { return defenseCell(defense, ''); });
     });
-    var label = part('_olab', '', function () { return el('span', 'dm-olab', say('offGridLabel')); });
+    var label = part('_olab', '', function () { return el('span', 'ex-soft', say('offGridLabel')); });
 
     return holder('_other', '', function () { return el('div', 'dm-other'); }, [label, cells]);
   }
 
   function legend() {
     var isPlanShown = isActionsOn();
+    var hasAmmo = looked().supplied > 0;
 
-    return part('_legend', String(isPlanShown), function () {
-      var box = el('div', 'dm-legend');
-      var entries = [['damaged', 'damaged'], ['broken', 'broken'], ['empty', 'legEmpty'], ['buy', 'legBuy']];
+    return part('_legend', isPlanShown + '|' + hasAmmo, function () {
+      var box = el('div', 'dm-legend ex-soft');
+      var entries = [['damaged', 'damaged'], ['broken', 'broken'], ['queued', 'queuedChip'], ['empty', 'legEmpty'], ['buy', 'legBuy']];
 
       if (isPlanShown) entries.push(['plan', 'legPlan']);
 
@@ -1116,11 +1216,173 @@
         box.appendChild(add(el('span'), el('i', 'dm-lg dm-' + entry[0]), el('span', '', say(entry[1]))));
       });
 
+      if (hasAmmo) box.appendChild(add(el('span'), add(el('i', 'dm-low'), svg(AMMO_PATH)), el('span', '', say('lowAmmo'))));
+
       return box;
     });
   }
 
-  // ===== The side panel =====
+  // ===== Every defense =====
+
+  // What each chip above the list leaves in it.
+  var FILTERS = {
+    all: function () { return true; },
+    needsRepair: needsRepair,
+    broken: function (defense) { return defense.state === 'broken'; },
+    lowAmmo: isLow,
+    queuedChip: function (defense) { return !!defense.queued || isReloading(defense); },
+    powered: function (defense) { return !!defense.power; },
+    canUpgradeChip: function (defense) { return !!defense.canUpgrade; }
+  };
+
+  function listTab() {
+    if (defenses().length === 0) return [holder('_ltab', 'empty', function () { return el('div', 'ex-main'); }, [emptyNote()])];
+
+    var groups = grouped();
+    var nodes = [];
+    var left = state.limit;
+
+    for (var i = 0; i < groups.length && left > 0; i++) {
+      var group = groups[i];
+
+      nodes.push(groupHead(group), groupCards(group, left));
+      left -= group.list.length;
+    }
+
+    if (groups.length === 0) nodes.push(part('_nomatch', '', function () { return el('div', 'ex-note', say('noMatch')); }));
+
+    var scroller = scrolled('dm-dlist', holder('_dlist', '', listScroller, nodes));
+
+    return [holder('_ltab', 'list', function () { return el('div', 'ex-main'); }, [filters(), scroller])];
+  }
+
+  // The list's own scroller, which asks for more cards when its end comes near.
+  var growing = null;
+
+  function listScroller() {
+    var box = el('div', 'ex-scroll dm-dlist');
+
+    box.__dmInner = el('div', 'dm-group');
+    box.appendChild(box.__dmInner);
+
+    if (growing) growing.stop();
+
+    growing = look().grow(box, function () {
+      if (state.tab !== 'list' || state.limit >= shownCount()) return;
+
+      state.limit += LIST_STEP;
+      render();
+      growing.again();
+    });
+
+    return box;
+  }
+
+  // The defenses the chip and the search leave, by type, each type in the order its first defense comes.
+  function grouped() {
+    var found = looked();
+    var by = state.filter + '|' + state.query;
+
+    if (found.groups && found.groupsBy === by) return found.groups;
+
+    var keep = FILTERS[state.filter] || FILTERS.all;
+    var wanted = state.query.trim().toLowerCase();
+    var groups = [];
+    var byType = Object.create(null);
+
+    found.shownCount = 0;
+
+    defenses().forEach(function (defense) {
+      if (!keep(defense) || (wanted && String(defense.name).toLowerCase().indexOf(wanted) < 0)) return;
+
+      if (!byType[defense.type]) {
+        byType[defense.type] = { type: defense.type, list: [] };
+        groups.push(byType[defense.type]);
+      }
+
+      byType[defense.type].list.push(defense);
+      found.shownCount++;
+    });
+
+    found.groups = groups;
+    found.groupsBy = by;
+
+    return groups;
+  }
+
+  function shownCount() {
+    grouped();
+
+    return looked().shownCount;
+  }
+
+  function filters() {
+    var all = defenses();
+    var chips = Object.keys(FILTERS).map(function (name) { return [name, all.filter(FILTERS[name]).length]; });
+    var find = part('_find', '', function () {
+      var input = el('input');
+
+      input.setAttribute('placeholder', say('search'));
+      input.setAttribute('data-find', '1');
+      input.value = state.query;
+
+      return add(el('div', 'ex-find'), input);
+    });
+    var row = part('_chips', state.filter + JSON.stringify(chips), function () {
+      var box = el('div', 'ex-chips');
+
+      chips.forEach(function (chip) {
+        // A chip with nothing behind it stays away, unless it is the one picked.
+        if (chip[1] === 0 && chip[0] !== 'all' && chip[0] !== state.filter) return;
+
+        var tone = chip[0] === 'needsRepair' || chip[0] === 'broken' || chip[0] === 'lowAmmo' ? ' warn' : '';
+
+        box.appendChild(add(act(el('button', 'ex-chip' + tone + (state.filter === chip[0] ? ' on' : ''), say(chip[0])), 'filter', chip[0]), el('b', '', String(chip[1]))));
+      });
+
+      return box;
+    });
+
+    return holder('_filters', '', function () { return el('div', 'dm-filters'); }, [find, row]);
+  }
+
+  function groupHead(group) {
+    var first = group.list[0];
+    var kind = kindOf(group.type);
+
+    return part('g' + group.type, JSON.stringify([first.name, first.icon, group.list.length, kind ? kind.tier : 0]), function () {
+      return add(el('div', 'ex-h'), icon(first, 'dm-i18'), el('span', '', first.name), el('em', '', String(group.list.length)), kind && kind.tier > 0 ? el('em', '', say('level', kind.tier)) : null);
+    });
+  }
+
+  function groupCards(group, limit) {
+    var cards = group.list.slice(0, limit).map(function (defense) {
+      var marks = (state.data.yard ? 'grid' : 'nogrid') + (state.sel === defense.id ? '|on' : '');
+
+      return reused('d' + defense.id, defense, marks, function () { return drawCard(defense); });
+    });
+
+    return holder('gc' + group.type, '', function () { return el('div', 'dm-cards'); }, cards);
+  }
+
+  function drawCard(defense) {
+    var node = act(el('div', 'ex-card act dm-card' + (state.sel === defense.id ? ' on' : '')), 'pick', defense.id);
+    var foot = el('div', 'dm-cfoot');
+    var power = defense.power;
+
+    // The name is in the heading above the cards, so a card opens with where it stands.
+    add(node, add(el('div', 'dm-ctop'), icon(defense, 'dm-i30'), add(el('div', 'dm-nm'), el('b', '', where(defense)), power ? el('small', power.on ? 'ex-good' : '', say(power.on ? 'onNow' : 'offNow')) : null), statePill(defense)));
+    add(node, add(el('div', 'dm-supply'), svg(SHIELD_PATH), track(defense), el('span', '', defense.cur + ' / ' + defense.max)));
+
+    if (defense.supply) node.appendChild(add(el('div', 'dm-supply'), icon(defense.supply, 'dm-i18'), supplyBar(defense.supply), el('span', defense.supply.low ? 'dm-low' : '', defense.supply.left + ' / ' + defense.supply.max)));
+
+    if (needsReload(defense)) foot.appendChild(button(say('reload'), 'reload', defense.id, defense.supply.can));
+    if (needsRepair(defense)) foot.appendChild(button(say('repair'), 'repair', defense.id, defense.canRepair));
+
+    return add(node, foot.firstChild ? foot : null);
+  }
+
+  // ===== The column on the right =====
 
   function sidePanel() {
     var picked = state.sel != null ? byId(state.sel) : null;
@@ -1128,11 +1390,11 @@
 
     if (picked) content = inspector(picked);
     else if (state.row != null && state.data.yard) content = rowPanel(state.row);
-    // A square that has since been built on (an install finished) goes back to the repair list.
+    // A square that has since been built on (an install finished) goes back to the list of work.
     else if (state.cell != null && state.data.yard && !isBuiltOn(state.cell)) content = squarePanel(state.cell);
-    else content = repairsPanel();
+    else content = workPanel();
 
-    return holder('_side', '', function () { return el('div', 'dm-side dm-well'); }, [lockBanner(), content]);
+    return holder('_side', '', function () { return el('div', 'ex-det dm-side'); }, [lockBanner(), content]);
   }
 
   function isBuiltOn(key) {
@@ -1148,130 +1410,231 @@
   }
 
   function back() {
-    return act(el('div', 'dm-back', say('back')), 'back');
+    return act(el('button', 'ex-btn dm-back', '\u2039 ' + say('back')), 'back');
   }
 
   // The scrolling list of rows the repair list, the row panel and the square panel all use.
   function listBox(rows) {
-    return scrolled('dm-rlist', holder('_rlist', '', function () { return el('div', 'dm-rlist'); }, rows));
+    return scrolled('dm-rlist', holder('_rlist', '', function () { return el('div', 'ex-scroll dm-rlist'); }, rows));
   }
 
+  // Items with how many a job takes, or how many are free of how many it would take. The ones that fall short are red.
   function costChips(cost) {
     if (!cost || cost.length === 0) return null;
 
-    var box = el('div', 'dm-cost');
+    return chipsOf(cost, function (entry) { return String(entry.count); }, function (entry) { return entry.short > 0; });
+  }
 
-    cost.forEach(function (entry) {
-      box.appendChild(add(el('span', 'dm-chip' + (entry.short > 0 ? ' dm-short' : '')), icon(entry, 'dm-i18'), el('b', '', String(entry.count)), el('span', '', entry.name)));
+  function haveChips(items) {
+    return chipsOf(items, function (item) { return item.free + ' / ' + item.need; }, function (item) { return item.free < item.need; });
+  }
+
+  function chipsOf(items, amount, isShort) {
+    var box = el('div', 'dm-chips');
+
+    items.forEach(function (item) {
+      box.appendChild(add(el('span', 'dm-chip' + (isShort(item) ? ' dm-short' : '')), icon(item, 'dm-i18'), el('b', '', amount(item)), el('span', '', item.name)));
     });
 
     return box;
   }
 
-  // One defense in a list. Its Repair button stays quiet beside the one bright button of the panel. Where it stands
-  // reads differently with and without a grid, so that is part of what it was drawn from.
+  function statePill(defense) {
+    if (defense.queued) return el('span', 'ex-pill', say(QUEUED_WORD[defense.queued] || defense.queued));
+    if (isReloading(defense)) return el('span', 'ex-pill', say('reloadQueued'));
+
+    return el('span', 'ex-pill ' + STATE_TONE[defense.state], say(STATE_WORD[defense.state] || defense.state));
+  }
+
+  // One defense in a list. Where it stands reads differently with and without a grid, so that is part of what it was
+  // drawn from.
   function repairRow(defense) {
     return reused('r' + defense.id, defense, state.data.yard ? 'grid' : 'nogrid', function () { return drawRepairRow(defense); });
   }
 
   function drawRepairRow(defense) {
-    var node = act(el('div', 'dm-rrow'), 'pick', defense.id);
+    var node = act(el('div', 'ex-row act dm-rrow'), 'pick', defense.id);
     var name = el('div', 'dm-nm');
 
     add(name, el('b', '', defense.name), el('small', '', where(defense)), track(defense));
 
-    if (defense.state !== 'intact' && !defense.queued) add(name, costChips(defense.cost));
+    if (needsRepair(defense)) add(name, costChips(defense.cost));
     if (!defense.canRepair && !defense.queued && defense.why) name.appendChild(el('span', 'dm-why', defense.why));
 
     add(node, icon(defense, 'dm-i30'), name);
 
-    if (defense.queued) node.appendChild(el('span', 'dm-badge dm-b-queued', say(QUEUED_WORD[defense.queued] || defense.queued)));
-    else if (defense.state === 'intact') node.appendChild(el('span', 'dm-badge dm-b-intact', say('intact')));
-    else node.appendChild(button(say('repair'), 'repair', defense.id, defense.canRepair, 'dm-sm dm-quiet'));
-
-    return node;
+    return add(node, needsRepair(defense) ? button(say('repair'), 'repair', defense.id, defense.canRepair) : statePill(defense));
   }
 
-  function repairsPanel() {
+  // With nothing picked the column says what needs doing: repairs, ammo and fuel, and what is planned.
+  function workPanel() {
     var data = state.data;
     var list = looked().needing;
     var queued = looked().queued;
     var isOff = isLocked();
     var foot = part('_rfoot', queued + '|' + data.clearAll + '|' + isOff, function () {
-      return add(el('div', 'dm-sfoot'), queued > 0 ? el('span', '', say('queuedCount', queued)) : null, el('span', 'dm-sp'), button(say('clearAll', data.clearAll), 'clearbroken', null, !isOff && data.clearAll > 0, 'dm-sm dm-danger'));
+      return add(el('div', 'dm-sfoot'), queued > 0 ? el('span', 'ex-soft', say('queuedCount', queued)) : null, el('span', 'ex-gap'), button(say('clearAll', data.clearAll), 'clearbroken', null, !isOff && data.clearAll > 0, 'danger'));
     });
 
     if (list.length === 0) {
       var calm = part('_calm', String(queued), function () {
-        return add(el('div', 'dm-calm'), svg(SHIELD_PATH), el('b', '', say('allGood')), el('small', '', queued > 0 ? say('queuedCount', queued) : say('nothingNeeds')));
+        return add(el('div', 'dm-calm'), svg(SHIELD_PATH), add(el('div'), el('b', '', say('allGood')), el('span', 'ex-soft', queued > 0 ? say('queuedCount', queued) : say('nothingNeeds'))));
       });
 
-      return [calm, plannedList(), foot];
+      return [calm, supplyPart(), plannedList(), part('_space', '', function () { return el('div', 'ex-gap'); }), foot];
     }
 
-    var short = (data.materials || []).filter(function (material) { return material.free < material.need; });
+    var materials = data.materials || [];
+    var short = materials.filter(function (material) { return material.free < material.need; });
     var warning = short.length > 0 ? say('shortOf', short.map(function (material) { return material.name + ' ' + material.free + ' / ' + material.need; }).join(say('listComma'))) : ''; // text-rules: a name then numbers, like "Plank 3 / 5"
-    var heading = part('_rsect', String(list.length), function () { return sect(say('needsRepair'), list.length); });
-    var big = part('_big', data.repairAll + '|' + isOff + '|' + warning, function () {
-      var box = el('div', 'dm-big');
-
-      box.appendChild(wrenchButton(say('repairAll', data.repairAll), 'repairall', null, !isOff, 'dm-gold'));
-
-      if (warning) box.appendChild(el('small', 'dm-warn', warning));
-
-      return box;
+    var top = part('_big', JSON.stringify([list.length, data.repairAll, isOff, materials]), function () {
+      return add(el('div', 'dm-box'), heading(say('needsRepair'), list.length), materials.length > 0 ? haveChips(materials) : null,
+        iconButton(WRENCH_PATH, say('repairAll', data.repairAll), 'repairall', null, !isOff && data.repairAll > 0, 'ex-go dm-wide'),
+        warning ? el('div', 'dm-why', warning) : null);
     });
 
-    return [heading, big, listBox(list.map(function (defense) { return repairRow(defense); })), plannedList(), foot];
+    return [top, listBox(list.map(repairRow)), supplyPart(), plannedList(), foot];
+  }
+
+  function heading(text, count) {
+    return add(el('div', 'ex-h'), el('span', '', text), count != null ? el('em', '', String(count)) : null);
+  }
+
+  // The ammo and fuel the defenses here take, and one press that fills them all.
+  function supplyPart() {
+    var supplies = state.data.supplies || [];
+    var count = state.data.reloadAll || 0;
+
+    if (supplies.length === 0) return null;
+
+    return part('_supplies', JSON.stringify([supplies, count, looked().low.length]), function () {
+      return add(el('div', 'dm-box'), heading(say('ammo'), null), haveChips(supplies),
+        looked().low.length > 0 ? el('div', 'dm-why', say('lowCount', looked().low.length)) : null,
+        iconButton(AMMO_PATH, say('reloadAll', count), 'reloadall', null, count > 0, 'ex-btn dm-wide'));
+    });
   }
 
   // The inspector is drawn again only when its defense row or something else it shows changed.
   function inspector(defense) {
     var canMove = isActionsOn() && isOnGrid(defense);
     var isMovePlanned = canMove && hasMovePlanned(defense);
-    var marks = [isOnGrid(defense), canMove, isMovePlanned, state.moving === defense.id, isLocked()].join('|');
+    var kind = kindOf(defense.type);
+    var marks = [isOnGrid(defense), canMove, isMovePlanned, state.moving === defense.id, state.upgrading === defense.id, isLocked(), JSON.stringify(kind)].join('|');
+    var content = reused('_insp', defense, marks, function () { return drawInspector(defense, kind, canMove, isMovePlanned); });
+    var top = part('_iback', '', back);
 
-    return reused('_insp', defense, marks, function () { return drawInspector(defense, canMove, isMovePlanned); });
+    return [top, scrolled('dm-insp', holder('_ibox', '', function () { return el('div', 'ex-scroll dm-stack'); }, [content]))];
   }
 
-  function drawInspector(defense, canMove, isMovePlanned) {
-    var head = el('div', 'dm-ihd');
-    var info = el('div');
-    var condition = el('div', 'dm-hpl');
+  function drawInspector(defense, kind, canMove, isMovePlanned) {
+    var info = add(el('div'), el('div', 'ex-name', defense.name), el('div', 'ex-soft', where(defense)));
     var acts = el('div', 'dm-acts');
-    var nodes = [back(), head, condition, track(defense)];
+    var condition = el('div', 'dm-tall');
+    var nodes = [add(el('div', 'dm-ihd'), icon(defense, 'dm-i72'), info), condition];
 
-    add(info, el('b', '', defense.name), el('small', '', where(defense)), el('span', 'dm-badge dm-b-' + defense.state, say(STATE_WORD[defense.state] || defense.state)));
+    info.appendChild(el('span', 'ex-pill ' + STATE_TONE[defense.state], say(STATE_WORD[defense.state] || defense.state)));
 
-    if (defense.queued) info.appendChild(el('span', 'dm-badge dm-b-queued', say(QUEUED_WORD[defense.queued] || defense.queued)));
+    if (defense.queued) info.appendChild(el('span', 'ex-pill', say(QUEUED_WORD[defense.queued] || defense.queued)));
 
-    add(head, icon(defense, 'dm-i72'), info);
-    add(condition, el('span', '', say('condition')), el('b', '', defense.cur + ' / ' + defense.max));
+    add(condition, add(el('div', 'dm-hpl'), el('span', '', say('condition')), el('b', '', defense.cur + ' / ' + defense.max)), track(defense));
+
+    if (needsRepair(defense)) nodes.push(costChips(defense.cost));
 
     if (defense.queued) acts.appendChild(button(say(QUEUED_WORD[defense.queued] || defense.queued), 'repair', defense.id, false));
     else if (defense.state === 'intact') acts.appendChild(button(say('nothingToRepair'), 'repair', defense.id, false));
-    else acts.appendChild(wrenchButton(say('repair'), 'repair', defense.id, defense.canRepair, 'dm-gold'));
+    else acts.appendChild(iconButton(WRENCH_PATH, say('repair'), 'repair', defense.id, defense.canRepair, 'ex-go'));
 
     if (canMove) acts.appendChild(moveButton(defense, isMovePlanned));
 
-    acts.appendChild(button(say('remove'), 'remove', defense.id, defense.canRemove, 'dm-danger'));
-
-    if (defense.state !== 'intact' && !defense.queued) nodes.push(costChips(defense.cost));
-
+    acts.appendChild(button(say('remove'), 'remove', defense.id, defense.canRemove, 'danger'));
     nodes.push(acts);
 
-    if (!defense.canRepair && !defense.queued && defense.state !== 'intact' && defense.why) nodes.push(el('div', 'dm-why', defense.why));
-    if (isMovePlanned) nodes.push(el('div', 'dm-why', say('movePlanned')));
-    if (!defense.canRemove && defense.removeWhy) nodes.push(el('div', 'dm-why', defense.removeWhy));
+    if (needsRepair(defense) && !defense.canRepair) nodes.push(why(defense.why));
+    if (isMovePlanned) nodes.push(why(say('movePlanned')));
+    if (!defense.canRemove) nodes.push(why(defense.removeWhy));
+
+    nodes.push(supplyBox(defense), upgradeBox(defense, kind), statsBox(kind));
+
     if (defense.power) nodes.push(power(defense));
 
     return nodes;
   }
 
+  function why(text) {
+    return text ? el('div', 'dm-why', text) : null;
+  }
+
+  function supplyBox(defense) {
+    var supply = defense.supply;
+
+    if (!supply) return null;
+
+    return add(el('div', 'dm-box dm-tall'),
+      add(el('div'), add(el('div', 'dm-hpl'), icon(supply, 'dm-i18'), el('span', '', supply.name), el('b', supply.low ? 'ex-warn' : '', supply.left + ' / ' + supply.max)), supplyBar(supply)),
+      iconButton(AMMO_PATH, say(supply.queued ? 'reloadQueued' : supply.full ? 'full' : 'reload'), 'reload', defense.id, supply.can, 'ex-btn dm-wide'),
+      supply.can || supply.full || supply.queued ? null : why(supply.why));
+  }
+
+  // The next level with everything the upgrade takes. Upgrade asks once before it spends, as Buy does.
+  function upgradeBox(defense, kind) {
+    var next = kind && kind.next;
+
+    if (!next) return null;
+
+    var box = add(el('div', 'dm-box'), add(el('div', 'dm-ctop'), icon(next, 'dm-i30'), add(el('div', 'dm-nm'), el('small', '', say('upgradesTo')), el('b', '', next.name))), costChips(defense.up));
+
+    if (state.upgrading === defense.id && defense.canUpgrade) {
+      return add(box, el('p', 'dm-desc', say('upgradeAsk')), add(el('div', 'dm-acts'), button(say('upgrade'), 'upgrade', defense.id, true, 'on'), button(say('cancel'), 'noupgrade', null, true)));
+    }
+
+    return add(box, iconButton(UP_PATH, say('upgrade'), 'askupgrade', defense.id, defense.canUpgrade, 'ex-btn dm-wide'), defense.canUpgrade || defense.queued ? null : why(defense.upgradeWhy));
+  }
+
+  // What the type does, and next to it what the next level would do.
+  function statsBox(kind) {
+    if (!kind || !kind.stats || kind.stats.length === 0) return null;
+
+    var box = el('div', 'dm-stats');
+    var now = valuesOf(kind.stats);
+    var then = kind.next ? valuesOf(kind.next.stats) : {};
+    var keys = Object.keys(now).concat(Object.keys(then).filter(function (key) { return !(key in now); }));
+
+    keys.forEach(function (key) {
+      var value = el('b', '', key in now ? statText(key, now[key]) : '0');
+
+      if (key in then && then[key] !== now[key]) {
+        value.textContent += ' \u2192 ';
+        value.appendChild(el('span', 'ex-good', statText(key, then[key])));
+      }
+
+      add(box, el('span', '', say('stat_' + key)), value);
+    });
+
+    return add(el('div', 'dm-box'), add(heading(say('stats'), null), kind.tier > 0 ? el('em', '', say('level', kind.tier)) : null), box);
+  }
+
+  function valuesOf(stats) {
+    var values = {};
+
+    (stats || []).forEach(function (stat) { values[stat.key] = stat.value; });
+
+    return values;
+  }
+
+  function statText(key, value) {
+    var shown = number(stepped(value));
+
+    if (PERCENTS[key]) return shown + '%';
+    if (SECONDS[key]) return say('seconds', shown);
+    if (METERS[key]) return say('meters', shown);
+
+    return shown;
+  }
+
   // Move starts picking a square for the defense, and while picking it lets the move go. A wave lock is said in the
   // banner at the top; a move already planned is said under the buttons.
   function moveButton(defense, isMovePlanned) {
-    if (state.moving === defense.id) return button(say('stopMoving'), 'stopmove', null, true, 'dm-quiet');
+    if (state.moving === defense.id) return button(say('stopMoving'), 'stopmove', null, true, 'on');
 
     return button(say('move'), 'startmove', defense.id, !isLocked() && !isMovePlanned);
   }
@@ -1286,40 +1649,34 @@
     var rows = list.map(function (plan) {
       return part('p' + plan.kind + '|' + plan.id, JSON.stringify(plan), function () { return planRow(plan); });
     });
-    var heading = part('_psect', String(list.length), function () { return sect(say('planned'), list.length); });
+    var top = part('_psect', String(list.length), function () { return heading(say('planned'), list.length); });
     var box = scrolled('dm-plist', holder('_plist', '', function () { return el('div', 'dm-plist'); }, rows));
 
-    return holder('_plans', '', function () { return el('div', 'dm-plans'); }, [heading, box]);
+    return holder('_plans', '', function () { return el('div', 'dm-plans'); }, [top, box]);
   }
 
   function planRow(plan) {
-    var node = el('div', 'dm-rrow');
-    var name = el('div', 'dm-nm');
     var isOnGridPlan = plan.r != null && plan.c != null;
     var what = isOnGridPlan ? say(plan.kind === 'move' ? 'planMove' : 'planInstall', plan.name, plan.r, plan.c) : plan.name;
 
-    add(name, el('b', '', plan.name), el('small', '', what));
-
-    return add(node, icon(plan, 'dm-i30'), name, button(say('cancel'), 'cancel', plan.kind + '|' + plan.id, true, 'dm-sm dm-danger'));
+    return add(el('div', 'ex-row'), icon(plan, 'dm-i30'), add(el('div', 'dm-nm'), el('b', '', what)), button(say('cancel'), 'cancel', plan.kind + '|' + plan.id, true));
   }
 
   // A powered defense's own setting: follow its type, or one of the modes. The pick shows what is set now.
   function power(defense) {
     var p = defense.power;
-    var list = el('div', 'dm-pcol');
-    var now = el('span', p.on ? 'dm-green' : '', say(p.on ? 'onNow' : 'offNow'));
-    var heading = sect(say('tabPower'));
+    var list = el('div', 'dm-opts');
 
-    heading.appendChild(add(el('span', 'dm-r'), now));
     list.appendChild(option(say('sameAsType', defense.name, p.typeMode ? p.typeMode.label : ''), 'power', defense.id + '|' + NO_MODE, p.own == null));
 
     MODES.forEach(function (name) { list.appendChild(option(modeWord(name), 'power', defense.id + '|' + name, p.own === name)); });
 
-    return [heading, p.managed ? null : el('div', 'dm-why', say('unmanaged')), list];
+    return add(el('div', 'dm-box'), add(heading(say('tabPower'), null), el('span', 'ex-gap'), el('span', p.on ? 'ex-pill good' : 'ex-pill', say(p.on ? 'onNow' : 'offNow'))),
+      p.managed ? null : why(say('unmanaged')), list);
   }
 
   function option(text, action, args, isOn) {
-    return act(el('button', 'dm-opt' + (isOn ? ' dm-on' : ''), text), action, args);
+    return act(el('button', 'ex-btn' + (isOn ? ' on' : ''), text), action, args);
   }
 
   function rowPanel(row) {
@@ -1333,24 +1690,19 @@
   }
 
   function drawRowTop(row, isStraight, facts) {
-    var head = el('div', 'dm-ihd');
-    var info = el('div');
+    var info = add(el('div'), el('div', 'ex-name', say('row', row)));
     var desc = say('rowInfo', facts.list.length, facts.mine, facts.squares);
 
-    add(info, el('b', '', say('row', row)));
-
     // In a yard that turns a corner a row's number does not say how far it is from the house.
-    if (isStraight) info.appendChild(el('small', '', row === 1 ? say('againstHouse') : say('rowsOut', row - 1)));
-
-    add(head, el('div', 'dm-rbig', String(row)), info);
+    if (isStraight) info.appendChild(el('div', 'ex-soft', row === 1 ? say('againstHouse') : say('rowsOut', row - 1)));
 
     // A single price gets its count line, so a price of 1 reads "1 Survival Point".
     if (facts.prices.length === 1) desc += ' ' + say('rowPrice', facts.prices[0]);
     else if (facts.prices.length > 1) desc += ' ' + say('rowPrices', facts.prices.join(' / '));
 
-    var nodes = [back(), head, el('p', 'dm-desc', desc)];
+    var nodes = [back(), add(el('div', 'dm-ihd'), el('div', 'dm-rbig', String(row)), info), el('p', 'dm-desc', desc)];
 
-    if (facts.waiting.length > 0) nodes.push(add(el('div', 'dm-big'), wrenchButton(say('repairRow', row, facts.waiting.length), 'repairrow', row, !isLocked(), 'dm-gold')));
+    if (facts.waiting.length > 0) nodes.push(iconButton(WRENCH_PATH, say('repairRow', row, facts.waiting.length), 'repairrow', row, !isLocked(), 'ex-go'));
 
     return nodes;
   }
@@ -1387,20 +1739,15 @@
   }
 
   function drawSquareTop(at, square, isMine, packages) {
-    var head = el('div', 'dm-ihd');
-    var info = el('div');
-    var mark = el('div', 'dm-rbig dm-sq');
+    var badge = add(el('div', 'dm-rbig'), svg(isMine ? PLUS_PATH : LOCK_PATH));
+    var info = add(el('div'), el('div', 'ex-name', say(isMine ? 'emptySquare' : 'notYours')), el('div', 'ex-soft', say('where', at[0], at[1])));
+    var top = [back(), add(el('div', 'dm-ihd'), badge, info)];
 
-    if (!isMine) mark.appendChild(svg(LOCK_PATH));
+    if (!isMine && square && isActionsOn()) return top.concat(buyPart(square));
+    if (!isMine) return top.concat(el('p', 'dm-desc', square ? say('unlockFor', square.price) : say('unlockIt')));
+    if (packages.length === 0) return top.concat(el('p', 'dm-desc', say('twoSentences', say('noPackages'), say('buildHere'))));
 
-    add(info, el('b', '', say(isMine ? 'emptySquare' : 'notYours')), el('small', '', say('where', at[0], at[1])));
-    add(head, mark, info);
-
-    if (!isMine && square && isActionsOn()) return [back(), head].concat(buyPart(square));
-    if (!isMine) return [back(), head, el('p', 'dm-desc', square ? say('unlockFor', square.price) : say('unlockIt'))];
-    if (packages.length === 0) return [back(), head, el('p', 'dm-desc', say('twoSentences', say('noPackages'), say('buildHere')))];
-
-    return [back(), head, el('p', 'dm-desc', say('installHere'))];
+    return top.concat(el('p', 'dm-desc', say('installHere')));
   }
 
   // A square for sale: its price, the player's points and Buy, which asks once before it spends. A square that can't
@@ -1411,7 +1758,7 @@
     var acts = el('div', 'dm-acts');
 
     if (canBuy && state.asking === state.cell) {
-      add(acts, button(say('buy'), 'buy', square.n, true, 'dm-gold'), button(say('cancel'), 'nobuy', null, true));
+      add(acts, button(say('buy'), 'buy', square.n, true, 'on'), button(say('cancel'), 'nobuy', null, true));
 
       return [el('p', 'dm-desc', say('buyAsk', square.price)), acts];
     }
@@ -1419,41 +1766,37 @@
     var points = state.data.points;
     var desc = say('costs', square.price) + (points != null ? ' ' + say('youHave', points) : '');
 
-    acts.appendChild(button(say('buy'), 'askbuy', null, canBuy, 'dm-gold'));
+    acts.appendChild(button(say('buy'), 'askbuy', null, canBuy, 'on'));
 
-    return [el('p', 'dm-desc', desc), acts, reason ? el('div', 'dm-why', reason) : null];
+    return [el('p', 'dm-desc', desc), acts, why(reason)];
   }
 
   // One packed defense the square could take: where its packages are, and its Install button.
   function installRow(square, pack) {
-    var node = el('div', 'dm-rrow');
-    var name = el('div', 'dm-nm');
     var counts = [];
 
     if (pack.yard > 0) counts.push(say('inYard', pack.yard));
     if (pack.bank > 0) counts.push(say('inBank', pack.bank));
 
-    add(name, el('b', '', pack.name), el('small', '', counts.join(say('listComma'))));
-    add(node, icon(pack, 'dm-i30'), name, button(say('install'), 'install', square.n + '|' + pack.type, !isLocked(), 'dm-sm dm-quiet'));
-
-    return node;
+    return add(el('div', 'ex-row'), icon(pack, 'dm-i30'), add(el('div', 'dm-nm'), el('b', '', pack.name), el('small', '', counts.join(say('listComma')))),
+      button(say('install'), 'install', square.n + '|' + pack.type, !isLocked()));
   }
 
   // ===== The Power tab =====
 
   function powerTab() {
     var types = powerTypes();
-    var cards = types.length > 0 ? types.map(function (list) { return typeCard(list); }) : part('_nopower', '', function () { return el('div', 'dm-note', say('noPower')); });
-    var box = scrolled('dm-pcards', holder('_pcards', '', function () { return el('div', 'dm-pcards'); }, [cards]));
-    var note = part('_pnote', '', function () { return el('div', 'dm-pnote', say('powerNote')); });
+    var cards = types.length > 0 ? types.map(function (list) { return typeCard(list); }) : part('_nopower', '', function () { return el('div', 'ex-note', say('noPower')); });
+    var box = scrolled('dm-pcards', holder('_pcards', types.length > 0 ? 'cards' : '', function () { return el('div', types.length > 0 ? 'ex-scroll dm-pcards' : 'ex-scroll'); }, [cards]));
+    var note = part('_pnote', '', function () { return el('div', 'ex-soft', say('powerNote')); });
 
-    return holder('_ptab', '', function () { return el('div', 'dm-ptab'); }, [box, note]);
+    return holder('_ptab', '', function () { return el('div', 'dm-ptab'); }, [note, box]);
   }
 
   // A type's card is drawn again only when the global mode or something it shows of its defenses changed.
   function typeCard(list) {
     var global = state.data.global;
-    var shows = list.map(function (defense) { return [defense.id, defense.name, defense.icon, defense.row, defense.col, defense.power.own, defense.power.typeOwn]; });
+    var shows = list.map(function (defense) { return [defense.id, defense.name, defense.icon, defense.row, defense.col, defense.power.on, defense.power.own, defense.power.typeOwn]; });
     var marks = JSON.stringify([global ? global.label : '', state.data.yard != null, shows]);
 
     return part('t' + list[0].type, marks, function () { return drawTypeCard(list); });
@@ -1464,22 +1807,22 @@
     var first = list[0];
     var p = first.power;
     var global = state.data.global;
-    var card = el('div', 'dm-ptype dm-well');
-    var head = el('div', 'dm-ihd');
+    var card = el('div', 'ex-card dm-ptype');
     var seg = el('div', 'dm-seg');
     var own = list.filter(function (defense) { return defense.power.own != null; });
+    var on = list.filter(function (defense) { return defense.power.on; }).length;
 
-    add(head, icon(first, 'dm-i56'), add(el('div'), el('b', '', first.name), el('small', '', say('placedOnly', list.length))));
     seg.appendChild(option(say('global', global ? global.label : ''), 'powertype', first.id + '|' + NO_MODE, p.typeOwn == null));
 
     MODES.forEach(function (name) { seg.appendChild(option(modeWord(name), 'powertype', first.id + '|' + name, p.typeOwn === name)); });
 
-    add(card, head, sect(say('everyType', first.name)), seg, sect(say('ownList'), own.length));
+    add(card, add(el('div', 'dm-ihd'), icon(first, 'dm-i56'), add(el('div'), el('div', 'ex-name', first.name), el('div', 'ex-soft', say('placedOnly', list.length))), el('span', on > 0 ? 'ex-pill good' : 'ex-pill', say('onCount', on, list.length))),
+      el('div', 'ex-soft', say('everyType', first.name)), seg, heading(say('ownList'), own.length));
 
     if (own.length === 0) card.appendChild(el('p', 'dm-desc', say('noneOwn')));
 
     own.forEach(function (defense) {
-      card.appendChild(add(el('div', 'dm-orow'), el('span', '', where(defense)), el('b', '', modeWord(defense.power.own)), button(say('followType'), 'power', defense.id + '|' + NO_MODE, true, 'dm-sm')));
+      card.appendChild(add(el('div', 'ex-row dm-orow'), el('span', 'ex-gap', where(defense)), el('b', '', modeWord(defense.power.own)), button(say('followType'), 'power', defense.id + '|' + NO_MODE, true)));
     });
 
     return card;
@@ -1489,44 +1832,42 @@
 
   function settingsTab() {
     var s = state.data.settings;
-    var content = s ? part('_set', JSON.stringify(s), function () { return settingsGrid(s); }) : part('_noset', '', function () { return el('div', 'dm-note', say('noSettings')); });
+    var content = s ? part('_set', JSON.stringify(s), function () { return settingsGrid(s); }) : part('_noset', '', function () { return el('div', 'ex-note', say('noSettings')); });
 
-    return scrolled('dm-stab', holder('_stab', '', function () { return el('div', 'dm-stab dm-well'); }, [content]));
+    return scrolled('dm-stab', holder('_stab', '', function () { return el('div', 'ex-scroll dm-stab'); }, [content]));
   }
 
   function settingsGrid(s) {
-    var grid = el('div', 'dm-sgrid');
     var left = el('div', 'dm-col');
     var right = el('div', 'dm-col');
     var modes = el('div', 'dm-seg');
-    var toggle = onOff('layoutcontrols', s.layout);
 
     MODES.forEach(function (name) { modes.appendChild(option(modeWord(name), 'set', 'defaultmode|' + name, s.mode === name)); });
 
     add(left,
-      sect(say('setControls')),
+      heading(say('setControls'), null),
       setRow('setKey', 'setKeyDesc', el('span', 'dm-kbd', s.key || say('keyNone'))),
-      setRow('setLayout', 'setLayoutDesc', toggle),
+      setRow('setLayout', 'setLayoutDesc', onOff('layoutcontrols', s.layout)),
       setRow('setActions', 'setActionsDesc', onOff('layoutactions', s.actions)),
-      sect(say('tabPower')),
+      heading(say('tabPower'), null),
       setRow('setMode', 'setModeDesc', modes),
       setRow('setRange', 'setRangeDesc', stepper('proximityrange', s.range, function (v) { return say('meters', v); })));
     add(right,
-      sect(say('setCombat')),
+      heading(say('setCombat'), null),
       setRow('setCrawler', 'setCrawlerDesc', stepper('crawlerdodge', s.crawler, percent)),
       setRow('setArmored', 'setArmoredDesc', stepper('armoredcrawlerdodge', s.armored, percent)),
       setRow('setRate', 'setRateDesc', stepper('attackrate', s.rate, function (v) { return v + 'x'; })),
       setRow('setWaves', 'setWavesDesc', onOff('wavework', s.waves)),
-      sect(say('setUnlocks')),
+      heading(say('setUnlocks'), null),
       setRow('setDoors', 'setDoorsDesc', onOff('doorunlock', s.doors)),
       setRow('setWindows', 'setWindowsDesc', onOff('windowunlock', s.windows)),
       setRow('setForts', 'setFortsDesc', onOff('fortunlock', s.forts)));
 
-    return add(grid, left, right);
+    return add(el('div', 'dm-sgrid'), left, right);
   }
 
   function onOff(name, isOn) {
-    return act(el('button', 'dm-tog' + (isOn ? ' dm-on' : '')), 'set', name + '|' + (isOn ? '0' : '1'));
+    return act(el('button', 'ex-sw' + (isOn ? ' on' : '')), 'set', name + '|' + (isOn ? '0' : '1'));
   }
 
   function percent(value) {
@@ -1536,18 +1877,17 @@
   function setRow(nameKey, descKey, control) {
     var label = add(el('div', 'dm-lbl'), el('b', '', say(nameKey)), el('small', '', say(descKey)));
 
-    return add(el('div', 'dm-set'), label, control);
+    return add(el('div', 'ex-row dm-set'), label, control);
   }
 
   // Minus and plus send the value one step along; the plugin keeps it in range and redraws the tab with what it saved.
   function stepper(name, value, format) {
     var range = STEPS[name];
-    var box = el('span', 'dm-stepper');
     var down = stepped(value - range.step);
     var up = stepped(value + range.step);
 
-    return add(box,
-      button('-', 'set', name + '|' + down, value > range.min),
+    return add(el('span', 'ex-step dm-stepper'),
+      button('\u2212', 'set', name + '|' + down, value > range.min),
       el('b', '', format(value)),
       button('+', 'set', name + '|' + up, value < range.max));
   }
@@ -1598,6 +1938,9 @@
     state.cell = null;
     state.moving = null;
     state.asking = null;
+    state.upgrading = null;
+    state.query = '';
+    state.limit = LIST_STEP;
     ui.status.textContent = '';
     ui.root.style.display = 'flex';
     render();
@@ -1678,7 +2021,7 @@
     if (layoutPages) layoutPages.refresh();
   }
 
-  // Layout's own button look (its cancel button: dark plate, amber text and border, amber corner marks), so the bar
+  // The look of Layout's buttons (its cancel button: dark plate, amber text and border, amber corner marks), so the bar
   // reads as part of that screen. The corner marks use the Layout page's own .corner rules.
   var LAYOUT_CSS = [
     '#dm-layout{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}',

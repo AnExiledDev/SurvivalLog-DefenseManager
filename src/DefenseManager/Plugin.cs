@@ -19,12 +19,12 @@ namespace DefenseManager;
 public sealed class Plugin : BasePlugin
 {
     private const string Guid = "com.dev.survivallog.defensemanager";
-    private const string Version = "0.12.16";
+    private const string Version = "0.13.0";
     private const string PowerFileName = Guid + ".power.txt";
 
     /// <summary>Exiled's Toolkit: its shared helpers, toasts, live settings, UI size and typing check all come from it.</summary>
     private const string ToolkitGuid = "com.dev.survivallog.exiledtoolkit";
-    private const string ToolkitVersion = ">=0.38.0";
+    private const string ToolkitVersion = ">=0.51.0";
 
     private const string LogFileName = "defense-manager.log";
 

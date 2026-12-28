@@ -39,6 +39,16 @@ public class PageCommandTests
     }
 
     [Fact]
+    public void Reload_and_upgrade_carry_the_defense_and_reload_all_carries_nothing()
+    {
+        Assert.Equal(new PageCommand.Reload(41), PageCommand.Parse("slmod|defensemanager|reload|41"));
+        Assert.Equal(new PageCommand.Upgrade(41), PageCommand.Parse("slmod|defensemanager|upgrade|41"));
+        Assert.Equal(new PageCommand.ReloadAll(), PageCommand.Parse("slmod|defensemanager|reloadall"));
+        Assert.IsType<PageCommand.Unknown>(PageCommand.Parse("slmod|defensemanager|reload|x"));
+        Assert.IsType<PageCommand.Unknown>(PageCommand.Parse("slmod|defensemanager|upgrade"));
+    }
+
+    [Fact]
     public void Repair_row_carries_the_row_number()
     {
         Assert.Equal(new PageCommand.RepairRow(3), PageCommand.Parse("slmod|defensemanager|repairrow|3"));

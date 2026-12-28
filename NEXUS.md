@@ -12,6 +12,9 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Clear all broken[/b]: queues the removal of every broken defense. One you already queued for repair is kept.[/*]
 [*][b]Your yard as a grid[/b]: every square of the yard, row by row out from the house, with each defense on its square, colored by its state. A defense that covers more than one square shows on each of them. Squares you have not unlocked show their Survival Points price.[/*]
 [*][b]Click to act[/b]: click a defense for its condition, repair cost, Repair and Remove, and its power mode. Click a row number and [b]Repair row[/b] repairs everything in that row.[/*]
+[*][b]Ammo[/b]: a defense that takes ammo or fuel shows how much is left and has a [b]Reload[/b] button. [b]Reload all[/b] fills every one you have ammo for, during waves too.[/*]
+[*][b]Upgrades and stats[/b]: see each defense's attack, range and other numbers beside those of the next level, what the upgrade costs, and queue it with [b]Upgrade[/b].[/*]
+[*][b]All defenses tab[/b]: every defense grouped by type, with a search box and filters such as Needs repair, Low on ammo and Can be upgraded.[/*]
 [*][b]Install from the panel[/b]: click an empty square of yours to list the defense packages in your yard and, with [url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 or newer, in the bank. [b]Install[/b] sends your character to install one on that square, just like installing from the package.[/*]
 [*][b]Buy and move from the panel[/b]: an option, off by default. Click a square that is not yours to buy it with Survival Points after you confirm. When you can't buy it yet, the panel says why: not enough points, a Defense level you have not reached, a square that isn't next to one of yours, or a zombie wave. Click a defense, press [b]Move[/b], then click the square it should go to. Installs and moves go in the same plan queue as the Layout screen, show on the grid, and are listed under [b]Planned[/b] with a [b]Cancel[/b] for each.[/*]
 [*][b]Work during waves[/b]: an option, off by default, that lets you repair, remove, install and move defenses during a zombie wave. Robot repairs and expeditions still wait.[/*]
@@ -27,7 +30,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Per defense, per type, or for all[/b]: pick a mode for one defense when you click it, or for every defense of a type on the [b]Power[/b] tab. Anything without a setting follows its type, and a type without one follows the global mode (Wave only unless you change it). A defense you upgrade keeps its own setting.[/*]
 [*][b]Settings tab[/b]: change the Layout screen buttons, the global power mode, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the Unlocks right in the panel.[/*]
 [*][b]Crawlers can be hit by the chainsaw[/b]: in the base game crawlers always dodge the Mechanical Chainsaw and the High-Speed Chainsaw. Set the chance for each kind of crawler in the settings. At 0.25 they dodge it only a quarter of the time. The default is 100%, the same as the base game.[/*]
-[*][b]UI size[/b]: with Exiled's Toolkit 0.10.0 or newer, its UI size setting draws the panel bigger or smaller, as far as it still fits on the screen. With 0.11.0 or newer, Defense Manager's UiScale setting can set a size for this mod alone.[/*]
+[*][b]UI size[/b]: with Exiled's Toolkit 0.51.0 or newer, its UI size setting draws the panel bigger or smaller, as far as it still fits on the screen. With 0.11.0 or newer, Defense Manager's UiScale setting can set a size for this mod alone.[/*]
 [/list]
 
 [size=5]Hotkeys[/size]
@@ -36,9 +39,9 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [/list]
 The panel key is unbound by default: the HUD button opens the panel. Set PanelKey in the config to open it from the keyboard too. It does nothing while you type in a text box. The game's hotkeys are off while the panel is open.
 
-With the Unlocks off, the mod writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves. Power settings are kept outside the save, for each save, in [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]. The repairs and removals it queues are real: they use your materials and take defenses down. You can remove it at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
+With the Unlocks off, the mod writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves. Power settings are kept outside the save, for each save, in [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down. You can remove it at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
 
-Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations and need Exiled's Toolkit 0.47.0 or later. The game has no French pack, so to get French, pick it in the Toolkit's Language setting.
+Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's Language setting.
 
 [size=5]Known issues[/size]
 [list]
@@ -66,7 +69,7 @@ Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanes
 [*]Survival Log 1.3.25706. A game update can break it until the mod is updated.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]. Install it first.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 or newer, to install defenses straight from the bank.[/*]
-[*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.38.0 or newer. Defense Manager does not load without it. It keeps the panel key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, and its UI size setting sizes the panel.[/*]
+[*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.51.0 or newer. Defense Manager does not load without it. It keeps the panel key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, and its UI size setting sizes the panel.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/73]Mod Manager[/url]. With it, you can change every setting in game on its Mods screen and see what each one does, without opening the config file.[/*]
 [/list]
 
@@ -83,7 +86,7 @@ Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanes
 Delete [font=Courier New]DefenseManager.dll[/font] from the [font=Courier New]BepInEx\plugins[/font] folder. Each electrical defense stays in the power state the mod last switched it to. Switch any you want changed from the defense's menu.
 
 [size=5]Configuration[/size]
-Every setting but the panel key can be changed on the panel's Settings tab. To set the panel key ([font=Courier New]PanelKey[/font]), use the Mod Manager's Mods screen in game, where changes take effect at once, or edit [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.cfg[/font] while the game is closed. The cfg file explains each setting in English and Chinese, and [url=https://github.com/AnExiledDev/SurvivalLog-DefenseManager/blob/main/CONFIG.md]CONFIG.md[/url] lists them all. With Exiled's Toolkit 0.17.0 or newer, each world can keep its own crawler dodge chances, device attack rate, Work during waves and Unlocks settings. Pick them for a new world in Customizable Difficulty, or change them for the world you are playing on the Mods screen.
+Every setting but the panel key can be changed on the panel's Settings tab. To set the panel key ([font=Courier New]PanelKey[/font]), use the Mod Manager's Mods screen in game, where changes take effect at once, or edit [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.cfg[/font] while the game is closed. The cfg file explains each setting in English and Chinese, and [url=https://github.com/AnExiledDev/SurvivalLog-DefenseManager/blob/main/CONFIG.md]CONFIG.md[/url] lists them all. With Exiled's Toolkit 0.51.0 or newer, each world can keep its own crawler dodge chances, device attack rate, Work during waves and Unlocks settings. Pick them for a new world in Customizable Difficulty, or change them for the world you are playing on the Mods screen.
 
 [size=5]Feedback[/size]
 Found a bug or have an idea? Come say hi in the [url=https://discord.gg/pDrQtqbZgb]unofficial modding Discord for Survival Log[/url], or post in this page's Posts tab. For bugs, please include [font=Courier New]BepInEx\LogOutput.log[/font] and [font=Courier New]BepInEx\defense-manager.log[/font].
@@ -103,6 +106,9 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*][b]清除全部损毁[/b]：为每个损毁的防御设施排队拆除。已经排队修理的会保留。[/*]
 [*][b]空地网格[/b]：按从房子往外一行一行显示空地的每个格子，每个防御设施放在它所在的格子上，颜色表示它的状态。占多个格子的防御设施会显示在它占的每个格子上。还没解锁的格子会显示它的生存点价格。[/*]
 [*][b]点击即可操作[/b]：点击防御设施可查看耐久、修理费用、「修理」和「拆除」以及供电模式。点击行号后，「修理第 n 行」会修理这一行的全部防御设施。[/*]
+[*][b]弹药[/b]：需要弹药或燃料的防御设施会显示剩余数量，并有「装填」按钮。「全部装填」会为弹药够用的每个防御设施装填，尸潮期间也可以。[/*]
+[*][b]升级和属性[/b]：并排显示每个防御设施现在和下一级的攻击、范围等数值，以及升级所需的材料。点「升级」即可排队升级。[/*]
+[*][b]「全部防御设施」标签页[/b]：按类型列出每个防御设施，可以搜索，也可以按「需要修理」「弹药不足」「可升级」等条件筛选。[/*]
 [*][b]在面板中安装[/b]：点击属于你的空格子，会列出院子里的防御设施包裹。安装了 [url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 或更新版本时，还会列出仓库里的。「安装」会让角色把它装到这个格子上，和从包裹安装一样。[/*]
 [*][b]在面板中购买和移动[/b]：一个默认关闭的选项。点击还不属于你的格子，确认一次后就能用生存点买下。暂时买不了时会显示原因：生存点不够、防御等级不够、格子没有与你已有的格子相邻，或者尸潮正在进行。点击防御设施，按「移动」，再点击要放的格子。安装和移动与「规划模式」使用同一个计划队列，会显示在网格上，并列在「计划」下，每项都有「取消」。[/*]
 [*][b]尸潮期间操作[/b]：一个默认关闭的选项，开启后可在尸潮期间修理、拆除、安装和移动防御设施。机器人修理和外出探索仍需等尸潮结束。[/*]
@@ -118,7 +124,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*][b]单个、同类或全部[/b]：点击防御设施可以单独设置它的模式，在「供电」标签页可以设置同类的全部。没有单独设置的跟随它的类型，类型也没有设置的跟随全局模式（默认是仅尸潮）。升级后的防御设施会保留它单独的设置。[/*]
 [*][b]「设置」标签页[/b]：直接在面板里修改「规划模式」界面按钮、全局供电模式、靠近触发的范围、爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」「在面板中购买和移动」和三个提前解锁选项。[/*]
 [*][b]电锯能打到爬行者[/b]：不装模组时，爬行者总能闪避「机械电锯」和「高速电锯」。每种爬行者的闪避概率都可以在设置里调整：设为 0.25 则只有四分之一的时间能闪避。默认是 100%，和不装模组时一样。[/*]
-[*][b]界面大小[/b]：安装 Exiled's Toolkit 0.10.0 或更新版本后，可以用它的界面大小设置放大或缩小面板，最大放到面板仍能完整显示在屏幕上为止。0.11.0 或更新版本还可以用 Defense Manager 的 UiScale 设置单独调整本模组的大小。[/*]
+[*][b]界面大小[/b]：安装 Exiled's Toolkit 0.51.0 或更新版本后，可以用它的界面大小设置放大或缩小面板，最大放到面板仍能完整显示在屏幕上为止。0.11.0 或更新版本还可以用 Defense Manager 的 UiScale 设置单独调整本模组的大小。[/*]
 [/list]
 
 [size=5]快捷键[/size]
@@ -127,9 +133,9 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [/list]
 面板按键默认不绑定，用 HUD 按钮打开面板。在配置中设置 PanelKey 后也可以用键盘打开。在输入框里打字时按键不起作用。面板打开时游戏的快捷键不起作用。
 
-关闭提前解锁选项时，模组不会往存档里写入任何数据。提前解锁会把游戏正常的解锁内容加入本局，由游戏保存。供电设置不在存档里，而是按存档分别保存在 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]。它排队的修理和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。你可以随时移除它。防御设施保持原样，每个电力防御设施会保持模组最后一次切换的供电状态，因为游戏会保存这个开关。
+关闭提前解锁选项时，模组不会往存档里写入任何数据。提前解锁会把游戏正常的解锁内容加入本局，由游戏保存。供电设置不在存档里，而是按存档分别保存在 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]。它排队的修理、装填、升级和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。你可以随时移除它。防御设施保持原样，每个电力防御设施会保持模组最后一次切换的供电状态，因为游戏会保存这个开关。
 
-支持英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译，需要 Exiled's Toolkit 0.47.0 或更高版本。游戏没有法语翻译包，想用法语请在 Toolkit 的「Language」设置中选择。
+支持英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译。游戏没有法语翻译包，想用法语请在 Toolkit 的「Language」设置中选择。
 
 [size=5]已知问题[/size]
 [list]
@@ -156,7 +162,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*]Survival Log 1.3.25706。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]，请先安装。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 或更新版本，用来直接从仓库安装防御设施。[/*]
-[*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.38.0 或更新版本。没有它本模组不会加载。打字时它让面板按键不起作用，面板关闭时它把结果显示为弹出通知，它还让在 Mod Manager 的「模组」界面改动的设置无需重启即可生效。它的界面大小设置也能调整面板的大小。[/*]
+[*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.51.0 或更新版本。没有它本模组不会加载。打字时它让面板按键不起作用，面板关闭时它把结果显示为弹出通知，它还让在 Mod Manager 的「模组」界面改动的设置无需重启即可生效。它的界面大小设置也能调整面板的大小。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/73]Mod Manager[/url]。装了它，可以在游戏里它的「模组」界面修改每项设置，并看到每项的说明，不用打开配置文件。[/*]
 [/list]
 
@@ -173,7 +179,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 从 [font=Courier New]BepInEx\plugins[/font] 文件夹中删除 [font=Courier New]DefenseManager.dll[/font]。每个电力防御设施会保持模组最后一次切换的供电状态。想改的话，用该防御设施的菜单切换。
 
 [size=5]配置[/size]
-除了面板按键，每项设置都可以在面板的「设置」标签页修改。面板按键（[font=Courier New]PanelKey[/font]）可以在游戏内 Mod Manager 的「模组」界面修改（立即生效），也可以在游戏关闭时编辑 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.cfg[/font]。配置文件中每项设置都有中文说明，完整列表见 [url=https://github.com/AnExiledDev/SurvivalLog-DefenseManager/blob/main/CONFIG.md]CONFIG.md[/url]（英文）。装了 Exiled's Toolkit 0.17.0 或更新版本时，每个存档都可以有自己的爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」和提前解锁设置。新存档可以在「自定义难度」里选，游戏中也可以在「模组」界面只为当前存档修改。
+除了面板按键，每项设置都可以在面板的「设置」标签页修改。面板按键（[font=Courier New]PanelKey[/font]）可以在游戏内 Mod Manager 的「模组」界面修改（立即生效），也可以在游戏关闭时编辑 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.cfg[/font]。配置文件中每项设置都有中文说明，完整列表见 [url=https://github.com/AnExiledDev/SurvivalLog-DefenseManager/blob/main/CONFIG.md]CONFIG.md[/url]（英文）。装了 Exiled's Toolkit 0.51.0 或更新版本时，每个存档都可以有自己的爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」和提前解锁设置。新存档可以在「自定义难度」里选，游戏中也可以在「模组」界面只为当前存档修改。
 
 [size=5]反馈[/size]
 发现 bug 或有好点子？欢迎来 [url=https://discord.gg/pDrQtqbZgb]Survival Log 非官方模组 Discord[/url] 打个招呼，或在本页的「Posts」标签里发帖。报告 bug 时，请附上 [font=Courier New]BepInEx\LogOutput.log[/font] 和 [font=Courier New]BepInEx\defense-manager.log[/font]。

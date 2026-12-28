@@ -10,7 +10,8 @@ namespace DefenseManager.Core;
 /// character already has a repair or a removal of this defense lined up. Power is null for a defense that runs on no
 /// electricity. Squares names the yard squares the defense covers, the one it was placed on first. Since 1.2 some
 /// defenses cover more than one square. It is null when the game names none, and then the defense is on the square
-/// nearest it.
+/// nearest it. Supply is null for a defense that needs no ammo or fuel. IsUpgradeQueued says the character already has its
+/// upgrade lined up.
 /// </summary>
 public sealed record Defense(
     long Id,
@@ -26,7 +27,9 @@ public sealed record Defense(
     bool IsRepairQueued,
     bool IsRemovalQueued,
     DefensePower? Power = null,
-    IReadOnlyList<string>? Squares = null)
+    IReadOnlyList<string>? Squares = null,
+    Supply? Supply = null,
+    bool IsUpgradeQueued = false)
 {
     public bool IsDamaged => Max > 0 && Current < Max;
 
