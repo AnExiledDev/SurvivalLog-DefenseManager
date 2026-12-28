@@ -38,6 +38,7 @@ internal sealed class DefenseSession
     // The rows page.js already holds, so a refresh sends only the rows that changed.
     private readonly ViewDelta _delta = new();
 
+    private readonly WebKeyboard _keyboard = new();
     private string _shownView = "";
     private float _nextRefreshAt;
     private float _nextLiveCheckAt = LiveCheckOffset;
@@ -198,7 +199,12 @@ internal sealed class DefenseSession
             case PageCommand.Setting setting:
                 ChangeSetting(setting.Change);
                 break;
+            case PageCommand.Focus focus:
+                if (focus.IsTyping) _keyboard.Claim();
+                else _keyboard.Release();
+                break;
             case PageCommand.Ready:
+                _keyboard.Release();
                 _log("page script ready");
                 _page.ForgetWords();
                 _delta.Forget();
@@ -348,6 +354,7 @@ internal sealed class DefenseSession
         if (!_isOpen) return;
 
         _isOpen = false;
+        _keyboard.Release();
         InputGate.Closed(WindowName);
         _page.Close();
     }

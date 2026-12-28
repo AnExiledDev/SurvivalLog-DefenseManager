@@ -62,6 +62,7 @@ internal sealed class GameDefenses : IDefenseGame
     private readonly StockClock _stockClock = new(() => DateTime.UtcNow);
     private readonly Dictionary<int, int> _otherStock = new();
     private readonly Dictionary<int, (TowerUpgradeBlock Block, string? Tip)> _upgradeBlocks = new();
+    private readonly Dictionary<long, string?> _reloadBlocks = new();
     private readonly Dictionary<int, DefensePart> _partOfType = new();
     private readonly Dictionary<int, TowerDeviceComponent> _deviceOfSupply = new();
     private int? _staminaRule;
@@ -696,7 +697,7 @@ internal sealed class GameDefenses : IDefenseGame
 
             if (isQueued) return supply with { IsReloadQueued = true };
 
-            return supply.IsFull ? supply : supply with { BlockedReason = WhyRepairRefused(config, conditions, facts.ReloadConditionSetId, part.Id) };
+            return supply.IsFull ? supply : supply with { BlockedReason = WhyReloadRefused(config, conditions, facts.ReloadConditionSetId, part.Id) };
         }
         catch (Exception ex)
         {
@@ -710,7 +711,7 @@ internal sealed class GameDefenses : IDefenseGame
     public void ForgetStock() => _stockClock.Forget();
 
     /// <summary>
-    /// Every few seconds, forgets the ammo and part counts and asks the game again what stops each type's upgrade. What
+    /// Every few seconds, forgets the ammo and part counts and asks the game again what stops each type's upgrade and each reload. What
     /// is asked for below is then read anew.
     /// </summary>
     private void ForgetOldStock()
@@ -719,6 +720,7 @@ internal sealed class GameDefenses : IDefenseGame
 
         _otherStock.Clear();
         _upgradeBlocks.Clear();
+        _reloadBlocks.Clear();
     }
 
     /// <summary>What each type here does and upgrades to.</summary>
@@ -1024,6 +1026,14 @@ internal sealed class GameDefenses : IDefenseGame
         if (_hpPerUnit.TryGetValue(configId, out var known)) return known;
 
         return _hpPerUnit[configId] = TowerRepairMaterial.GetEffectiveHpPerUnit(configId);
+    }
+
+    /// <summary>Why the game won't let this defense be reloaded, asked again only every few seconds: a base has many towers.</summary>
+    private string? WhyReloadRefused(ConfigManager config, ConditionSetManager conditions, int conditionSetId, long defenseId)
+    {
+        if (_reloadBlocks.TryGetValue(defenseId, out var known)) return known;
+
+        return _reloadBlocks[defenseId] = WhyRepairRefused(config, conditions, conditionSetId, defenseId);
     }
 
     /// <summary>

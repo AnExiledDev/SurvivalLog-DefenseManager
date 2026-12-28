@@ -1450,4 +1450,19 @@ public class PageScriptTests
 
         Assert.Equal(Texts.Page.Select(word => (word.Key, word.Phrase.En)).Concat(counts).ToDictionary(word => word.Key, word => word.En), english);
     }
+
+    [Fact]
+    public void Typing_in_the_search_box_asks_for_the_keyboard_and_closing_gives_it_back()
+    {
+        var page = OpenYard();
+
+        page.Click("panelButtonWith('tab', 'list')");
+        page.Run("type(document.querySelector('.ex-find').querySelector('input'), 'coil')");
+
+        Assert.Equal(new PageCommand[] { new PageCommand.Focus(true) }, page.Sent.Where(command => command is PageCommand.Focus));
+
+        page.Run("window.__sldefense.close()");
+
+        Assert.Equal(new PageCommand[] { new PageCommand.Focus(true), new PageCommand.Focus(false) }, page.Sent.Where(command => command is PageCommand.Focus));
+    }
 }

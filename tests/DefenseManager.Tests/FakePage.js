@@ -43,7 +43,8 @@ var FakeElement = class {
     var element = this;
 
     made++;
-    this.tagName = tagName;
+    // Upper case, as a browser gives it.
+    this.tagName = tagName.toUpperCase();
     this.id = '';
     this.parentElement = null;
     this.children = [];
@@ -116,6 +117,8 @@ var FakeElement = class {
 
   getAttribute(name) { return this.hasAttribute(name) ? this.attrs[name] : null; }
 
+  blur() { fire(this, 'focusout'); }
+
   removeAttribute(name) { delete this.attrs[name]; }
 
   setAttribute(name, value) { this.attrs[name] = String(value); }
@@ -126,7 +129,7 @@ var FakeElement = class {
 
   // A fragment's children move into the parent, as in a browser.
   appendChild(child) {
-    if (child.tagName === '#fragment') {
+    if (child.tagName === '#FRAGMENT') {
       child.children.slice().forEach(function (moved) { this.appendChild(moved); }, this);
 
       return child;
@@ -232,7 +235,7 @@ function matchesStep(element, step) {
     case '[':
       return element.hasAttribute(step.slice(1, -1));
     default:
-      return element.tagName === step;
+      return element.tagName.toLowerCase() === step;
   }
 }
 
@@ -364,6 +367,25 @@ function panelButtonWith(action, args) {
 function drawingOf(node) {
   return node.tagName + '#' + node.id + '.' + node.className + JSON.stringify(node.attrs) + JSON.stringify(node.style) + (node.src || '') + (node.disabled ? '!' : '') +
     '[' + node.text + '](' + node.children.map(drawingOf).join(',') + ')';
+}
+
+// An event of any type, bubbling from the target as focusin, focusout and input do in a browser.
+function fire(target, type, extra) {
+  var isStopped = false;
+  var event = { type: type, target: target, stopPropagation: function () { isStopped = true; } };
+
+  Object.keys(extra || {}).forEach(function (key) { event[key] = extra[key]; });
+
+  for (var node = target; node && !isStopped; node = node.parentElement) {
+    (node.listeners[type] || []).slice().forEach(function (listener) { listener(event); });
+  }
+}
+
+// Typing into a text box: it takes focus, its value changes, and the page hears the input.
+function type(input, text) {
+  fire(input, 'focusin');
+  input.value = text;
+  fire(input, 'input');
 }
 
 // A click as the game's click-through delivers one: dispatched on whatever is under the pointer, greyed buttons

@@ -130,4 +130,18 @@ public class PageCommandTests
         Assert.False(PageCommand.IsOurs(""));
         Assert.False(PageCommand.IsOurs(null));
     }
+
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("0", false)]
+    public void A_text_box_says_when_it_takes_the_keyboard_and_gives_it_back(string argument, bool isTyping)
+    {
+        Assert.Equal(new PageCommand.Focus(isTyping), PageCommand.Parse("slmod|defensemanager|focus|" + argument));
+    }
+
+    [Fact]
+    public void A_focus_message_with_any_other_value_is_not_read()
+    {
+        Assert.IsType<PageCommand.Unknown>(PageCommand.Parse("slmod|defensemanager|focus|2"));
+    }
 }

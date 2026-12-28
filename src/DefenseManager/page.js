@@ -166,6 +166,14 @@
     if (etk) etk.send(PREFIX, message);
   }
 
+  // The game keeps the web view's keyboard off, so the plugin turns it on while a text box has focus.
+  function typing(box) {
+    if (state.typing === box) return;
+
+    state.typing = box;
+    send('focus|' + (box ? '1' : '0'));
+  }
+
   // One press at a time: a double click would otherwise ask twice. Every press is answered by a status line, which
   // frees the buttons; the timer frees them anyway if that answer never comes.
   function sendAction(message) {
@@ -428,6 +436,8 @@
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
+    root.addEventListener('focusin', function (e) { typing(e.target.tagName === 'INPUT' ? e.target : null); });
+    root.addEventListener('focusout', function () { typing(null); });
     // Clicks inside the plate must not reach the game pages underneath; the mask itself closes nothing on purpose.
     root.addEventListener('mousedown', function (e) { e.stopPropagation(); });
     // A broken icon path swaps to the first-letter placeholder; error events do not bubble, so capture them.
@@ -713,7 +723,7 @@
 
   // Low on ammo or fuel, and nobody on the way to fill it yet.
   function isLow(defense) {
-    return !!(defense.supply && defense.supply.low && !defense.supply.queued);
+    return !!(defense.supply && defense.supply.low && !defense.supply.queued) && defense.queued !== 'remove';
   }
 
   function needsReload(defense) {
@@ -1955,7 +1965,10 @@
   function close() {
     state.isOpen = false;
 
-    if (ui) ui.root.style.display = 'none';
+    if (!ui) return;
+    if (state.typing) state.typing.blur();
+
+    ui.root.style.display = 'none';
   }
 
   function status(text) {
