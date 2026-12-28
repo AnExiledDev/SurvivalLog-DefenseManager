@@ -266,7 +266,9 @@ internal sealed class GameDefenses : IDefenseGame
     /// Picks the square for the package the way the Layout screen does after the player picks a package: the game runs
     /// every install check, shows its own reason when it refuses, and otherwise has the character carry the package over
     /// and install it. The package is set as the pending one only for this call, so a later click in Layout installs
-    /// nothing by surprise. It worked when the game has the package bound for that square afterwards.
+    /// nothing by surprise. A Wire Mesh or a Fuel Trench goes in unturned: the panel has no way to turn one, and one the
+    /// player holds turned in Layout says nothing about this package. It worked when the game has the package bound for
+    /// that square afterwards.
     /// </summary>
     public bool TryInstall(long bagId, string square)
     {
@@ -279,6 +281,7 @@ internal sealed class GameDefenses : IDefenseGame
             if (plans == null) return false;
 
             plans._PendingBagFurnitureId_k__BackingField = bagId;
+            plans._heldTurned = false;
             plans.OnSelectBuildingPos(square, Vector3.zero);
 
             var targets = plans.PendingInstallTargets;
@@ -304,7 +307,10 @@ internal sealed class GameDefenses : IDefenseGame
     {
         try
         {
-            if (plans != null && plans._PendingBagFurnitureId_k__BackingField == bagId) plans._PendingBagFurnitureId_k__BackingField = -1;
+            if (plans == null) return;
+            if (plans._PendingBagFurnitureId_k__BackingField == bagId) plans._PendingBagFurnitureId_k__BackingField = -1;
+
+            plans.RefreshHeldTurn();
         }
         catch (Exception ex)
         {
@@ -372,7 +378,8 @@ internal sealed class GameDefenses : IDefenseGame
     /// <summary>
     /// Picks the square for the defense the way the Layout screen does after the player presses Move: the game runs
     /// every move check, shows its own reason when it refuses, and otherwise has the character carry the defense over.
-    /// The defense is set as the one to move only for this call, as with an install. It worked when the game has the
+    /// The defense is set as the one to move only for this call, as with an install. The game reads its turn first, so a
+    /// Wire Mesh or a Fuel Trench placed turned stays turned. It worked when the game has the
     /// defense headed for that square afterwards.
     /// </summary>
     public bool TryMove(long defenseId, string square)
@@ -386,6 +393,7 @@ internal sealed class GameDefenses : IDefenseGame
             if (plans == null) return false;
 
             plans._PendingMoveFurnitureId_k__BackingField = defenseId;
+            plans.RefreshHeldTurn();
             plans.OnSelectBuildingPos(square, Vector3.zero);
 
             var targets = plans.PendingMoveTargets;
@@ -411,7 +419,10 @@ internal sealed class GameDefenses : IDefenseGame
     {
         try
         {
-            if (plans != null && plans._PendingMoveFurnitureId_k__BackingField == defenseId) plans._PendingMoveFurnitureId_k__BackingField = -1;
+            if (plans == null) return;
+            if (plans._PendingMoveFurnitureId_k__BackingField == defenseId) plans._PendingMoveFurnitureId_k__BackingField = -1;
+
+            plans.RefreshHeldTurn();
         }
         catch (Exception ex)
         {

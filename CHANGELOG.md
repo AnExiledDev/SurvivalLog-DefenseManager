@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.16
+
+- Made for Survival Log 1.3.25706.
+- Fixed: on 1.3.25706, moving a turned Wire Mesh or Fuel Trench from the panel put it down unturned.
+
 ## 0.12.15
 
 - Made for Survival Log 1.2.25264.
