@@ -21,6 +21,9 @@ public abstract record ReloadVerdict
     /// <summary>It is queued for removal, and what goes in would be lost with it.</summary>
     public sealed record QueuedForRemoval : ReloadVerdict;
 
+    /// <summary>It is queued for an upgrade. The upgrade puts a new defense in its place, so a reload queued behind it has nothing left to fill.</summary>
+    public sealed record QueuedForUpgrade : ReloadVerdict;
+
     public sealed record Blocked(string Reason) : ReloadVerdict;
 
     /// <summary>The home has none of what it takes.</summary>
@@ -35,6 +38,7 @@ public static class ReloadCheck
         if (defense.Supply is not { } supply) return new ReloadVerdict.NoSupply();
         if (supply.IsReloadQueued) return new ReloadVerdict.AlreadyQueued();
         if (defense.IsRemovalQueued) return new ReloadVerdict.QueuedForRemoval();
+        if (defense.IsUpgradeQueued) return new ReloadVerdict.QueuedForUpgrade();
         if (supply.IsFull) return new ReloadVerdict.Full();
         if (supply.BlockedReason is { } reason) return new ReloadVerdict.Blocked(reason);
         if (RepairCheck.IsShortOfStaminaToStart(survey, out var needed)) return new ReloadVerdict.Blocked(Texts.TooTired.Say(survey.IsChinese, needed));

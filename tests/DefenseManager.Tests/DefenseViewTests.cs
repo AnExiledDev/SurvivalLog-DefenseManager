@@ -459,6 +459,23 @@ public class DefenseViewTests
     }
 
     [Fact]
+    public void A_defense_waiting_for_its_upgrade_has_its_reload_button_off_and_says_why()
+    {
+        var game = new FakeGame { Stock = { [Nail] = 30, [Wood] = 9 }, Kinds = { [36001] = Upgradable() }, Defenses = { Gun(1), Gun(2) } };
+
+        DefenseRun.Upgrade(game, 1);
+
+        var view = ViewOf(game);
+        var supply = Row(view, 1).GetProperty("supply");
+
+        Assert.False(supply.GetProperty("can").GetBoolean());
+        Assert.Equal("Upgrade queued: let it finish or cancel it first", supply.GetProperty("why").GetString());
+        Assert.True(Row(view, 2).GetProperty("supply").GetProperty("can").GetBoolean());
+        Assert.Equal(1, view.GetProperty("reloadAll").GetInt32());
+        Assert.Equal(5, Assert.Single(view.GetProperty("supplies").EnumerateArray()).GetProperty("need").GetInt32());
+    }
+
+    [Fact]
     public void With_none_of_its_ammo_left_a_row_says_so()
     {
         var game = new FakeGame { Stock = { [Nail] = 0 }, Defenses = { Gun(1) } };

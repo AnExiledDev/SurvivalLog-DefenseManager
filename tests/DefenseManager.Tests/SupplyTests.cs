@@ -79,6 +79,33 @@ public class SupplyTests
     }
 
     [Fact]
+    public void A_defense_waiting_for_its_upgrade_takes_no_reload()
+    {
+        var game = new FakeGame { Stock = { [Nail] = 90, [Wood] = 9 }, Kinds = { [36001] = Upgradable() }, Defenses = { Gun(1), Gun(2, x: 1) } };
+
+        DefenseRun.Upgrade(game, 1);
+
+        Assert.Equal(new long[] { 1 }, game.Upgrading);
+        Assert.Equal("Gun 1 is already queued for an upgrade.", OutcomeMessage.Describe(DefenseRun.Reload(game, 1)));
+        Assert.Empty(game.Reloading);
+
+        DefenseRun.ReloadAll(game);
+
+        Assert.Equal(new long[] { 2 }, game.Reloading);
+    }
+
+    [Fact]
+    public void Reload_all_with_only_an_upgrade_waiting_says_why_it_did_nothing()
+    {
+        var game = new FakeGame { Stock = { [Nail] = 90, [Wood] = 9 }, Kinds = { [36001] = Upgradable() }, Defenses = { Gun(1) } };
+
+        DefenseRun.Upgrade(game, 1);
+
+        Assert.Contains("Upgrade queued: let it finish or cancel it first", OutcomeMessage.Describe(DefenseRun.ReloadAll(game)));
+        Assert.Empty(game.Reloading);
+    }
+
+    [Fact]
     public void A_tired_character_does_not_start_a_reload()
     {
         var game = new FakeGame { Stamina = new RepairStamina(4, 10), Stock = { [Nail] = 9 }, Defenses = { Gun(1) } };

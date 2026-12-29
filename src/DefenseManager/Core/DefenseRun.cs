@@ -221,6 +221,11 @@ public static class DefenseRun
                     if (!missingItems.Contains(none.ItemName)) missingItems.Add(none.ItemName);
 
                     return false;
+                case ReloadVerdict.QueuedForUpgrade:
+                    blocked++;
+                    blockedReason ??= Texts.UpgradeQueuedFirst.Pick(survey.IsChinese);
+
+                    return false;
                 case ReloadVerdict.Blocked refused:
                     blocked++;
                     blockedReason ??= refused.Reason;

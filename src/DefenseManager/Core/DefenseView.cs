@@ -93,8 +93,8 @@ public static class DefenseView
     /// <summary>Damaged and not queued for anything: what Repair all takes on.</summary>
     private static bool IsForRepairAll(Defense defense) => defense.IsDamaged && !defense.IsRepairQueued && !defense.IsRemovalQueued && !defense.IsUpgradeQueued;
 
-    /// <summary>What Reload all counts: room in it, and nothing lined up that fills it or takes it down.</summary>
-    private static bool IsForReloadAll(Defense defense) => defense is { Supply: { IsFull: false, IsReloadQueued: false }, IsRemovalQueued: false };
+    /// <summary>What Reload all counts: room in it, and nothing lined up that fills it, upgrades it or takes it down.</summary>
+    private static bool IsForReloadAll(Defense defense) => defense is { Supply: { IsFull: false, IsReloadQueued: false }, IsRemovalQueued: false, IsUpgradeQueued: false };
 
     /// <summary>Broken and allowed to come down: what Clear all broken takes on.</summary>
     private static bool IsForClearAll(Defense defense) => defense.IsBroken && RemoveCheck.Judge(defense) is RemoveVerdict.Allowed;

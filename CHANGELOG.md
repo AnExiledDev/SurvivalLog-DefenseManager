@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1
+
+- Fixed: the search box on the All defenses tab did not take typing during play.
+- Fixed: Reload could be pressed on a defense that was queued for an upgrade. The upgrade replaces the defense, so that reload did nothing. The button is now off and says why, and Reload all skips it.
+- Fixed: the Low on ammo filter counted defenses that were queued for removal.
+
 ## 0.13.0
 
 - A new look for the panel, matching Cooking Hub and Crafting Hub.

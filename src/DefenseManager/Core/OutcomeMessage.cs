@@ -121,6 +121,7 @@ public static class OutcomeMessage
     public static string? WhyNotReload(ReloadVerdict verdict, bool isChinese = false) => verdict switch
     {
         ReloadVerdict.Allowed or ReloadVerdict.NoSupply or ReloadVerdict.Full or ReloadVerdict.AlreadyQueued or ReloadVerdict.QueuedForRemoval => null,
+        ReloadVerdict.QueuedForUpgrade => Texts.UpgradeQueuedFirst.Pick(isChinese),
         ReloadVerdict.Blocked blocked => Reason(blocked.Reason) is { Length: > 0 } reason ? reason : Texts.NotAllowed.Pick(isChinese),
         ReloadVerdict.NoneLeft none => Texts.NoneLeft.Say(isChinese, none.ItemName),
         _ => throw new InvalidOperationException("unknown reload verdict " + verdict),
@@ -260,6 +261,7 @@ public static class OutcomeMessage
         ReloadVerdict.Full => Texts.IsFull.Say(isChinese, name),
         ReloadVerdict.AlreadyQueued => Texts.AlreadyQueuedReload.Say(isChinese, name),
         ReloadVerdict.QueuedForRemoval => Texts.QueuedForRemoval.Say(isChinese, name),
+        ReloadVerdict.QueuedForUpgrade => Texts.AlreadyQueuedUpgrade.Say(isChinese, name),
         ReloadVerdict.Blocked blocked => Reason(blocked.Reason) is { Length: > 0 } reason ? Texts.CantReloadWhy.Say(isChinese, name, reason) : Texts.CantReload.Say(isChinese, name),
         ReloadVerdict.NoneLeft none => Texts.NoItemsLeft.Say(isChinese, none.ItemName),
         ReloadVerdict.Allowed => throw new InvalidOperationException("an allowed reload was reported as refused"),
