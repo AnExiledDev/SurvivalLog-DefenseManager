@@ -139,7 +139,7 @@ If the Layout buttons do not show, check that `LayoutControls` is `true` in the 
 
 ## Changelog
 
-- 0.13.1: the search box takes typing during play, and Reload is off while a defense waits for its upgrade.
+- 0.13.1: Reload is off while a defense waits for its upgrade.
 - 0.13.0: a new look, Reload and Upgrade buttons, each defense's stats, and an All defenses tab with search and filters.
 - 0.12.0: with `LayoutActions` on, buy squares, move defenses and cancel planned installs and moves from the panel's Yard tab.
 - 0.11.0: each world can keep its own combat and unlock settings, and `DeviceAttackRate` takes effect at once, on the devices already built too.
