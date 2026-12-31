@@ -47,7 +47,7 @@ With the Unlocks settings off, Defense Manager writes nothing into your save fil
 
 The panel key (`PanelKey`) is unbound by default: the HUD button opens the panel. Set a key in the config to open it from the keyboard too. It does nothing while you type in a text box.
 
-The mod's panel, buttons and messages follow the game's language: English, Chinese, Korean, Japanese, Russian or French. Korean, Japanese, Russian and French are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Defense and material names, and the game's refusal reasons, come straight from the game.
+The mod's panel, buttons and messages follow the game's language: English, Chinese, Korean, Japanese, Russian, French or Spanish. Korean, Japanese, Russian, French and Spanish are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's `Language` setting. Defense and material names, and the game's refusal reasons, come straight from the game.
 
 ## How it works
 
@@ -129,7 +129,7 @@ Settings live in `BepInEx\config\com.dev.survivallog.defensemanager.cfg`, create
 
 Tested on Survival Log 1.1.19611 with BepInEx `6.0.0-be.788`.
 
-Check `BepInEx\LogOutput.log` for `===== Defense Manager 0.13.1 started, device attack rate 1`, followed by `key None, Layout controls on` and `power default WaveOnly, proximity range 15 m` (the words change with your settings, and a setting changed on the Mods screen writes its line again). The same lines, plus one line for every press saying what was queued and why anything was left, and one for every power switch with its reason, are in `BepInEx\defense-manager.log`, which survives restarts.
+Check `BepInEx\LogOutput.log` for `===== Defense Manager 0.13.2 started, device attack rate 1`, followed by `key None, Layout controls on` and `power default WaveOnly, proximity range 15 m` (the words change with your settings, and a setting changed on the Mods screen writes its line again). The same lines, plus one line for every press saying what was queued and why anything was left, and one for every power switch with its reason, are in `BepInEx\defense-manager.log`, which survives restarts.
 
 If an electrical defense is not switched, click it in the panel: a broken or not working defense is left alone, and a defense in Default mode is left to the game. If no defense shows power modes, look in `BepInEx\defense-manager.log` for a line about the power settings.
 
@@ -139,6 +139,7 @@ If the Layout buttons do not show, check that `LayoutControls` is `true` in the 
 
 ## Changelog
 
+- 0.13.2: now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.
 - 0.13.1: Reload is off while a defense waits for its upgrade.
 - 0.13.0: a new look, Reload and Upgrade buttons, each defense's stats, and an All defenses tab with search and filters.
 - 0.12.0: with `LayoutActions` on, buy squares, move defenses and cancel planned installs and moves from the panel's Yard tab.

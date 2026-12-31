@@ -41,7 +41,7 @@ The panel key is unbound by default: the HUD button opens the panel. Set PanelKe
 
 With the Unlocks off, the mod writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves. Power settings are kept outside the save, for each save, in [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down. You can remove it at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
 
-Works in English, Chinese, Korean, Japanese, Russian and French. Korean, Japanese, Russian and French are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's Language setting.
+Works in English, Chinese, Korean, Japanese, Russian, French and Spanish. Korean, Japanese, Russian, French and Spanish are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's Language setting.
 
 [size=5]Known issues[/size]
 [list]
@@ -135,7 +135,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 
 关闭提前解锁选项时，模组不会往存档里写入任何数据。提前解锁会把游戏正常的解锁内容加入本局，由游戏保存。供电设置不在存档里，而是按存档分别保存在 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]。它排队的修理、装填、升级和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。你可以随时移除它。防御设施保持原样，每个电力防御设施会保持模组最后一次切换的供电状态，因为游戏会保存这个开关。
 
-支持英文、中文、韩文、日文、俄文和法文。韩文、日文、俄文和法文是机器翻译。游戏没有法语翻译包，想用法语请在 Toolkit 的「Language」设置中选择。
+支持英文、中文、韩文、日文、俄文、法文和西班牙文。韩文、日文、俄文、法文和西班牙文是机器翻译。游戏没有法语翻译包，想用法语请在 Toolkit 的「Language」设置中选择。
 
 [size=5]已知问题[/size]
 [list]

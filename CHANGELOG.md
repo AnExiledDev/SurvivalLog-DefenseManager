@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2
+
+- Now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.
+
 ## 0.13.1
 
 - Fixed: Reload could be pressed on a defense that was queued for an upgrade. The upgrade replaces the defense, so that reload did nothing. The button is now off and says why, and Reload all skips it.
