@@ -96,7 +96,7 @@ internal sealed class FakePowerGame : IPowerGame
 }
 
 /// <summary>The power settings file, which can be made unreadable or refuse a write.</summary>
-internal sealed class FakePowerFile : IPowerFile
+internal sealed class FakePowerFile : ISettingsFile
 {
     public string Text { get; set; } = "";
 

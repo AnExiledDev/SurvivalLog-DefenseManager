@@ -24,8 +24,8 @@ public static class Presence
     public static bool ShowsButton(Where where) => IsAtDefenses(where);
 
     /// <summary>The panel's view, or null when the panel must stay shut or close: anywhere but home. Away, nothing is read.</summary>
-    public static string? PanelView(Where where, Func<DefenseRead> read, PowerPolicy? power = null, bool isChinese = false, PanelSettings? settings = null) =>
-        IsAtDefenses(where) ? DefenseView.Of(read(), power, isChinese, settings) : null;
+    public static string? PanelView(Where where, Func<DefenseRead> read, PowerPolicy? power = null, bool isChinese = false, PanelSettings? settings = null, TargetPolicy? targets = null) =>
+        IsAtDefenses(where) ? DefenseView.Of(read(), power, isChinese, settings, targets) : null;
 
     /// <summary>The Layout bar's view, where the panel may open, or null. Away, nothing is read.</summary>
     public static string? BarView(Where where, Func<DefenseRead> read, bool isChinese = false) =>

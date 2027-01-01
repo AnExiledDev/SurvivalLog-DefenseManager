@@ -28,7 +28,8 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 - **Short of materials**: when your materials do not cover every repair, a line under Repair all names each material you are short of as free / needed. Free is what you have left after the repairs already queued. Needed is what the other repairs would take.
 - **Clear messages**: after each press a line says what was queued and what was left and why. Repair all names up to three defenses that are short of materials and exactly what each is missing. When the panel is closed, the message shows as a short pop-up instead.
 - **Power modes for electrical defenses**: the mod switches each electrical defense's power for you, in one of four modes (see [Power modes](#power-modes)). Click one to see whether its power is on and to pick its own mode. The **Power** tab sets the mode for every defense of a type.
-- **Settings tab**: the Layout screen buttons, the default power mode, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the three Unlocks can be changed in the panel, and are saved to the config at once. The panel key shows there but is changed in the config.
+- **Targets**: choose who a defense attacks first when several zombies are in range: the nearest, crawlers, the biggest, the weakest or the fastest (see [Targets](#targets)). Click a defense to set that one, or use the **Targets** tab to set every defense of a type.
+- **Settings tab**: the Layout screen buttons, the default power mode, the default target, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the three Unlocks can be changed in the panel, and are saved to the config at once. The panel key shows there but is changed in the config.
 - **Game hotkeys paused**: the game's hotkeys are off while the panel is open and come back when it closes, so keys you press in the panel do not reach the game.
 - **Device attack rate**: `DeviceAttackRate` in the config sets how often defense devices strike. 2 strikes twice as often. A powered device uses power on every strike, so a faster rate uses more power. The default is 1, the normal rate.
 - **Crawlers can be hit by the chainsaw**: in the base game crawler zombies always dodge the Mechanical Chainsaw and the High-Speed Chainsaw, so those blades never hit them. The Lethal Chainsaw hits them already. `CrawlerDodgeChance` and `ArmoredCrawlerDodgeChance` set the chance for each kind of crawler, from 0 (every hit lands) to 1 (they always dodge, like in the base game). The default is 1. Set 0.25 and they dodge it only a quarter of the time.
@@ -37,7 +38,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 
 Every repair, reload, upgrade and removal is the same action the defense's menu queues, so walking, timing and material use work as usual. Only defenses outside your home are listed. Doors and windows are not touched.
 
-With the Unlocks settings off, Defense Manager writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves, plus a marker for each so the mod knows what it gave. Power settings are kept outside the save, for each save, in `BepInEx\config\com.dev.survivallog.defensemanager.power.txt`. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down, exactly as if you had used each defense's menu. You can remove the mod at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
+With the Unlocks settings off, Defense Manager writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves, plus a marker for each so the mod knows what it gave. Power and target settings are kept outside the save, for each save, in `com.dev.survivallog.defensemanager.power.txt` and `com.dev.survivallog.defensemanager.targets.txt` in `BepInEx\config`. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down, exactly as if you had used each defense's menu. You can remove the mod at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
 
 ## Hotkeys
 
@@ -78,6 +79,27 @@ The Electric Shield on Electric Traps and their upgrades only charges while the 
 
 The mod checks the defenses about twice a second whenever a game is loaded, with the panel open or closed and while you are away from home. It only switches a defense when its power is not already where the mode wants it, and each switch is written to the log with the reason. Only electrical defenses that are whole and working are switched: a broken one, or one the game counts as not working, is left as it is, and the panel says so when you click it. Settings are kept for each save, so a game is only switched once it has been saved.
 
+### Targets
+
+Every defense that has to choose between zombies can be told who goes first:
+
+- **Nearest first**: the closest zombie.
+- **Crawlers first**: crawlers before anything that walks.
+- **Biggest first**: the zombie with the highest full health.
+- **Weakest first**: the zombie with the least health left. A gun stays on the one it picked until it is dead or out of range.
+- **Fastest first**: the quickest zombie.
+- **Default**: the game picks, as if the mod were not installed.
+
+When two zombies are equal, the nearer one goes first. Zombies the defense can never hit go last, such as crawlers for a chainsaw they always dodge.
+
+It works like the power modes. A defense's own setting wins, then its type's setting on the **Targets** tab, then `DefaultTarget` in the config or **Default target** on the Settings tab. All of them start on Default. A defense you upgrade keeps its own setting.
+
+The choice shows for guns and for defenses that can only hit a few zombies at a time. A defense that hits everyone in range has nothing to choose, so it isn't listed. The same goes for modded weapons that sweep an area or chain from zombie to zombie.
+
+The game's guns have a button of their own in their menu, for Nearest First or Biggest First. That button works while the gun is on Default here. Any other choice here beats it. A zombie you mark for a gun by hand always goes first.
+
+Range, damage, ammo and the time a gun takes to aim stay the same.
+
 ## Known issues and limits
 
 - By default nothing can be repaired, removed or installed during a zombie wave, as in the base game. The panel says so and its buttons wait. Turn on `AllowDuringWaves` to work during waves.
@@ -96,12 +118,13 @@ The mod checks the defenses about twice a second whenever a game is loaded, with
 - A defense in any mode but Default is switched back to what its mode wants within a second if you flip its power by hand from its menu. Set it to Default to switch it yourself.
 - Nothing is switched while the Layout screen is open or while the game locks its power switches.
 - Repairing an electrical defense makes the game switch it on, which costs one tick of power even when its mode has the mod switch it off again straight after.
-- Power settings belong to a save file. A game that carries on under a new save file name, such as after an ending or in endless mode, starts with no defense or type settings of its own.
+- Power and target settings belong to a save file. A game that carries on under a new save file name, such as after an ending or in endless mode, starts with no defense or type settings of its own.
+- Target settings do nothing in a new game until it has been saved once.
 - The power modes do not show, and nothing is switched, in a new game until it has been saved once.
 
 ## Requirements
 
-- Survival Log 1.3.25706. Built for this version. A game update can break it until the mod is updated.
+- Survival Log 1.3.26018. Built for this version. A game update can break it until the mod is updated.
 - The [BepInEx Pack for Survival Log](https://www.nexusmods.com/survivallog/mods/12), the BepInEx 6 (IL2CPP) build for the game.
 - Optional: [Package Bank](https://www.nexusmods.com/survivallog/mods/79) 0.5.0 or newer. With it, the panel can install defenses straight from the bank.
 - [Exiled's Toolkit](https://github.com/AnExiledDev/SurvivalLog-ExiledToolkit) 0.51.0 or newer. Defense Manager does not load without it. It keeps the panel key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, lays out the HUD's tool buttons four high, in columns, when there are more than four, and its UI size setting sizes the panel.
@@ -117,7 +140,7 @@ The mod checks the defenses about twice a second whenever a game is loaded, with
 
 ## Uninstall
 
-Delete `DefenseManager.dll` from the `BepInEx\plugins` folder. For a clean slate, also delete `BepInEx\config\com.dev.survivallog.defensemanager.cfg`, `BepInEx\config\com.dev.survivallog.defensemanager.power.txt` and `BepInEx\defense-manager.log`.
+Delete `DefenseManager.dll` from the `BepInEx\plugins` folder. For a clean slate, also delete `BepInEx\config\com.dev.survivallog.defensemanager.cfg`, `BepInEx\config\com.dev.survivallog.defensemanager.power.txt`, `BepInEx\config\com.dev.survivallog.defensemanager.targets.txt` and `BepInEx\defense-manager.log`.
 
 Each electrical defense stays in the power state the mod last switched it to, because the game saves that switch. Switch any you want changed from the defense's menu.
 
@@ -129,7 +152,7 @@ Settings live in `BepInEx\config\com.dev.survivallog.defensemanager.cfg`, create
 
 Tested on Survival Log 1.1.19611 with BepInEx `6.0.0-be.788`.
 
-Check `BepInEx\LogOutput.log` for `===== Defense Manager 0.13.2 started, device attack rate 1`, followed by `key None, Layout controls on` and `power default WaveOnly, proximity range 15 m` (the words change with your settings, and a setting changed on the Mods screen writes its line again). The same lines, plus one line for every press saying what was queued and why anything was left, and one for every power switch with its reason, are in `BepInEx\defense-manager.log`, which survives restarts.
+Check `BepInEx\LogOutput.log` for `===== Defense Manager 0.14.0 started, device attack rate 1`, followed by `key None, Layout controls on` and `power default WaveOnly, proximity range 15 m` (the words change with your settings, and a setting changed on the Mods screen writes its line again). The same lines, plus one line for every press saying what was queued and why anything was left, and one for every power switch with its reason, are in `BepInEx\defense-manager.log`, which survives restarts.
 
 If an electrical defense is not switched, click it in the panel: a broken or not working defense is left alone, and a defense in Default mode is left to the game. If no defense shows power modes, look in `BepInEx\defense-manager.log` for a line about the power settings.
 
@@ -139,6 +162,7 @@ If the Layout buttons do not show, check that `LayoutControls` is `true` in the 
 
 ## Changelog
 
+- 0.14.0: choose who your defenses attack first, for one defense, a type or all of them.
 - 0.13.2: now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.
 - 0.13.1: Reload is off while a defense waits for its upgrade.
 - 0.13.0: a new look, Reload and Upgrade buttons, each defense's stats, and an All defenses tab with search and filters.

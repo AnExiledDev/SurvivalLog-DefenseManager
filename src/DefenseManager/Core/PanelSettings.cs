@@ -21,7 +21,8 @@ public sealed record PanelSettings(
     bool DoorUnlocks = false,
     bool WindowUnlocks = false,
     bool FortificationUnlocks = false,
-    bool LayoutActions = false);
+    bool LayoutActions = false,
+    TargetPriority DefaultTarget = TargetPriority.GameDefault);
 
 /// <summary>
 /// One change from the Settings tab. The page sends a setting's name and the value it wants; a number is pulled into
@@ -41,6 +42,8 @@ public abstract record SettingChange
     public sealed record LayoutControls(bool IsShown) : SettingChange;
 
     public sealed record DefaultMode(PowerMode Mode) : SettingChange;
+
+    public sealed record DefaultTarget(TargetPriority Priority) : SettingChange;
 
     public sealed record ProximityRange(float Meters) : SettingChange;
 
@@ -76,6 +79,7 @@ public abstract record SettingChange
         "fortunlock" => OnOff(value, isOn => new Unlock(UnlockGroup.Fortifications, isOn)),
         "layoutactions" => OnOff(value, isOn => new LayoutActions(isOn)),
         "defaultmode" => PowerModes.Parse(value) is { } mode ? new DefaultMode(mode) : null,
+        "defaulttarget" => TargetPriorities.Parse(value) is { } priority ? new DefaultTarget(priority) : null,
         "proximityrange" => TryNumber(value, out var meters) ? new ProximityRange((float)Math.Round(Math.Clamp(meters, RangeMin, RangeMax))) : null,
         "crawlerdodge" => TryNumber(value, out var chance) ? new CrawlerDodge(Stepped(chance, DodgeStep, 0f, 1f)) : null,
         "armoredcrawlerdodge" => TryNumber(value, out var chance) ? new ArmoredCrawlerDodge(Stepped(chance, DodgeStep, 0f, 1f)) : null,

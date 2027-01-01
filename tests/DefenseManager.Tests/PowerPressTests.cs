@@ -29,7 +29,7 @@ public class PowerPressTests
         return slot;
     }
 
-    private static string Press(PowerTarget target, long id, FakePowerGame game, PowerSlot slot, PowerMode? mode = PowerMode.AlwaysOn) =>
+    private static string Press(SettingScope target, long id, FakePowerGame game, PowerSlot slot, PowerMode? mode = PowerMode.AlwaysOn) =>
         PowerPress.Set(target, id, mode, game.ReadPower(), slot, Global, UpgradeChain.None);
 
     private static PowerUnit UnitOf(FakePowerGame game, long id) => game.Defenses.Single(defense => defense.Id == id);
@@ -41,12 +41,12 @@ public class PowerPressTests
         var slot = Slot(new FakePowerFile());
         var key = UnitOf(game, 1).Key;
 
-        Press(PowerTarget.Type, 1, game, slot, PowerMode.Proximity);
-        Press(PowerTarget.Defense, 1, game, slot, PowerMode.GameDefault);
+        Press(SettingScope.Type, 1, game, slot, PowerMode.Proximity);
+        Press(SettingScope.Defense, 1, game, slot, PowerMode.GameDefault);
 
         Assert.Equal(PowerMode.GameDefault, slot.Settings.DefenseSetting(key));
 
-        Press(PowerTarget.Defense, 1, game, slot, null);
+        Press(SettingScope.Defense, 1, game, slot, null);
 
         Assert.Null(slot.Settings.DefenseSetting(key));
         Assert.Equal(PowerMode.Proximity, new PowerPolicy(slot.Settings, Global).ModeOf(key));
@@ -58,7 +58,7 @@ public class PowerPressTests
         var game = Home();
         var slot = Slot(new FakePowerFile());
 
-        Press(PowerTarget.Defense, 1, game, slot);
+        Press(SettingScope.Defense, 1, game, slot);
 
         var policy = new PowerPolicy(slot.Settings, Global);
 
@@ -72,11 +72,11 @@ public class PowerPressTests
         var game = Home();
         var slot = Slot(new FakePowerFile());
 
-        Press(PowerTarget.Type, 1, game, slot, PowerMode.Proximity);
+        Press(SettingScope.Type, 1, game, slot, PowerMode.Proximity);
 
         Assert.Equal(PowerMode.Proximity, slot.Settings.TypeSetting(Coil));
 
-        Press(PowerTarget.Type, 1, game, slot, null);
+        Press(SettingScope.Type, 1, game, slot, null);
 
         Assert.Null(slot.Settings.TypeSetting(Coil));
         Assert.Equal(Global, new PowerPolicy(slot.Settings, Global).ModeOf(UnitOf(game, 2).Key));
@@ -88,7 +88,7 @@ public class PowerPressTests
         var game = Home();
         var slot = Slot(new FakePowerFile());
 
-        Press(PowerTarget.Type, 1, game, slot);
+        Press(SettingScope.Type, 1, game, slot);
 
         var policy = new PowerPolicy(slot.Settings, Global);
 
@@ -107,7 +107,7 @@ public class PowerPressTests
         var game = Home();
         var slot = Slot(new FakePowerFile());
 
-        Press(PowerTarget.Defense, 2, game, slot);
+        Press(SettingScope.Defense, 2, game, slot);
 
         var rebuilt = Unit(9, x: -20, z: 4);
 
@@ -125,12 +125,12 @@ public class PowerPressTests
         var slot = Slot(new FakePowerFile());
         var upgrades = UpgradeChain.From(new[] { (Coil, BigCoil) });
 
-        PowerPress.Set(PowerTarget.Defense, 1, PowerMode.AlwaysOn, game.ReadPower(), slot, Global, upgrades);
+        PowerPress.Set(SettingScope.Defense, 1, PowerMode.AlwaysOn, game.ReadPower(), slot, Global, upgrades);
         game.Defenses[0] = Unit(7, configId: BigCoil, x: 10, z: 4, name: "Big tesla coil");
 
         Assert.Equal(PowerMode.AlwaysOn, new PowerPolicy(slot.Settings, Global) { Upgrades = upgrades }.ModeOf(UnitOf(game, 7).Key));
 
-        var message = PowerPress.Set(PowerTarget.Defense, 7, null, game.ReadPower(), slot, Global, upgrades);
+        var message = PowerPress.Set(SettingScope.Defense, 7, null, game.ReadPower(), slot, Global, upgrades);
 
         Assert.Equal("Big tesla coil now follows its type setting (Wave only).", message);
         Assert.Empty(slot.Settings.Defenses);
@@ -142,11 +142,11 @@ public class PowerPressTests
         var game = Home();
         var slot = Slot(new FakePowerFile());
 
-        Assert.Equal("Tesla coil set to Always on.", Press(PowerTarget.Defense, 1, game, slot));
-        Assert.Equal("Every Tesla coil set to Always on.", Press(PowerTarget.Type, 1, game, slot));
+        Assert.Equal("Tesla coil set to Always on.", Press(SettingScope.Defense, 1, game, slot));
+        Assert.Equal("Every Tesla coil set to Always on.", Press(SettingScope.Type, 1, game, slot));
 
-        Assert.Equal("Tesla coil now follows its type setting (Always on).", Press(PowerTarget.Defense, 1, game, slot, null));
-        Assert.Equal("Every Tesla coil now follows the global setting (Wave only).", Press(PowerTarget.Type, 1, game, slot, null));
+        Assert.Equal("Tesla coil now follows its type setting (Always on).", Press(SettingScope.Defense, 1, game, slot, null));
+        Assert.Equal("Every Tesla coil now follows the global setting (Wave only).", Press(SettingScope.Type, 1, game, slot, null));
     }
 
     [Fact]
@@ -156,9 +156,9 @@ public class PowerPressTests
         var file = new FakePowerFile();
         var slot = Slot(file);
 
-        Assert.Equal(Texts.NoSwitch.En, Press(PowerTarget.Defense, 4, game, slot));
-        Assert.Equal(Texts.NoSwitch.En, Press(PowerTarget.Type, 4, game, slot));
-        Assert.Equal(Texts.NoSwitch.En, Press(PowerTarget.Defense, 99, game, slot));
+        Assert.Equal(Texts.NoSwitch.En, Press(SettingScope.Defense, 4, game, slot));
+        Assert.Equal(Texts.NoSwitch.En, Press(SettingScope.Type, 4, game, slot));
+        Assert.Equal(Texts.NoSwitch.En, Press(SettingScope.Defense, 99, game, slot));
         Assert.Empty(slot.Settings.Defenses);
         Assert.Empty(slot.Settings.Types);
         Assert.Equal("", file.Text);
@@ -170,13 +170,13 @@ public class PowerPressTests
         var game = Home();
         game.IsNoGame = true;
 
-        Assert.Equal(Texts.NoGame.En, Press(PowerTarget.Defense, 1, game, Slot(new FakePowerFile())));
+        Assert.Equal(Texts.NoGame.En, Press(SettingScope.Defense, 1, game, Slot(new FakePowerFile())));
     }
 
     [Fact]
     public void A_game_with_no_save_yet_is_asked_to_save_first()
     {
-        Assert.Equal(Texts.NoSave.En, PowerPress.Set(PowerTarget.Defense, 1, PowerMode.AlwaysOn, Home().ReadPower(), new PowerSlot(new FakePowerFile()), Global, UpgradeChain.None));
+        Assert.Equal(Texts.NoSave.En, PowerPress.Set(SettingScope.Defense, 1, PowerMode.AlwaysOn, Home().ReadPower(), new PowerSlot(new FakePowerFile()), Global, UpgradeChain.None));
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class PowerPressTests
         var file = new FakePowerFile { IsUnreadable = true };
         var slot = Slot(file);
 
-        Assert.Equal(Texts.Unreadable.En, Press(PowerTarget.Type, 1, Home(), slot));
+        Assert.Equal(Texts.Unreadable.En, Press(SettingScope.Type, 1, Home(), slot));
         Assert.Empty(slot.Settings.Types);
     }
 
@@ -194,7 +194,7 @@ public class PowerPressTests
     {
         var slot = Slot(new FakePowerFile { FailsToWrite = true });
 
-        var message = Press(PowerTarget.Defense, 1, Home(), slot);
+        var message = Press(SettingScope.Defense, 1, Home(), slot);
 
         Assert.StartsWith("Tesla coil set to Always on.", message);
         Assert.EndsWith("so it only lasts until you close the game.", message);

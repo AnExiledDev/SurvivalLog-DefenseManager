@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- New: choose who your defenses attack first: the nearest zombie, crawlers, the biggest, the weakest or the fastest. Set it for one defense when you click it, for a whole type on the new Targets tab, or for all of them with Default target on the Settings tab. It works for guns and for anything else that can only hit a few zombies at a time. Everything starts on Default, so nothing changes until you pick something.
+- Made for Survival Log 1.3.26018.
+
 ## 0.13.2
 
 - Now in Spanish too. This is a machine translation. For Spanish you need Exiled's Toolkit 0.53.1 or later.

@@ -22,6 +22,7 @@ internal sealed class DefenseSession
 
     private readonly GameDefenses _game;
     private readonly PowerSession _power;
+    private readonly TargetSession _targets;
     private readonly DefensePage _page;
     private readonly PageMailbox _messages = PageInbox.Listen(PageCommand.Prefix);
     private readonly PanelConfig _config;
@@ -51,10 +52,11 @@ internal sealed class DefenseSession
     private bool _hasReportedLayoutFailure;
     private bool _hasReportedPowerFailure;
 
-    public DefenseSession(GameDefenses game, PowerSession power, DefensePage page, PanelConfig config, Action<string> log)
+    public DefenseSession(GameDefenses game, PowerSession power, TargetSession targets, DefensePage page, PanelConfig config, Action<string> log)
     {
         _game = game;
         _power = power;
+        _targets = targets;
         _page = page;
         _config = config;
         _log = log;
@@ -191,10 +193,16 @@ internal sealed class DefenseSession
                 PressAction($"cancel {cancel.Kind} {cancel.Id}", () => DefenseRun.Cancel(_game, cancel.Kind, cancel.Id));
                 break;
             case PageCommand.Power power:
-                PressPower(PowerTarget.Defense, power.DefenseId, power.Mode);
+                PressPower(SettingScope.Defense, power.DefenseId, power.Mode);
                 break;
             case PageCommand.PowerType powerType:
-                PressPower(PowerTarget.Type, powerType.DefenseId, powerType.Mode);
+                PressPower(SettingScope.Type, powerType.DefenseId, powerType.Mode);
+                break;
+            case PageCommand.Target target:
+                PressTarget(SettingScope.Defense, target.DefenseId, target.Priority);
+                break;
+            case PageCommand.TargetType targetType:
+                PressTarget(SettingScope.Type, targetType.DefenseId, targetType.Priority);
                 break;
             case PageCommand.Setting setting:
                 ChangeSetting(setting.Change);
@@ -442,32 +450,38 @@ internal sealed class DefenseSession
     {
         _nextRefreshAt = DefenseTicker.Now() + RefreshSeconds;
 
-        return Presence.PanelView(_game.Locate(), _read, _power.Policy(), GameLanguage.IsChinese(), _config.Read(KeyName()));
+        return Presence.PanelView(_game.Locate(), _read, _power.Policy(), GameLanguage.IsChinese(), _config.Read(KeyName()), _targets.Policy());
     }
 
     /// <summary>
-    /// A power button: its reply goes to the status line, which also frees the page's buttons, and the panel is
-    /// redrawn so the button shows its new setting at once. The switch itself follows on the next power pass.
+    /// A power or target button: its reply goes to the status line, which also frees the page's buttons, and the panel
+    /// is redrawn so the button shows its new setting at once. A power switch follows on the next power pass.
     /// </summary>
-    private void PressPower(PowerTarget target, long defenseId, PowerMode? mode)
+    private void PressSetting(string what, Func<string> press)
     {
         string message;
 
         try
         {
-            message = _power.Press(target, defenseId, mode);
-            _log($"power {target} {defenseId} {mode?.ToString() ?? "none"}: {message}");
+            message = press();
+            _log($"{what}: {message}");
         }
         catch (Exception ex)
         {
             message = FailedStatus;
-            _log($"power {target} {defenseId} failed: {ex}");
+            _log($"{what} failed: {ex}");
         }
 
         Status(message);
 
         if (_isOpen) PushView();
     }
+
+    private void PressPower(SettingScope scope, long defenseId, PowerMode? mode) =>
+        PressSetting($"power {scope} {defenseId} {mode?.ToString() ?? "none"}", () => _power.Press(scope, defenseId, mode));
+
+    private void PressTarget(SettingScope scope, long defenseId, TargetPriority? priority) =>
+        PressSetting($"target {scope} {defenseId} {priority?.ToString() ?? "none"}", () => _targets.Press(scope, defenseId, priority, (_read() as DefenseRead.Ready)?.Survey));
 
     /// <summary>A Settings tab change: saved to the config, applied at once, and the panel redrawn with it.</summary>
     private void ChangeSetting(SettingChange change)

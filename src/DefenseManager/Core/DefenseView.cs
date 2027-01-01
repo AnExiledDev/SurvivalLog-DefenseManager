@@ -18,15 +18,15 @@ namespace DefenseManager.Core;
 public static class DefenseView
 {
     /// <summary>The view for a read: the defenses, an empty view saying why they could not be read, or null outside a game.</summary>
-    public static string? Of(DefenseRead read, PowerPolicy? power = null, bool isChinese = false, PanelSettings? settings = null) => read switch
+    public static string? Of(DefenseRead read, PowerPolicy? power = null, bool isChinese = false, PanelSettings? settings = null, TargetPolicy? targets = null) => read switch
     {
-        DefenseRead.Ready ready => Build(ready.Survey, power, settings),
+        DefenseRead.Ready ready => Build(ready.Survey, power, settings, targets),
         DefenseRead.NotReady notReady => Empty(NotReadyNote(notReady, isChinese), settings),
         DefenseRead.NoGame => null,
         _ => throw new InvalidOperationException("unknown defense read " + read),
     };
 
-    public static string Build(Survey survey, PowerPolicy? power = null, PanelSettings? settings = null)
+    public static string Build(Survey survey, PowerPolicy? power = null, PanelSettings? settings = null, TargetPolicy? targets = null)
     {
         var budget = MaterialBudget.Of(survey);
         var locked = LockedText(survey);
@@ -35,9 +35,10 @@ public static class DefenseView
 
         return json.AppendHead(note: null, locked, toRepair.Count, survey.Defenses.Count(IsForClearAll))
             .Append(",\"materials\":[").AppendMaterials(survey, budget, toRepair)
-            .Append("],\"defenses\":[").AppendRows(survey, budget, locked is null, power)
+            .Append("],\"defenses\":[").AppendRows(survey, budget, locked is null, power, targets)
             .Append("],\"yard\":").Append(YardJson(survey.Yard))
             .Append(",\"global\":").AppendPowerMode(power?.Global, survey.IsChinese)
+            .Append(",\"globalTarget\":").AppendPriority(targets?.Global, survey.IsChinese)
             .Append(",\"settings\":").AppendSettings(settings)
             .Append(",\"packages\":[").AppendPackages(survey.Packages)
             .Append("],\"kinds\":[").AppendKinds(survey, settings?.AttackRate ?? 1)
@@ -51,7 +52,7 @@ public static class DefenseView
     /// <summary>The panel with no defenses and a note saying why, for when the game could not be read.</summary>
     public static string Empty(string note, PanelSettings? settings = null) =>
         new StringBuilder(1024).AppendHead(note, locked: null, repairAll: 0, clearAll: 0)
-            .Append(",\"materials\":[],\"defenses\":[],\"yard\":null,\"global\":null")
+            .Append(",\"materials\":[],\"defenses\":[],\"yard\":null,\"global\":null,\"globalTarget\":null")
             .Append(",\"settings\":").AppendSettings(settings)
             .Append(",\"packages\":[],\"kinds\":[],\"supplies\":[],\"reloadAll\":0,").Append(NoLayout)
             .Append('}')
@@ -140,7 +141,7 @@ public static class DefenseView
         return json;
     }
 
-    private static StringBuilder AppendRows(this StringBuilder json, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power)
+    private static StringBuilder AppendRows(this StringBuilder json, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power, TargetPolicy? targets)
     {
         var count = 0;
 
@@ -148,7 +149,7 @@ public static class DefenseView
         {
             if (count++ > 0) json.Append(',');
 
-            json.AppendRow(defense, survey, budget, isUnlocked, power);
+            json.AppendRow(defense, survey, budget, isUnlocked, power, targets);
         }
 
         return json;
@@ -158,7 +159,7 @@ public static class DefenseView
     /// One defense, judged on its own against the character's stamina and the materials left after repairs already queued: the row says whether
     /// this one repair would be taken now, not whether it fits in a Repair all round.
     /// </summary>
-    private static StringBuilder AppendRow(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power)
+    private static StringBuilder AppendRow(this StringBuilder json, Defense defense, Survey survey, MaterialBudget budget, bool isUnlocked, PowerPolicy? power, TargetPolicy? targets)
     {
         var repair = RepairCheck.Judge(defense, budget, survey);
         var remove = RemoveCheck.Judge(defense);
@@ -181,6 +182,7 @@ public static class DefenseView
             .Append("],\"canUpgrade\":").AppendFlag(isUnlocked && upgrade is UpgradeVerdict.Allowed)
             .Append(",\"upgradeWhy\":").AppendText(OutcomeMessage.WhyNotUpgrade(upgrade, survey.IsChinese))
             .Append(",\"power\":").AppendPower(defense, power, survey.IsChinese)
+            .Append(",\"target\":").AppendTarget(defense, survey, targets)
             .Append('}');
     }
 
@@ -340,6 +342,29 @@ public static class DefenseView
             .Append('}');
     }
 
+    /// <summary>
+    /// Null for a defense with no choice of who to attack, or with no target settings to show (while they cannot be
+    /// read). "own", "typeOwn" and "typeMode" are as in the power part.
+    /// </summary>
+    private static StringBuilder AppendTarget(this StringBuilder json, Defense defense, Survey survey, TargetPolicy? targets)
+    {
+        if (targets is null || survey.KindOf(defense) is not { PicksTargets: true }) return json.Append("null");
+
+        var key = DefenseKey.Of(defense.ConfigId, defense.Position);
+
+        return json.Append("{\"own\":").AppendText(ConfigName(targets.OwnSetting(key)))
+            .Append(",\"typeOwn\":").AppendText(ConfigName(targets.Settings.TypeSetting(defense.ConfigId)))
+            .Append(",\"typeMode\":").AppendPriority(targets.TypeMode(defense.ConfigId), survey.IsChinese)
+            .Append('}');
+    }
+
+    private static string? ConfigName(TargetPriority? priority) => priority is { } set ? TargetPriorities.ConfigName(set) : null;
+
+    /// <summary>A target choice as its config name and its label, or null.</summary>
+    private static StringBuilder AppendPriority(this StringBuilder json, TargetPriority? priority, bool isChinese) => priority is { } set
+        ? json.Append("{\"name\":").AppendText(TargetPriorities.ConfigName(set)).Append(",\"label\":").AppendText(TargetPriorities.Label(set, isChinese)).Append('}')
+        : json.Append("null");
+
     private static string? ConfigName(PowerMode? mode) => mode is { } set ? PowerModes.ConfigName(set) : null;
 
     /// <summary>A mode as its config name and its label, or null.</summary>
@@ -483,6 +508,7 @@ public static class DefenseView
         : json.Append("{\"key\":").AppendText(settings.Key)
             .Append(",\"layout\":").AppendFlag(settings.LayoutControls)
             .Append(",\"mode\":").AppendText(PowerModes.ConfigName(settings.DefaultMode))
+            .Append(",\"target\":").AppendText(TargetPriorities.ConfigName(settings.DefaultTarget))
             .Append(",\"range\":").Append(Dec(settings.ProximityRange))
             .Append(",\"crawler\":").Append(Dec(settings.CrawlerDodge))
             .Append(",\"armored\":").Append(Dec(settings.ArmoredCrawlerDodge))

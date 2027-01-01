@@ -468,14 +468,14 @@
       "text": "Defense Manager에 오류가 생겼습니다. BepInEx/defense-manager.log를 확인하세요."
     },
     "DefenseManager.Texts.NoSave": {
-      "en": "Power settings are kept per save, and this game has no save yet. Save the game first.",
-      "zh": "供电设置按存档保存，而这局游戏还没有存档。请先保存游戏。",
-      "text": "전력 설정은 세이브마다 따로 저장되는데, 이 게임에는 아직 세이브가 없습니다. 먼저 게임을 저장하세요."
+      "en": "These settings are kept per save, and this game has no save yet. Save the game first.",
+      "zh": "这些设置按存档保存，而这局游戏还没有存档。请先保存游戏。",
+      "text": "이 설정은 세이브마다 따로 저장되는데, 이 게임에는 아직 세이브가 없습니다. 먼저 게임을 저장하세요."
     },
     "DefenseManager.Texts.Unreadable": {
-      "en": "The power settings file could not be read, so nothing was changed. See BepInEx/defense-manager.log.",
-      "zh": "无法读取供电设置文件，因此没有做任何更改。详见 BepInEx/defense-manager.log。",
-      "text": "전력 설정 파일을 읽을 수 없어 아무것도 바꾸지 않았습니다. BepInEx/defense-manager.log를 확인하세요."
+      "en": "The settings file could not be read, so nothing was changed. See BepInEx/defense-manager.log.",
+      "zh": "无法读取设置文件，因此没有做任何更改。详见 BepInEx/defense-manager.log。",
+      "text": "설정 파일을 읽을 수 없어 아무것도 바꾸지 않았습니다. BepInEx/defense-manager.log를 확인하세요."
     },
     "DefenseManager.Texts.NoGame": {
       "en": "Load a game first.",
@@ -486,6 +486,11 @@
       "en": "That defense has no power switch.",
       "zh": "这个防御设施没有电源开关。",
       "text": "그 방어 시설에는 전원 스위치가 없습니다."
+    },
+    "DefenseManager.Texts.NoTargets": {
+      "en": "You can't choose targets for that defense.",
+      "zh": "这个防御设施不能选择攻击目标。",
+      "text": "그 방어 시설은 공격 대상을 고를 수 없습니다."
     },
     "DefenseManager.Texts.NotSaved": {
       "en": "The setting couldn't be saved to the file, so it only lasts until you close the game.",
@@ -531,6 +536,31 @@
       "en": "Default",
       "zh": "默认",
       "text": "기본"
+    },
+    "DefenseManager.Texts.NearestFirst": {
+      "en": "Nearest first",
+      "zh": "优先最近",
+      "text": "가까운 적 우선"
+    },
+    "DefenseManager.Texts.CrawlersFirst": {
+      "en": "Crawlers first",
+      "zh": "优先爬行者",
+      "text": "기어다니는 좀비 우선"
+    },
+    "DefenseManager.Texts.BiggestFirst": {
+      "en": "Biggest first",
+      "zh": "优先最大",
+      "text": "큰 적 우선"
+    },
+    "DefenseManager.Texts.WeakestFirst": {
+      "en": "Weakest first",
+      "zh": "优先残血",
+      "text": "약해진 적 우선"
+    },
+    "DefenseManager.Texts.FastestFirst": {
+      "en": "Fastest first",
+      "zh": "优先最快",
+      "text": "빠른 적 우선"
     },
     "DefenseManager.Texts.Saved": {
       "en": "Setting saved.",
@@ -1017,10 +1047,40 @@
       "zh": "还没有用电的防御设施。",
       "text": "아직 전기 방어 시설이 없습니다."
     },
+    "DefenseManager.Texts.Page.tabTargets": {
+      "en": "Targets",
+      "zh": "目标",
+      "text": "공격 대상"
+    },
+    "DefenseManager.Texts.Page.targetNote": {
+      "en": "Who a defense attacks first when more than one zombie is in range. Biggest first goes by full health, Weakest first by the health a zombie has left. Default: the game picks, and a gun goes by the button in its own menu. A zombie you mark for a gun by hand always goes first.",
+      "zh": "射程内有多只丧尸时，防御设施先攻击谁。「优先最大」看血量上限，「优先残血」看剩余血量。「默认」由游戏决定，武器按它自己菜单里的按钮来选。你手动为武器指定的丧尸始终最优先。",
+      "text": "사거리 안에 좀비가 여럿일 때 방어 시설이 누구를 먼저 공격할지 정합니다. 큰 적 우선은 최대 체력, 약해진 적 우선은 남은 체력을 봅니다. 기본: 게임이 고르며, 무기는 자체 메뉴의 버튼 설정을 따릅니다. 무기에 직접 지정한 좀비는 항상 먼저 공격합니다."
+    },
+    "DefenseManager.Texts.Page.noTargetTypes": {
+      "en": "No defenses that can choose a target yet.",
+      "zh": "还没有可以选择目标的防御设施。",
+      "text": "공격 대상을 고를 수 있는 방어 시설이 아직 없습니다."
+    },
+    "DefenseManager.Texts.Page.noneOwnTarget": {
+      "en": "None. Click a defense on the Yard tab to choose its targets.",
+      "zh": "无。在「空地」标签中点击防御设施即可选择它的目标。",
+      "text": "없습니다. 마당 탭에서 방어 시설을 클릭하면 공격 대상을 고를 수 있습니다."
+    },
+    "DefenseManager.Texts.Page.setTarget": {
+      "en": "Default target",
+      "zh": "默认目标",
+      "text": "기본 공격 대상"
+    },
+    "DefenseManager.Texts.Page.setTargetDesc": {
+      "en": "Who defenses with no target setting of their own attack first.",
+      "zh": "没有单独设置目标的防御设施先攻击谁。",
+      "text": "공격 대상을 따로 설정하지 않은 방어 시설이 먼저 공격하는 좀비입니다."
+    },
     "DefenseManager.Texts.Page.powerNote": {
       "en": "Wave only: on during waves and while zombies are at the base. Proximity: on while a zombie is in range. Always on: never turns off. Default: the mod leaves it alone.",
       "zh": "仅尸潮：尸潮期间以及基地有丧尸时开启。丧尸靠近：有丧尸在范围内时开启。常开：始终开启。默认：本模组不管它。",
-      "text": "웨이브만: 웨이브 중이거나 좀비가 기지에 있을 때 켜집니다. 접근 시: 좀비가 범위 안에 있을 때 켜집니다. 항상 켬: 절대 꺼지지 않습니다. 기본값: 모드가 건드리지 않습니다."
+      "text": "웨이브만: 웨이브 중이거나 좀비가 기지에 있을 때 켜집니다. 접근 시: 좀비가 범위 안에 있을 때 켜집니다. 항상 켬: 절대 꺼지지 않습니다. 기본: 모드가 건드리지 않습니다."
     },
     "DefenseManager.Texts.Page.setControls": {
       "en": "Controls",
@@ -1509,6 +1569,11 @@
       "en": "How often defense devices strike: 2 strikes twice as often, 0.5 half as often, 1 is the normal rate. Each strike of a powered device uses power, so a higher rate also uses more power. 1 by default, from 0.25 to 10.",
       "zh": "防御设施攻击的频率：2 为两倍频率，0.5 为一半，1 为正常速度。用电的防御设施每次攻击都耗电，所以频率越高耗电越多。默认 1，可设为 0.25 到 10。",
       "text": "방어 장치가 공격하는 빈도입니다. 2면 두 배로 자주, 0.5면 절반만큼 공격하고, 1이 보통 속도입니다. 전기 장치는 공격할 때마다 전력을 쓰므로 속도를 높이면 전력도 더 씁니다. 기본값은 1, 범위는 0.25부터 10까지입니다."
+    },
+    "DefenseManager.config.Combat.DefaultTarget": {
+      "en": "Who a defense attacks first when neither the defense nor its type has a target of its own in the Defense Manager panel. Default: the game picks, and a gun goes by the button in its own menu. Nearest: the closest zombie. Crawlers: crawlers before anything that walks. Biggest: the highest full health. Weakest: the least health left. Fastest: the quickest. A zombie you mark for a gun by hand always goes first.",
+      "zh": "防御设施及其类型都没有单独设置目标（在 Defense Manager 面板中设置）时先攻击谁。Default：由游戏决定，武器按它自己菜单里的按钮来选。Nearest：最近的丧尸。Crawlers：先打爬行者，再打其他丧尸。Biggest：血量上限最高的。Weakest：剩余血量最少的。Fastest：移动最快的。你手动为武器指定的丧尸始终最优先。",
+      "text": "방어 시설과 그 종류 모두 Defense Manager 패널에 공격 대상 설정이 없을 때 먼저 공격할 좀비입니다. Default: 게임이 고르며, 무기는 자체 메뉴의 버튼 설정을 따릅니다. Nearest: 가장 가까운 좀비. Crawlers: 기어다니는 좀비를 다른 좀비보다 먼저. Biggest: 최대 체력이 가장 높은 좀비. Weakest: 남은 체력이 가장 적은 좀비. Fastest: 가장 빠른 좀비. 무기에 직접 지정한 좀비는 항상 먼저 공격합니다."
     },
     "DefenseManager.config.Combat.AllowDuringWaves": {
       "en": "Let defenses be repaired, removed, installed and moved while a zombie wave is on. The base game locks all of these until the wave ends. Off by default. Robot repairs and expeditions still wait for the wave to end.",

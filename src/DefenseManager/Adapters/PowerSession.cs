@@ -94,7 +94,7 @@ internal sealed class PowerSession
     }
 
     /// <summary>A power button press: the setting becomes the mode picked (null for none) and the reply says what it is now.</summary>
-    public string Press(PowerTarget target, long defenseId, PowerMode? mode)
+    public string Press(SettingScope target, long defenseId, PowerMode? mode)
     {
         Policy();
 

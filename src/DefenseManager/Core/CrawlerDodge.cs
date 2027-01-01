@@ -18,6 +18,8 @@ public sealed record CrawlerDodge(float Crawler, float ArmoredCrawler)
     private const int CrawlerId = 9109;
     private const int ArmoredCrawlerId = 9110;
 
+    public static bool IsCrawler(int zombieTypeId) => zombieTypeId is OldCrawlerId or CrawlerId or ArmoredCrawlerId;
+
     /// <summary>
     /// The game's dodge rules ("zombie:device:chance" entries split by ';') with every crawler's chance replaced by
     /// the player's, except where the player's is the game's (<see cref="GameChance"/>). Other zombies' rules and

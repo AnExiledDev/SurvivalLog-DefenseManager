@@ -187,7 +187,7 @@ public sealed class PowerControl
 
         _checkedPolicy = policy;
 
-        return _leavesAllToGame = policy.LeavesAllToGame();
+        return _leavesAllToGame = policy.IsAll(PowerMode.GameDefault);
     }
 
     private void Follow(GameLoad load)

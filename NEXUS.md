@@ -1,5 +1,5 @@
 Name: Defense Manager
-Summary: Repair every damaged trap and barricade in one press, clear all the broken ones in another, or handle them one by one on a grid of your yard, in a panel opened from a HUD button. Electrical defenses switch on only when zombies show up, crawlers can be hit by the chainsaw, and an option lets you buy squares and move defenses from the panel.
+Summary: Repair every damaged trap and barricade in one press, clear all the broken ones in another, or handle them one by one on a grid of your yard, in a panel opened from a HUD button. Electrical defenses switch on only when zombies show up, you choose who each gun shoots first, and an option lets you buy squares and move defenses from the panel.
 
 Description (BBCode):
 [center][img]https://sldb.core-directive.com/media/save/2-changes-stay.png[/img][/center]
@@ -11,7 +11,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Repair all[/b]: queues a repair for every damaged defense your materials cover, nearest first.[/*]
 [*][b]Clear all broken[/b]: queues the removal of every broken defense. One you already queued for repair is kept.[/*]
 [*][b]Your yard as a grid[/b]: every square of the yard, row by row out from the house, with each defense on its square, colored by its state. A defense that covers more than one square shows on each of them. Squares you have not unlocked show their Survival Points price.[/*]
-[*][b]Click to act[/b]: click a defense for its condition, repair cost, Repair and Remove, and its power mode. Click a row number and [b]Repair row[/b] repairs everything in that row.[/*]
+[*][b]Click to act[/b]: click a defense for its condition, repair cost, Repair and Remove, its power mode and its targets. Click a row number and [b]Repair row[/b] repairs everything in that row.[/*]
 [*][b]Ammo[/b]: a defense that takes ammo or fuel shows how much is left and has a [b]Reload[/b] button. [b]Reload all[/b] fills every one you have ammo for, during waves too.[/*]
 [*][b]Upgrades and stats[/b]: see each defense's attack, range and other numbers beside those of the next level, what the upgrade costs, and queue it with [b]Upgrade[/b].[/*]
 [*][b]All defenses tab[/b]: every defense grouped by type, with a search box and filters such as Needs repair, Low on ammo and Can be upgraded.[/*]
@@ -28,7 +28,8 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [*][b]Uses your action queue[/b]: repairs and removals join the end of your action queue, so the actions you queued yourself run first.[/*]
 [*][b]Power modes[/b]: electrical defenses are switched for you. [b]Wave only[/b] keeps them on during waves and while zombies are at the base, and off the rest of the time. [b]Proximity[/b] turns them on while a zombie is in range (15 m by default), and off after 10 game minutes with none. [b]Always on[/b] keeps them on. [b]Default[/b] leaves them to the game's power switch.[/*]
 [*][b]Per defense, per type, or for all[/b]: pick a mode for one defense when you click it, or for every defense of a type on the [b]Power[/b] tab. Anything without a setting follows its type, and a type without one follows the global mode (Wave only unless you change it). A defense you upgrade keeps its own setting.[/*]
-[*][b]Settings tab[/b]: change the Layout screen buttons, the global power mode, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the Unlocks right in the panel.[/*]
+[*][b]Targets[/b]: choose who a defense attacks first when several zombies are in range: nearest, crawlers, biggest, weakest or fastest. Set it for one defense, for a type on the [b]Targets[/b] tab, or for all of them. It works for guns and for anything else that can only hit a few zombies at a time. Everything starts on Default, where the game picks.[/*]
+[*][b]Settings tab[/b]: change the Layout screen buttons, the global power mode, the default target, the Proximity range, the crawler dodge chances, the device attack rate, Work during waves, Buy and move from the panel and the Unlocks right in the panel.[/*]
 [*][b]Crawlers can be hit by the chainsaw[/b]: in the base game crawlers always dodge the Mechanical Chainsaw and the High-Speed Chainsaw. Set the chance for each kind of crawler in the settings. At 0.25 they dodge it only a quarter of the time. The default is 100%, the same as the base game.[/*]
 [*][b]UI size[/b]: with Exiled's Toolkit 0.51.0 or newer, its UI size setting draws the panel bigger or smaller, as far as it still fits on the screen. With 0.11.0 or newer, Defense Manager's UiScale setting can set a size for this mod alone.[/*]
 [/list]
@@ -39,7 +40,7 @@ Keeping your outdoor defenses up means walking to each one and clicking through 
 [/list]
 The panel key is unbound by default: the HUD button opens the panel. Set PanelKey in the config to open it from the keyboard too. It does nothing while you type in a text box. The game's hotkeys are off while the panel is open.
 
-With the Unlocks off, the mod writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves. Power settings are kept outside the save, for each save, in [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down. You can remove it at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
+With the Unlocks off, the mod writes nothing into your save file. The Unlocks add the game's normal unlocks to the run, which the game saves. Power and target settings are kept outside the save, for each save, in [font=Courier New]com.dev.survivallog.defensemanager.power.txt[/font] and [font=Courier New]com.dev.survivallog.defensemanager.targets.txt[/font] in [font=Courier New]BepInEx\config[/font]. The repairs, reloads, upgrades and removals it queues are real: they use your materials and take defenses down. You can remove it at any time. Your defenses stay as they are, and each electrical defense keeps the power state the mod last switched it to, because the game saves that switch.
 
 Works in English, Chinese, Korean, Japanese, Russian, French and Spanish. Korean, Japanese, Russian, French and Spanish are machine translations. The game has no French pack, so to get French, pick it in the Toolkit's Language setting.
 
@@ -58,7 +59,8 @@ Works in English, Chinese, Korean, Japanese, Russian, French and Spanish. Korean
 [*]A defense in any mode but Default is switched back if you flip its power by hand. Set it to Default to switch it yourself.[/*]
 [*]Nothing is switched while the Layout screen is open. Power settings are kept per save, so a new game is only switched once it has been saved.[/*]
 [*]Repairing an electrical defense makes the game switch it on, which costs one tick of power even when its mode has the mod switch it off again straight after.[/*]
-[*]Power settings belong to a save file. A game that carries on under a new save file name, such as after an ending or in endless mode, starts with no defense or type settings of its own.[/*]
+[*]A target you pick here beats the Nearest First / Biggest First button in a gun's own menu. Leave the gun on Default to use that button. A zombie you mark by hand always goes first.[/*]
+[*]Power and target settings belong to a save file, and target settings do nothing in a new game until it has been saved once. A game that carries on under a new save file name, such as after an ending or in endless mode, starts with no defense or type settings of its own.[/*]
 [/list]
 
 [center][img]https://sldb.core-directive.com/img/mods-banner.jpg[/img]
@@ -66,7 +68,7 @@ Works in English, Chinese, Korean, Japanese, Russian, French and Spanish. Korean
 
 [size=5]Requirements[/size]
 [list]
-[*]Survival Log 1.3.25706. A game update can break it until the mod is updated.[/*]
+[*]Survival Log 1.3.26018. A game update can break it until the mod is updated.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]. Install it first.[/*]
 [*]Optional: [url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 or newer, to install defenses straight from the bank.[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.51.0 or newer. Defense Manager does not load without it. It keeps the panel key quiet while you type, shows results as toasts while the panel is closed, applies settings changed on the Mod Manager's Mods screen without a restart, and its UI size setting sizes the panel.[/*]
@@ -105,7 +107,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*][b]全部修理[/b]：为材料够用的每个受损防御设施排队修理，最近的优先。[/*]
 [*][b]清除全部损毁[/b]：为每个损毁的防御设施排队拆除。已经排队修理的会保留。[/*]
 [*][b]空地网格[/b]：按从房子往外一行一行显示空地的每个格子，每个防御设施放在它所在的格子上，颜色表示它的状态。占多个格子的防御设施会显示在它占的每个格子上。还没解锁的格子会显示它的生存点价格。[/*]
-[*][b]点击即可操作[/b]：点击防御设施可查看耐久、修理费用、「修理」和「拆除」以及供电模式。点击行号后，「修理第 n 行」会修理这一行的全部防御设施。[/*]
+[*][b]点击即可操作[/b]：点击防御设施可查看耐久、修理费用、「修理」和「拆除」、供电模式以及攻击目标。点击行号后，「修理第 n 行」会修理这一行的全部防御设施。[/*]
 [*][b]弹药[/b]：需要弹药或燃料的防御设施会显示剩余数量，并有「装填」按钮。「全部装填」会为弹药够用的每个防御设施装填，尸潮期间也可以。[/*]
 [*][b]升级和属性[/b]：并排显示每个防御设施现在和下一级的攻击、范围等数值，以及升级所需的材料。点「升级」即可排队升级。[/*]
 [*][b]「全部防御设施」标签页[/b]：按类型列出每个防御设施，可以搜索，也可以按「需要修理」「弹药不足」「可升级」等条件筛选。[/*]
@@ -122,7 +124,8 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*][b]使用你的行动队列[/b]：修理和拆除会排到你的行动队列末尾，你自己排好的行动先执行。[/*]
 [*][b]供电模式[/b]：模组会替你切换电力防御设施。[b]仅尸潮[/b]在尸潮期间和基地有丧尸时开启，其余时间关闭。[b]丧尸靠近[/b]在有丧尸进入范围（默认 15 米）时开启，连续 10 分钟游戏时间没有丧尸后关闭。[b]常开[/b]一直开启。[b]默认[/b]交给游戏的电源开关。[/*]
 [*][b]单个、同类或全部[/b]：点击防御设施可以单独设置它的模式，在「供电」标签页可以设置同类的全部。没有单独设置的跟随它的类型，类型也没有设置的跟随全局模式（默认是仅尸潮）。升级后的防御设施会保留它单独的设置。[/*]
-[*][b]「设置」标签页[/b]：直接在面板里修改「规划模式」界面按钮、全局供电模式、靠近触发的范围、爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」「在面板中购买和移动」和三个提前解锁选项。[/*]
+[*][b]攻击目标[/b]：范围内有多个丧尸时，可以选择防御设施先攻击谁：最近的、爬行者、最大的、残血的或最快的。可以单独设置，在「目标」标签页按类型设置，也可以一次设置全部。适用于枪械，以及每次只能打到几个丧尸的防御设施。一开始全部是「默认」，由游戏决定。[/*]
+[*][b]「设置」标签页[/b]：直接在面板里修改「规划模式」界面按钮、全局供电模式、默认目标、靠近触发的范围、爬行者闪避概率、防御设施攻击频率、「尸潮期间操作」「在面板中购买和移动」和三个提前解锁选项。[/*]
 [*][b]电锯能打到爬行者[/b]：不装模组时，爬行者总能闪避「机械电锯」和「高速电锯」。每种爬行者的闪避概率都可以在设置里调整：设为 0.25 则只有四分之一的时间能闪避。默认是 100%，和不装模组时一样。[/*]
 [*][b]界面大小[/b]：安装 Exiled's Toolkit 0.51.0 或更新版本后，可以用它的界面大小设置放大或缩小面板，最大放到面板仍能完整显示在屏幕上为止。0.11.0 或更新版本还可以用 Defense Manager 的 UiScale 设置单独调整本模组的大小。[/*]
 [/list]
@@ -133,7 +136,7 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [/list]
 面板按键默认不绑定，用 HUD 按钮打开面板。在配置中设置 PanelKey 后也可以用键盘打开。在输入框里打字时按键不起作用。面板打开时游戏的快捷键不起作用。
 
-关闭提前解锁选项时，模组不会往存档里写入任何数据。提前解锁会把游戏正常的解锁内容加入本局，由游戏保存。供电设置不在存档里，而是按存档分别保存在 [font=Courier New]BepInEx\config\com.dev.survivallog.defensemanager.power.txt[/font]。它排队的修理、装填、升级和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。你可以随时移除它。防御设施保持原样，每个电力防御设施会保持模组最后一次切换的供电状态，因为游戏会保存这个开关。
+关闭提前解锁选项时，模组不会往存档里写入任何数据。提前解锁会把游戏正常的解锁内容加入本局，由游戏保存。供电和目标设置不在存档里，而是按存档分别保存在 [font=Courier New]BepInEx\config[/font] 里的 [font=Courier New]com.dev.survivallog.defensemanager.power.txt[/font] 和 [font=Courier New]com.dev.survivallog.defensemanager.targets.txt[/font]。它排队的修理、装填、升级和拆除都是真实的：会消耗你的材料，也会拆掉防御设施。你可以随时移除它。防御设施保持原样，每个电力防御设施会保持模组最后一次切换的供电状态，因为游戏会保存这个开关。
 
 支持英文、中文、韩文、日文、俄文、法文和西班牙文。韩文、日文、俄文、法文和西班牙文是机器翻译。游戏没有法语翻译包，想用法语请在 Toolkit 的「Language」设置中选择。
 
@@ -152,14 +155,15 @@ Open source under MIT: [url=https://github.com/AnExiledDev/SurvivalLog-DefenseMa
 [*]除「默认」以外的模式下，你手动切换防御设施的电源后，模组会把它切换回来。想自己切换的话，把它设为「默认」。[/*]
 [*]「规划模式」界面打开时不会切换任何东西。供电设置按存档保存，所以新游戏要先保存一次才会开始切换。[/*]
 [*]修理电力防御设施时游戏会把它打开，即使它的模式随后让模组马上关闭它，也会消耗一次电量。[/*]
-[*]供电设置属于某个存档文件。以新存档文件名继续的游戏（例如结局之后或无尽模式）开始时没有任何单个或类型设置。[/*]
+[*]在这里选的目标优先于武器自己菜单里的「优先最近」/「优先最大」按钮。想用那个按钮，就让武器保持「默认」。你手动指定的丧尸始终最优先。[/*]
+[*]供电和目标设置属于某个存档文件，新游戏要先保存一次，目标设置才会生效。以新存档文件名继续的游戏（例如结局之后或无尽模式）开始时没有任何单个或类型设置。[/*]
 [/list]
 
 [url=https://www.nexusmods.com/survivallog/mods/73]获取 Mod Manager[/url]，在游戏里设置所有模组。[url=https://sldb.core-directive.com/zh/]打开 Survival Log 维基[/url]，物品、配方、地图一查就有。
 
 [size=5]前置要求[/size]
 [list]
-[*]Survival Log 1.3.25706。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
+[*]Survival Log 1.3.26018。游戏更新后模组可能暂时失效，直到模组更新为止。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/12]BepInEx for Survival Log[/url]，请先安装。[/*]
 [*]可选：[url=https://www.nexusmods.com/survivallog/mods/79]Package Bank[/url] 0.5.0 或更新版本，用来直接从仓库安装防御设施。[/*]
 [*][url=https://www.nexusmods.com/survivallog/mods/61]Exiled's Toolkit[/url] 0.51.0 或更新版本。没有它本模组不会加载。打字时它让面板按键不起作用，面板关闭时它把结果显示为弹出通知，它还让在 Mod Manager 的「模组」界面改动的设置无需重启即可生效。它的界面大小设置也能调整面板的大小。[/*]

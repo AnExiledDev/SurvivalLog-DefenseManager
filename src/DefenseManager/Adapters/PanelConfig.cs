@@ -23,6 +23,7 @@ internal sealed class PanelConfig
     private readonly ConfigEntry<bool> _windowUnlocks;
     private readonly ConfigEntry<bool> _fortificationUnlocks;
     private readonly ConfigEntry<bool> _layoutActions;
+    private readonly ConfigEntry<string> _defaultTarget;
 
     public PanelConfig(
         ConfigEntry<KeyCode> panelKey,
@@ -36,7 +37,8 @@ internal sealed class PanelConfig
         ConfigEntry<bool> doorUnlocks,
         ConfigEntry<bool> windowUnlocks,
         ConfigEntry<bool> fortificationUnlocks,
-        ConfigEntry<bool> layoutActions)
+        ConfigEntry<bool> layoutActions,
+        ConfigEntry<string> defaultTarget)
     {
         _panelKey = panelKey;
         _layoutControls = layoutControls;
@@ -50,12 +52,15 @@ internal sealed class PanelConfig
         _windowUnlocks = windowUnlocks;
         _fortificationUnlocks = fortificationUnlocks;
         _layoutActions = layoutActions;
+        _defaultTarget = defaultTarget;
     }
 
-    /// <summary>Set by the plugin: puts the controls, power, dodge, attack rate, wave and unlock values in use, as at start-up.</summary>
+    /// <summary>Set by the plugin: puts the controls, power, targets, dodge, attack rate, wave and unlock values in use, as at start-up.</summary>
     public Action ApplyControls { get; set; } = () => { };
 
     public Action ApplyPower { get; set; } = () => { };
+
+    public Action ApplyTargets { get; set; } = () => { };
 
     public Action ApplyDodge { get; set; } = () => { };
 
@@ -72,6 +77,8 @@ internal sealed class PanelConfig
     public bool LayoutControls => _layoutControls.Value;
 
     public PowerMode DefaultMode => PowerModes.Parse(_defaultMode.Value) ?? PowerMode.WaveOnly;
+
+    public TargetPriority DefaultTarget => TargetPriorities.Parse(_defaultTarget.Value) ?? TargetPriority.GameDefault;
 
     public float ProximityRange => _proximityRange.Value;
 
@@ -97,7 +104,8 @@ internal sealed class PanelConfig
         _doorUnlocks.Value,
         _windowUnlocks.Value,
         _fortificationUnlocks.Value,
-        _layoutActions.Value);
+        _layoutActions.Value,
+        DefaultTarget);
 
     /// <summary>Saves the change, puts it in use and returns the status line for it.</summary>
     public string Apply(SettingChange change, bool isChinese)
@@ -111,6 +119,10 @@ internal sealed class PanelConfig
             case SettingChange.DefaultMode mode:
                 _defaultMode.Value = PowerModes.ConfigName(mode.Mode);
                 ApplyPower();
+                break;
+            case SettingChange.DefaultTarget target:
+                _defaultTarget.Value = TargetPriorities.ConfigName(target.Priority);
+                ApplyTargets();
                 break;
             case SettingChange.ProximityRange range:
                 _proximityRange.Value = range.Meters;

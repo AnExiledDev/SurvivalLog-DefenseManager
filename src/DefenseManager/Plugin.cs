@@ -19,8 +19,9 @@ namespace DefenseManager;
 public sealed class Plugin : BasePlugin
 {
     private const string Guid = "com.dev.survivallog.defensemanager";
-    private const string Version = "0.13.2";
+    private const string Version = "0.14.0";
     private const string PowerFileName = Guid + ".power.txt";
+    private const string TargetFileName = Guid + ".targets.txt";
 
     /// <summary>Exiled's Toolkit: its shared helpers, toasts, live settings, UI size and typing check all come from it.</summary>
     private const string ToolkitGuid = "com.dev.survivallog.exiledtoolkit";
@@ -49,6 +50,10 @@ public sealed class Plugin : BasePlugin
             "How close, in meters, a living zombie must come to turn on a defense set to Proximity. Measured along the ground, so height does not count. 15 by default, from 1 to 100.\n" +
             "设为 Proximity 的防御设施在活着的丧尸进入多少米范围内时开启。按地面水平距离计算，不计高度。默认 15，可设为 1 到 100。",
             new AcceptableValueRange<float>(1f, 100f)));
+        var defaultTargetName = Config.Bind("Combat", "DefaultTarget", TargetPriorities.ConfigName(TargetPriority.GameDefault), new ConfigDescription(
+            "Who a defense attacks first when neither the defense nor its type has a target of its own in the Defense Manager panel. Default: the game picks, and a gun goes by the button in its own menu. Nearest: the closest zombie. Crawlers: crawlers before anything that walks. Biggest: the highest full health. Weakest: the least health left. Fastest: the quickest. A zombie you mark for a gun by hand always goes first.\n" +
+            "防御设施及其类型都没有单独设置目标（在 Defense Manager 面板中设置）时先攻击谁。Default：由游戏决定，武器按它自己菜单里的按钮来选。Nearest：最近的丧尸。Crawlers：先打爬行者，再打其他丧尸。Biggest：血量上限最高的。Weakest：剩余血量最少的。Fastest：移动最快的。你手动为武器指定的丧尸始终最优先。",
+            new AcceptableValueList<string>(TargetPriorities.ConfigNames), WorldRule.Tag));
         var crawlerDodge = Config.Bind("Combat", "CrawlerDodgeChance", CrawlerDodge.GameChance, new ConfigDescription(
             "Chance that a Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw, from 0 (every hit lands) to 1 (never hit). In the base game it is 1, so those blades never hit crawlers. The default is 1, which changes nothing. At 0.25, 3 hits in 4 land.\n" +
             "「爬行者丧尸」闪避「机械电锯」和「高速电锯」攻击的概率，0（每次都命中）到 1（永远打不到）。不装模组时为 1，这两种电锯完全打不到爬行者。默认 1，即不做改动。设为 0.25 则 4 次攻击有 3 次命中。",
@@ -82,16 +87,20 @@ public sealed class Plugin : BasePlugin
             "允许在面板的「空地」标签中用生存点购买格子、把防御设施移动到别的格子，以及取消计划中的安装和移动。这些和游戏的「规划模式」使用同一个计划队列，所以「规划模式」里也会显示。游戏的检查照常生效：格子需要的防御等级、所需的生存点，以及尸潮期间不能购买或移动（开启 AllowDuringWaves 后可以）。默认关闭。");
         var log = new ModLog(Log, LogFileName);
         var hooks = new PatchKit(new Harmony(Guid), log.Write);
-        var powerSlot = new PowerSlot(new PowerFileOnDisk(Path.Combine(Paths.ConfigPath, PowerFileName), log.Write));
+        var powerSlot = new PowerSlot(new SettingsFileOnDisk("power", Path.Combine(Paths.ConfigPath, PowerFileName), log.Write));
+        var targetSlot = new TargetSlot(new SettingsFileOnDisk("target", Path.Combine(Paths.ConfigPath, TargetFileName), log.Write));
         var parts = new DefenseParts(log.Write);
-        var power = new PowerSession(new GamePower(log.Write, parts), powerSlot, log.Write);
-        var config = new PanelConfig(panelKey, layoutControls, defaultModeName, proximityRange, crawlerDodge, armoredCrawlerDodge, attackRateEntry, allowDuringWaves, doorUnlocks, windowUnlocks, fortificationUnlocks, layoutActions);
-        var session = new DefenseSession(new GameDefenses(log.Write, parts), power, new DefensePage(log.Write), config, log.Write);
+        var gamePower = new GamePower(log.Write, parts);
+        var power = new PowerSession(gamePower, powerSlot, log.Write);
+        var targets = new TargetSession(targetSlot, gamePower.Upgrades, log.Write);
+        var config = new PanelConfig(panelKey, layoutControls, defaultModeName, proximityRange, crawlerDodge, armoredCrawlerDodge, attackRateEntry, allowDuringWaves, doorUnlocks, windowUnlocks, fortificationUnlocks, layoutActions, defaultTargetName);
+        var session = new DefenseSession(new GameDefenses(log.Write, parts), power, targets, new DefensePage(log.Write), config, log.Write);
 
         log.Write($"===== Defense Manager {Version} started, device attack rate {DeviceAttackRate.From(attackRateEntry.Value).Value}");
         DodgeRulesPatch.Apply(hooks, log.Write);
         AttackRatePatch.Apply(hooks, log.Write);
         WaveLockPatch.Apply(hooks, log.Write);
+        TargetPatch.Apply(hooks, targets);
 
         var unlocks = new UnlockSession(log.Write, UnlockSession.HookStart(hooks));
 
@@ -104,6 +113,11 @@ public sealed class Plugin : BasePlugin
         {
             power.Use(config.DefaultMode, config.ProximityRange);
             log.Write($"power default {PowerModes.ConfigName(config.DefaultMode)}, proximity range {config.ProximityRange} m");
+        };
+        config.ApplyTargets = () =>
+        {
+            targets.Use(config.DefaultTarget);
+            log.Write($"default target {TargetPriorities.ConfigName(config.DefaultTarget)}");
         };
         config.ApplyDodge = () => DodgeRulesPatch.Use(config.Dodge);
         config.ApplyRate = () => AttackRatePatch.Use(config.AttackRate);
@@ -122,6 +136,7 @@ public sealed class Plugin : BasePlugin
         LiveSettings.Watch(config.ApplyControls, panelKey, layoutControls);
         LiveSettings.Watch(config.ApplyActions, layoutActions);
         LiveSettings.Watch(config.ApplyPower, defaultModeName, proximityRange);
+        LiveSettings.Watch(config.ApplyTargets, defaultTargetName);
         LiveSettings.Watch(config.ApplyDodge, crawlerDodge, armoredCrawlerDodge);
         LiveSettings.Watch(config.ApplyRate, attackRateEntry);
         LiveSettings.Watch(config.ApplyWaveWork, allowDuringWaves);

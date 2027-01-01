@@ -40,10 +40,13 @@ The defense and type settings belong to a save file. A game that carries on unde
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `DefaultTarget` | `Default` | Who a defense attacks first when neither the defense nor its type has a target of its own in the panel. `Default`: the game picks, and a gun goes by the button in its own menu. `Nearest`: the closest zombie. `Crawlers`: crawlers before anything that walks. `Biggest`: the highest full health. `Weakest`: the least health left. `Fastest`: the quickest. A zombie you mark for a gun by hand always goes first. |
 | `CrawlerDodgeChance` | `1` | Chance that a Crawler Zombie dodges a hit from the Mechanical Chainsaw or the High-Speed Chainsaw, from 0 (every hit lands) to 1 (never hit). In the base game it is 1, so those blades never hit crawlers. The default is `1`, which changes nothing. At `0.25`, 3 hits in 4 land. |
 | `ArmoredCrawlerDodgeChance` | `1` | The same for the Armored Crawler Zombie. |
 | `AllowDuringWaves` | `false` | Lets defenses be repaired, removed, installed and moved while a zombie wave is on, from the panel and from the game's menus and Layout screen. The base game locks all of these until the wave ends. Robot repairs and expeditions still wait for the wave to end. |
 | `DeviceAttackRate` | `1` | How often defense devices strike: 2 strikes twice as often, 0.5 half as often, 1 is the normal rate. From 0.25 to 10. A powered device uses power on every strike, so a higher rate uses more power. Devices already built change to a new rate at once. |
+
+A defense's own target wins over its type's, and a type's target wins over `DefaultTarget`. Pick them in the panel: click a defense on the yard grid, or use the Targets tab for a type. They are kept for each save in `BepInEx\config\com.dev.survivallog.defensemanager.targets.txt`, which the mod writes. Edit it only while the game is closed, or delete it to clear them all.
 
 ## Unlocks
 

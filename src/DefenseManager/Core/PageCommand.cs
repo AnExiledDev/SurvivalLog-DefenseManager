@@ -5,14 +5,14 @@ namespace DefenseManager.Core;
 
 /// <summary>
 /// What the panel and HUD button scripts ask for. They send "slmod|defensemanager|" followed by a verb and its
-/// arguments (a defense id, a row, a yard square and a packed defense, a power mode, a setting and its value); anything else parses to Unknown so it can
+/// arguments (a defense id, a row, a yard square and a packed defense, a power mode or a target, a setting and its value); anything else parses to Unknown so it can
 /// be logged rather than acted on (the script's "diag|..." notes land there on purpose).
 /// </summary>
 public abstract record PageCommand
 {
     public const string Prefix = "slmod|defensemanager|";
 
-    /// <summary>What the page sends for "no setting of its own" in place of a power mode's name.</summary>
+    /// <summary>What the page sends for "no setting of its own" in place of a power mode's or a target's name.</summary>
     public const string NoMode = "none";
 
     private PageCommand()
@@ -59,6 +59,12 @@ public abstract record PageCommand
     /// <summary>A power mode picked for every defense of that defense's type; null lets the type follow the global default.</summary>
     public sealed record PowerType(long DefenseId, PowerMode? Mode) : PageCommand;
 
+    /// <summary>Who that one defense attacks first; null lets it follow its type.</summary>
+    public sealed record Target(long DefenseId, TargetPriority? Priority) : PageCommand;
+
+    /// <summary>Who every defense of that defense's type attacks first; null lets the type follow the global default.</summary>
+    public sealed record TargetType(long DefenseId, TargetPriority? Priority) : PageCommand;
+
     /// <summary>A change on the panel's Settings tab.</summary>
     public sealed record Setting(SettingChange Change) : PageCommand;
 
@@ -104,6 +110,8 @@ public abstract record PageCommand
             ("cancel", 3) when TryKind(parts[1], out var kind) && TryId(parts[2], out var id) => new Cancel(kind, id),
             ("power", 3) when TryId(parts[1], out var id) && TryMode(parts[2], out var mode) => new Power(id, mode),
             ("powertype", 3) when TryId(parts[1], out var id) && TryMode(parts[2], out var mode) => new PowerType(id, mode),
+            ("target", 3) when TryId(parts[1], out var id) && TryPriority(parts[2], out var priority) => new Target(id, priority),
+            ("targettype", 3) when TryId(parts[1], out var id) && TryPriority(parts[2], out var priority) => new TargetType(id, priority),
             ("set", 3) when SettingChange.Parse(parts[1], parts[2]) is { } change => new Setting(change),
             ("ready", 1) => new Ready(),
             ("noscript", 1) => new NoScript(),
@@ -123,6 +131,13 @@ public abstract record PageCommand
         kind = text == "move" ? PlanKind.Move : PlanKind.Install;
 
         return text is "install" or "move";
+    }
+
+    private static bool TryPriority(string text, out TargetPriority? priority)
+    {
+        priority = text == NoMode ? null : TargetPriorities.Parse(text);
+
+        return text == NoMode || priority != null;
     }
 
     private static bool TryMode(string text, out PowerMode? mode)

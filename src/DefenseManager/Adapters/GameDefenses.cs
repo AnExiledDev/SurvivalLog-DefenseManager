@@ -745,7 +745,7 @@ internal sealed class GameDefenses : IDefenseGame
 
     private DefenseKind KindOf(ConfigManager config, int configId, DefensePart part, TowerFacts tower, IconIndex icons)
     {
-        var plain = new DefenseKind(configId, tower.Tier, tower.Stats);
+        var plain = new DefenseKind(configId, tower.Tier, tower.Stats, PicksTargets: tower.PicksTargets);
 
         if (_actions.TryGetValue(part.Id, out var actions) && actions.Upgrade is null) return plain;
 

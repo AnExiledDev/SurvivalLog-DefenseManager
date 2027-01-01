@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DefenseManager.Core;
+using ExiledToolkit.Game;
 using GameCore.HotUpdate;
 using GameCore.HotUpdate.Battle.Logic;
 
@@ -11,6 +12,8 @@ namespace DefenseManager.Adapters;
 /// </summary>
 internal sealed class GameTowers
 {
+    private static readonly Dictionary<int, ModAttack> ModAttacks = new();
+
     private readonly RowCache<TableKey, TowerFacts> _towers = new();
     private readonly Dictionary<int, bool> _isCountedInUnits = new();
 
@@ -27,7 +30,7 @@ internal sealed class GameTowers
         var rows = config._Config_TowerDevice_Dict;
         var row = rows != null && rows.TryGetValue(configId, out var found) ? found : null;
 
-        return _towers.Add(configId, row == null ? null : new TowerFacts(row.Tier, DefenseStats.Of(RowOf(row)), PartsOf(row)));
+        return _towers.Add(configId, row == null ? null : new TowerFacts(row.Tier, DefenseStats.Of(RowOf(row)), PartsOf(row), RowOf(row).PicksTargets));
     }
 
     /// <summary>The ammo or fuel in the defense now, null when it takes none. Whether a reload is queued or refused is the caller's to add.</summary>
@@ -71,6 +74,24 @@ internal sealed class GameTowers
         return parts;
     }
 
+    /// <summary>Asked for each defense four times a second, so each type is looked up once. The game fills its list of them at start-up.</summary>
+    public static ModAttack ModAttackOf(int configId)
+    {
+        if (ModAttacks.TryGetValue(configId, out var known)) return known;
+
+        var attack = ModTowerAttacks.Find(configId);
+
+        return ModAttacks[configId] = attack == null ? ModAttack.None : attack.ChainJump > 0f || attack.SweepDamage >= 0f ? ModAttack.PicksItsOwn : ModAttack.Aimed;
+    }
+
+    /// <summary>Whether this type aims at one zombie before it fires, from the loaded table.</summary>
+    public static bool IsAimed(int configId)
+    {
+        var rows = GameSingleton.Existing<ConfigManager>()?._Config_TowerDevice_Dict;
+
+        return rows != null && rows.TryGetValue(configId, out var row) && TowerRow.IsAimMode(row.TargetMode);
+    }
+
     private static TowerRow RowOf(Config_TowerDevice row) => new()
     {
         Attack = row.Attack,
@@ -78,6 +99,8 @@ internal sealed class GameTowers
         AttackRange = row.AttackRange,
         BurstCount = row.BurstCount,
         MaxHitTargets = row.MaxHitTargets,
+        TargetMode = row.TargetMode,
+        ModAttack = ModAttackOf(row.ID),
         HitSlowRatio = row.HitSlowRatio,
         HitMoveSlowRatio = row.HitMoveSlowRatio,
         HitSlowSeconds = row.HitSlowSeconds,
@@ -100,4 +123,4 @@ internal sealed class GameTowers
 }
 
 /// <summary>What the tower table says of one type. Parts is what upgrading it takes, item id to count.</summary>
-internal sealed record TowerFacts(int Tier, IReadOnlyList<Stat> Stats, IReadOnlyDictionary<int, int> Parts);
+internal sealed record TowerFacts(int Tier, IReadOnlyList<Stat> Stats, IReadOnlyDictionary<int, int> Parts, bool PicksTargets);

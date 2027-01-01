@@ -6,6 +6,7 @@ namespace DefenseManager.Core;
 /// What every defense of one type shares: its level, what it does, and the level it upgrades to. Next is null at the top
 /// of a line. Parts is what the upgrade takes on top of mending the defense, item id to count. BlockedReason is why the
 /// game would refuse the upgrade whatever the player owns (the Defense level is too low, say), null when it would not.
+/// PicksTargets says the player can choose who it attacks first.
 /// </summary>
 public sealed record DefenseKind(
     int ConfigId,
@@ -13,13 +14,24 @@ public sealed record DefenseKind(
     IReadOnlyList<Stat> Stats,
     NextLevel? Next = null,
     IReadOnlyDictionary<int, int>? Parts = null,
-    string? BlockedReason = null);
+    string? BlockedReason = null,
+    bool PicksTargets = false);
 
 /// <summary>The level a defense upgrades to.</summary>
 public sealed record NextLevel(string Name, string? Icon, IReadOnlyList<Stat> Stats);
 
 /// <summary>One number the panel shows about a type. Key names its label on the page.</summary>
 public sealed record Stat(string Key, double Value);
+
+/// <summary>Whether a weapon is one made with the game's mod kit, and whether its attack goes where it aims.</summary>
+public enum ModAttack
+{
+    None,
+    Aimed,
+
+    /// <summary>A chain starts at the nearest zombie, and a sweep hits everyone it passes.</summary>
+    PicksItsOwn,
+}
 
 /// <summary>The numbers of one row of the game's tower table that say what a defense does.</summary>
 public sealed record TowerRow
@@ -33,6 +45,26 @@ public sealed record TowerRow
     public int BurstCount { get; init; }
 
     public int MaxHitTargets { get; init; }
+
+    /// <summary>How the game picks who it attacks (TargetMode): 0 strikes whoever is in range, 1 and 2 aim at one zombie first.</summary>
+    public int TargetMode { get; init; }
+
+    /// <summary>Set for the weapons of mods made with the game's mod kit, which hit in shapes of their own.</summary>
+    public ModAttack ModAttack { get; init; }
+
+    /// <summary>Whether a weapon with this TargetMode aims at one zombie before it fires.</summary>
+    public static bool IsAimMode(int targetMode) => targetMode is 1 or 2;
+
+    /// <summary>
+    /// Whether the player can choose who it attacks first. A strike that hits everyone in range has no first, and
+    /// some mod kit weapons pick for themselves.
+    /// </summary>
+    public bool PicksTargets => Attack > 0 && AttackRange > 0 && ModAttack switch
+    {
+        ModAttack.None => IsAimMode(TargetMode) || MaxHitTargets > 0,
+        ModAttack.Aimed => IsAimMode(TargetMode),
+        _ => false,
+    };
 
     public float HitSlowRatio { get; init; }
 

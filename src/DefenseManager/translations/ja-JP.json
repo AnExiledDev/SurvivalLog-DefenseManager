@@ -468,14 +468,14 @@
       "text": "Defense Managerでエラーが起きました。BepInEx/defense-manager.logを見てください。"
     },
     "DefenseManager.Texts.NoSave": {
-      "en": "Power settings are kept per save, and this game has no save yet. Save the game first.",
-      "zh": "供电设置按存档保存，而这局游戏还没有存档。请先保存游戏。",
-      "text": "電力の設定はセーブごとに保存されますが、このゲームにはまだセーブがありません。先にゲームをセーブしてください。"
+      "en": "These settings are kept per save, and this game has no save yet. Save the game first.",
+      "zh": "这些设置按存档保存，而这局游戏还没有存档。请先保存游戏。",
+      "text": "これらの設定はセーブごとに保存されますが、このゲームにはまだセーブがありません。先にゲームをセーブしてください。"
     },
     "DefenseManager.Texts.Unreadable": {
-      "en": "The power settings file could not be read, so nothing was changed. See BepInEx/defense-manager.log.",
-      "zh": "无法读取供电设置文件，因此没有做任何更改。详见 BepInEx/defense-manager.log。",
-      "text": "電力の設定ファイルを読み取れなかったので、何も変えていません。BepInEx/defense-manager.logを見てください。"
+      "en": "The settings file could not be read, so nothing was changed. See BepInEx/defense-manager.log.",
+      "zh": "无法读取设置文件，因此没有做任何更改。详见 BepInEx/defense-manager.log。",
+      "text": "設定ファイルを読み取れなかったので、何も変えていません。BepInEx/defense-manager.logを見てください。"
     },
     "DefenseManager.Texts.NoGame": {
       "en": "Load a game first.",
@@ -486,6 +486,11 @@
       "en": "That defense has no power switch.",
       "zh": "这个防御设施没有电源开关。",
       "text": "その防衛設備には電源スイッチがありません。"
+    },
+    "DefenseManager.Texts.NoTargets": {
+      "en": "You can't choose targets for that defense.",
+      "zh": "这个防御设施不能选择攻击目标。",
+      "text": "その防衛設備は攻撃目標を選べません。"
     },
     "DefenseManager.Texts.NotSaved": {
       "en": "The setting couldn't be saved to the file, so it only lasts until you close the game.",
@@ -531,6 +536,31 @@
       "en": "Default",
       "zh": "默认",
       "text": "デフォルト"
+    },
+    "DefenseManager.Texts.NearestFirst": {
+      "en": "Nearest first",
+      "zh": "优先最近",
+      "text": "近い敵を優先"
+    },
+    "DefenseManager.Texts.CrawlersFirst": {
+      "en": "Crawlers first",
+      "zh": "优先爬行者",
+      "text": "這いずりを優先"
+    },
+    "DefenseManager.Texts.BiggestFirst": {
+      "en": "Biggest first",
+      "zh": "优先最大",
+      "text": "大きい敵を優先"
+    },
+    "DefenseManager.Texts.WeakestFirst": {
+      "en": "Weakest first",
+      "zh": "优先残血",
+      "text": "弱った敵を優先"
+    },
+    "DefenseManager.Texts.FastestFirst": {
+      "en": "Fastest first",
+      "zh": "优先最快",
+      "text": "速い敵を優先"
     },
     "DefenseManager.Texts.Saved": {
       "en": "Setting saved.",
@@ -1016,6 +1046,36 @@
       "en": "No powered defenses yet.",
       "zh": "还没有用电的防御设施。",
       "text": "電気を使う防衛設備はまだありません。"
+    },
+    "DefenseManager.Texts.Page.tabTargets": {
+      "en": "Targets",
+      "zh": "目标",
+      "text": "攻撃目標"
+    },
+    "DefenseManager.Texts.Page.targetNote": {
+      "en": "Who a defense attacks first when more than one zombie is in range. Biggest first goes by full health, Weakest first by the health a zombie has left. Default: the game picks, and a gun goes by the button in its own menu. A zombie you mark for a gun by hand always goes first.",
+      "zh": "射程内有多只丧尸时，防御设施先攻击谁。「优先最大」看血量上限，「优先残血」看剩余血量。「默认」由游戏决定，武器按它自己菜单里的按钮来选。你手动为武器指定的丧尸始终最优先。",
+      "text": "範囲内にゾンビが複数いるとき、防衛設備がどれを先に攻撃するかを決めます。「大きい敵を優先」は最大体力、「弱った敵を優先」は残りの体力で選びます。デフォルト：ゲームが選び、武器は武器のメニューのボタンに従います。武器に手動で指定したゾンビは、いつでも最優先です。"
+    },
+    "DefenseManager.Texts.Page.noTargetTypes": {
+      "en": "No defenses that can choose a target yet.",
+      "zh": "还没有可以选择目标的防御设施。",
+      "text": "攻撃目標を選べる防衛設備はまだありません。"
+    },
+    "DefenseManager.Texts.Page.noneOwnTarget": {
+      "en": "None. Click a defense on the Yard tab to choose its targets.",
+      "zh": "无。在「空地」标签中点击防御设施即可选择它的目标。",
+      "text": "ありません。「庭」タブで防衛設備をクリックすると、攻撃目標を選べます。"
+    },
+    "DefenseManager.Texts.Page.setTarget": {
+      "en": "Default target",
+      "zh": "默认目标",
+      "text": "デフォルトの攻撃目標"
+    },
+    "DefenseManager.Texts.Page.setTargetDesc": {
+      "en": "Who defenses with no target setting of their own attack first.",
+      "zh": "没有单独设置目标的防御设施先攻击谁。",
+      "text": "攻撃目標を個別に設定していない防衛設備が、先に攻撃する相手です。"
     },
     "DefenseManager.Texts.Page.powerNote": {
       "en": "Wave only: on during waves and while zombies are at the base. Proximity: on while a zombie is in range. Always on: never turns off. Default: the mod leaves it alone.",
@@ -1509,6 +1569,11 @@
       "en": "How often defense devices strike: 2 strikes twice as often, 0.5 half as often, 1 is the normal rate. Each strike of a powered device uses power, so a higher rate also uses more power. 1 by default, from 0.25 to 10.",
       "zh": "防御设施攻击的频率：2 为两倍频率，0.5 为一半，1 为正常速度。用电的防御设施每次攻击都耗电，所以频率越高耗电越多。默认 1，可设为 0.25 到 10。",
       "text": "防衛装置が攻撃する頻度です。2なら2倍、0.5なら半分、1が通常の速さです。電気を使う装置は攻撃のたびに電力を使うので、速くするほど電力も増えます。初期値は1で、0.25から10まで。"
+    },
+    "DefenseManager.config.Combat.DefaultTarget": {
+      "en": "Who a defense attacks first when neither the defense nor its type has a target of its own in the Defense Manager panel. Default: the game picks, and a gun goes by the button in its own menu. Nearest: the closest zombie. Crawlers: crawlers before anything that walks. Biggest: the highest full health. Weakest: the least health left. Fastest: the quickest. A zombie you mark for a gun by hand always goes first.",
+      "zh": "防御设施及其类型都没有单独设置目标（在 Defense Manager 面板中设置）时先攻击谁。Default：由游戏决定，武器按它自己菜单里的按钮来选。Nearest：最近的丧尸。Crawlers：先打爬行者，再打其他丧尸。Biggest：血量上限最高的。Weakest：剩余血量最少的。Fastest：移动最快的。你手动为武器指定的丧尸始终最优先。",
+      "text": "防衛設備にも種類にもDefense Managerのパネルで攻撃目標の設定がないとき、先に攻撃する相手です。Default：ゲームが選び、武器は武器のメニューのボタンに従います。Nearest：一番近いゾンビ。Crawlers：這いずりをほかのゾンビより先に。Biggest：最大体力が一番高いゾンビ。Weakest：残りの体力が一番少ないゾンビ。Fastest：一番速いゾンビ。武器に手動で指定したゾンビは、いつでも最優先です。"
     },
     "DefenseManager.config.Combat.AllowDuringWaves": {
       "en": "Let defenses be repaired, removed, installed and moved while a zombie wave is on. The base game locks all of these until the wave ends. Off by default. Robot repairs and expeditions still wait for the wave to end.",

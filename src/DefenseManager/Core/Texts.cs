@@ -141,14 +141,15 @@ public static class Texts
 
     public static readonly Phrase Failed = new("Defense Manager failed, see " + Log + ".", "Defense Manager 出错，详见 " + Log + "。");
 
-    // Power settings.
-    public static readonly Phrase NoSave = new("Power settings are kept per save, and this game has no save yet. Save the game first.", "供电设置按存档保存，而这局游戏还没有存档。请先保存游戏。");
-    public static readonly Phrase Unreadable = new("The power settings file could not be read, so nothing was changed. See " + Log + ".", "无法读取供电设置文件，因此没有做任何更改。详见 " + Log + "。");
+    // Power and target settings.
+    public static readonly Phrase NoSave = new("These settings are kept per save, and this game has no save yet. Save the game first.", "这些设置按存档保存，而这局游戏还没有存档。请先保存游戏。");
+    public static readonly Phrase Unreadable = new("The settings file could not be read, so nothing was changed. See " + Log + ".", "无法读取设置文件，因此没有做任何更改。详见 " + Log + "。");
     public static readonly Phrase NoGame = new("Load a game first.", "请先载入游戏。");
     public static readonly Phrase NoSwitch = new("That defense has no power switch.", "这个防御设施没有电源开关。");
+    public static readonly Phrase NoTargets = new("You can't choose targets for that defense.", "这个防御设施不能选择攻击目标。");
     public static readonly Phrase NotSaved = new("The setting couldn't be saved to the file, so it only lasts until you close the game.", "设置无法写入文件，关闭游戏后就会失效。");
 
-    /// <summary>{0} is the defense, {1} the mode.</summary>
+    /// <summary>{0} is the defense, {1} the mode or who it attacks first.</summary>
     public static readonly Phrase DefenseSet = new("{0} set to {1}.", "{0}已设为{1}。");
 
     public static readonly Phrase DefenseFollowsType = new("{0} now follows its type setting ({1}).", "{0}现在跟随类型设置（{1}）。");
@@ -158,6 +159,11 @@ public static class Texts
     public static readonly Phrase WaveOnly = new("Wave only", "仅尸潮");
     public static readonly Phrase Proximity = new("Proximity", "丧尸靠近");
     public static readonly Phrase GameDefault = new("Default", "默认");
+    public static readonly Phrase NearestFirst = new("Nearest first", "优先最近");
+    public static readonly Phrase CrawlersFirst = new("Crawlers first", "优先爬行者");
+    public static readonly Phrase BiggestFirst = new("Biggest first", "优先最大");
+    public static readonly Phrase WeakestFirst = new("Weakest first", "优先残血");
+    public static readonly Phrase FastestFirst = new("Fastest first", "优先最快");
 
     // The Settings tab.
     public static readonly Phrase Saved = new("Setting saved.", "设置已保存。");
@@ -245,6 +251,17 @@ public static class Texts
         ("modeProximity", Proximity),
         ("modeAlwaysOn", AlwaysOn),
         ("modeDefault", GameDefault),
+        ("tabTargets", new("Targets", "目标")),
+        ("targetNote", new("Who a defense attacks first when more than one zombie is in range. Biggest first goes by full health, Weakest first by the health a zombie has left. Default: the game picks, and a gun goes by the button in its own menu. A zombie you mark for a gun by hand always goes first.", "射程内有多只丧尸时，防御设施先攻击谁。「优先最大」看血量上限，「优先残血」看剩余血量。「默认」由游戏决定，武器按它自己菜单里的按钮来选。你手动为武器指定的丧尸始终最优先。")),
+        ("noTargetTypes", new("No defenses that can choose a target yet.", "还没有可以选择目标的防御设施。")),
+        ("noneOwnTarget", new("None. Click a defense on the Yard tab to choose its targets.", "无。在「空地」标签中点击防御设施即可选择它的目标。")),
+        ("targetNearest", NearestFirst),
+        ("targetCrawlers", CrawlersFirst),
+        ("targetBiggest", BiggestFirst),
+        ("targetWeakest", WeakestFirst),
+        ("targetFastest", FastestFirst),
+        ("setTarget", new("Default target", "默认目标")),
+        ("setTargetDesc", new("Who defenses with no target setting of their own attack first.", "没有单独设置目标的防御设施先攻击谁。")),
         ("setControls", new("Controls", "控制")),
         ("setCombat", new("Combat", "战斗")),
         ("setKey", new("Open the panel", "打开面板")),
@@ -355,8 +372,8 @@ public static class Texts
             AlreadyQueuedRepair, QueuedForRemoval, NeedsNoRepair, CantRepairWhy, CantRepair, CantRepairShort, AlreadyQueuedRemoval,
             QueuedForRepair, NotAllowed, Needs, RepairQueuedFirst, NeedItem, OutOfStamina, UnnamedItem,
             NoWorld, ReadFailed, NoRepair, CostUnreadable, CheckFailed, Failed,
-            NoSave, Unreadable, NoGame, NoSwitch, NotSaved, DefenseSet, DefenseFollowsType, TypeSet, TypeFollowsGlobal,
-            AlwaysOn, WaveOnly, Proximity, GameDefault, Saved,
+            NoSave, Unreadable, NoGame, NoSwitch, NoTargets, NotSaved, DefenseSet, DefenseFollowsType, TypeSet, TypeFollowsGlobal,
+            AlwaysOn, WaveOnly, Proximity, GameDefault, NearestFirst, CrawlersFirst, BiggestFirst, WeakestFirst, FastestFirst, Saved,
             ActionsOff, AlreadyYours, CantBuy, NotBought, NotOwned, SameSquare, MoveQueued, NotMoved, Moving, PlanGone, NotCancelled,
             Cancelled, BuyWaveLocked, PointsUnreadable, BuyHidden, BuyNeedsLevel, BuyNotNextToOwned, BuyShort,
             QueuedReload, QueuedUpgrade, NotQueuedReload, NotQueuedUpgrade, StartReloadFailed, StartUpgradeFailed, AllLoaded, AlreadyQueuedReload, AlreadyQueuedUpgrade,

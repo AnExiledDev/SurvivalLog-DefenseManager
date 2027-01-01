@@ -1,6 +1,6 @@
 // Defense Manager's web half. Runs in Root.html, the document every game page iframe sits in. Draws the panel over
 // all of them in the look the mods' windows share (ExiledLook): the home yard as a grid of squares, every defense as a
-// list, a column beside them for what is picked or what needs doing, and tabs for power and settings. Through Exiled's
+// list, a column beside them for what is picked or what needs doing, and tabs for power, targets and settings. Through Exiled's
 // Toolkit's page API it also puts a button in the HUD's tool column (bottom left, above the phone and bag buttons),
 // built like the game's buttons there so it reads as part of the game. While the game's Layout screen is up it adds a
 // bar of buttons at the top of that screen, built like the buttons already on it. Talks to the plugin through the
@@ -33,6 +33,13 @@
   // The modes in the order the panel lists them, by the names the plugin takes.
   var MODES = ['WaveOnly', 'Proximity', 'AlwaysOn', 'Default'];
   var MODE_WORD = { WaveOnly: 'modeWaveOnly', Proximity: 'modeProximity', AlwaysOn: 'modeAlwaysOn', Default: 'modeDefault' };
+  // Who a defense attacks first, the same way.
+  var TARGETS = ['Nearest', 'Crawlers', 'Biggest', 'Weakest', 'Fastest', 'Default'];
+  var TARGET_WORD = { Nearest: 'targetNearest', Crawlers: 'targetCrawlers', Biggest: 'targetBiggest', Weakest: 'targetWeakest', Fastest: 'targetFastest', Default: 'modeDefault' };
+  // The two settings a defense can have of its own or from its type. field: where a defense keeps it, and with "type"
+  // behind it the press for the whole type. global: where the view keeps the default.
+  var POWER = { field: 'power', global: 'global', tab: 'tabPower', names: MODES, words: MODE_WORD, note: 'powerNote', none: 'noPower', noneOwn: 'noneOwn' };
+  var TARGET = { field: 'target', global: 'globalTarget', tab: 'tabTargets', names: TARGETS, words: TARGET_WORD, note: 'targetNote', none: 'noTargetTypes', noneOwn: 'noneOwnTarget' };
   // What the page sends for "no setting of its own" (PageCommand.NoMode).
   var NO_MODE = 'none';
   // The Settings tab's steppers, in the units and steps the plugin rounds to (SettingChange).
@@ -46,7 +53,7 @@
   var LOCAL = { tab: true, pick: true, row: true, cell: true, back: true, askbuy: true, nobuy: true, startmove: true, stopmove: true, askupgrade: true, noupgrade: true, filter: true };
   // The ones of those that leave the picked defense or square as it is.
   var KEEPS_PICK = { askbuy: true, nobuy: true, startmove: true, stopmove: true, askupgrade: true, noupgrade: true };
-  var TABS = { yard: true, list: true, power: true, settings: true };
+  var TABS = { yard: true, list: true, power: true, targets: true, settings: true };
   // How many cards the list of every defense starts with, and how many more come each time its end is near.
   var LIST_STEP = 40;
   var FIND_WAIT_MS = 150;
@@ -64,7 +71,7 @@
     unmanaged: 'Not switched while broken or not working', repair: 'Repair', remove: 'Remove', escClose: 'Esc to close',
     tip: 'Repair or remove your outdoor defenses', defenseList: 'Defense list', defenseListKey: 'Defense list ({0})',
     title: 'Defense Manager', placed: '{0} placed, {1} of {2} squares are yours', placedOnly: '{0} placed', tabYard: 'Yard',
-    tabPower: 'Power', tabSettings: 'Settings', house: 'House', hint: 'Click a defense, a row number or a square',
+    tabPower: 'Power', tabTargets: 'Targets', tabSettings: 'Settings', house: 'House', hint: 'Click a defense, a row number or a square',
     window: 'Window', door: 'Door', road: 'Road side', offGridLabel: 'Not on the grid', legEmpty: 'Yours, empty',
     legBuy: 'Not yours yet (Survival Points)', needsRepair: 'Needs repair', shortOf: 'Not enough for every repair: {0}',
     queuedCount: '{0} queued', allGood: 'All good', nothingNeeds: 'Nothing needs repair.', back: 'Back',
@@ -91,6 +98,10 @@
     setLayoutDesc: 'Show Repair all, Clear all broken and Defense list on the Layout screen.',
     setActions: 'Buy and move from the panel',
     setActionsDesc: 'Buy yard squares, move defenses and cancel planned installs and moves from the Yard tab. Installs and moves go in the same plan queue as on the Layout screen.',
+    targetNote: 'Who a defense attacks first when more than one zombie is in range. Biggest first goes by full health, Weakest first by the health a zombie has left. Default: the game picks, and a gun goes by the button in its own menu. A zombie you mark for a gun by hand always goes first.',
+    noTargetTypes: 'No defenses that can choose a target yet.', noneOwnTarget: 'None. Click a defense on the Yard tab to choose its targets.',
+    targetNearest: 'Nearest first', targetCrawlers: 'Crawlers first', targetBiggest: 'Biggest first', targetWeakest: 'Weakest first', targetFastest: 'Fastest first',
+    setTarget: 'Default target', setTargetDesc: 'Who defenses with no target setting of their own attack first.',
     setMode: 'Default power mode', setModeDesc: 'The mode for powered defenses that have no setting of their own.',
     setRange: 'Proximity range', setRangeDesc: 'How close a zombie must come to turn a Proximity defense on, 1 to 100 meters.',
     meters: '{0} m', setCrawler: 'Crawler dodge chance',
@@ -639,7 +650,7 @@
     var found = {
       data: data, squares: Object.create(null), worst: Object.create(null), owned: Object.create(null), waiting: Object.create(null), ids: Object.create(null),
       plans: Object.create(null), rows: Object.create(null), moves: Object.create(null), rowFacts: Object.create(null), offGrid: [], needing: [], low: [], kinds: Object.create(null), queued: 0, ownedCount: 0, damaged: 0, broken: 0,
-      on: 0, powered: 0, supplied: 0, types: null, groups: null, groupsBy: null, shownCount: 0
+      on: 0, powered: 0, supplied: 0, types: {}, groups: null, groupsBy: null, shownCount: 0
     };
     var list = squares();
     var all = defenses();
@@ -813,17 +824,17 @@
     return facts;
   }
 
-  // The powered defenses by type, each type in the order its first defense comes.
-  function powerTypes() {
+  // The defenses that have a setting (POWER or TARGET) by type, each type in the order its first defense comes.
+  function typesWith(setting) {
     var found = looked();
 
-    if (found.types) return found.types;
+    if (found.types[setting.field]) return found.types[setting.field];
 
     var types = [];
     var byType = {};
 
     defenses().forEach(function (defense) {
-      if (!defense.power) return;
+      if (!defense[setting.field]) return;
 
       if (!byType[defense.type]) {
         byType[defense.type] = [];
@@ -833,13 +844,13 @@
       byType[defense.type].push(defense);
     });
 
-    found.types = types;
+    found.types[setting.field] = types;
 
     return types;
   }
 
-  function modeWord(name) {
-    return MODE_WORD[name] ? say(MODE_WORD[name]) : name;
+  function choiceWord(setting, name) {
+    return setting.words[name] ? say(setting.words[name]) : name;
   }
 
   // ===== Drawing =====
@@ -961,7 +972,8 @@
     renderHead();
     renderTabs();
 
-    if (state.tab === 'power') fill(ui.body, [powerTab()]);
+    if (state.tab === 'power') fill(ui.body, [typesTab(POWER)]);
+    else if (state.tab === 'targets') fill(ui.body, [typesTab(TARGET)]);
     else if (state.tab === 'settings') fill(ui.body, [settingsTab()]);
     else fill(ui.body, [state.tab === 'list' ? listTab() : yard(), sidePanel()]);
 
@@ -1043,7 +1055,7 @@
 
     ui.tabs.textContent = '';
 
-    [['yard', 'tabYard'], ['list', 'tabList'], ['power', 'tabPower'], ['settings', 'tabSettings']].forEach(function (tab) {
+    [['yard', 'tabYard'], ['list', 'tabList'], ['power', 'tabPower'], ['targets', 'tabTargets'], ['settings', 'tabSettings']].forEach(function (tab) {
       var node = act(el('button', 'ex-tab' + (state.tab === tab[0] ? ' on' : ''), say(tab[1])), 'tab', tab[0]);
 
       if (tab[0] === 'yard' && waiting > 0) node.appendChild(el('b', 'bad', String(waiting)));
@@ -1566,6 +1578,7 @@
     nodes.push(supplyBox(defense), upgradeBox(defense, kind), statsBox(kind));
 
     if (defense.power) nodes.push(power(defense));
+    if (defense.target) nodes.push(target(defense));
 
     return nodes;
   }
@@ -1675,14 +1688,25 @@
   // A powered defense's own setting: follow its type, or one of the modes. The pick shows what is set now.
   function power(defense) {
     var p = defense.power;
-    var list = el('div', 'dm-opts');
-
-    list.appendChild(option(say('sameAsType', defense.name, p.typeMode ? p.typeMode.label : ''), 'power', defense.id + '|' + NO_MODE, p.own == null));
-
-    MODES.forEach(function (name) { list.appendChild(option(modeWord(name), 'power', defense.id + '|' + name, p.own === name)); });
 
     return add(el('div', 'dm-box'), add(heading(say('tabPower'), null), el('span', 'ex-gap'), el('span', p.on ? 'ex-pill good' : 'ex-pill', say(p.on ? 'onNow' : 'offNow'))),
-      p.managed ? null : why(say('unmanaged')), list);
+      p.managed ? null : why(say('unmanaged')), ownOptions(defense, POWER));
+  }
+
+  // Who the defense attacks first, set the same way.
+  function target(defense) {
+    return add(el('div', 'dm-box'), heading(say('tabTargets'), null), ownOptions(defense, TARGET));
+  }
+
+  function ownOptions(defense, setting) {
+    var held = defense[setting.field];
+    var list = el('div', 'dm-opts');
+
+    list.appendChild(option(say('sameAsType', defense.name, held.typeMode ? held.typeMode.label : ''), setting.field, defense.id + '|' + NO_MODE, held.own == null));
+
+    setting.names.forEach(function (name) { list.appendChild(option(choiceWord(setting, name), setting.field, defense.id + '|' + name, held.own === name)); });
+
+    return list;
   }
 
   function option(text, action, args, isOn) {
@@ -1792,47 +1816,53 @@
       button(say('install'), 'install', square.n + '|' + pack.type, !isLocked()));
   }
 
-  // ===== The Power tab =====
+  // ===== The Power and Targets tabs =====
 
-  function powerTab() {
-    var types = powerTypes();
-    var cards = types.length > 0 ? types.map(function (list) { return typeCard(list); }) : part('_nopower', '', function () { return el('div', 'ex-note', say('noPower')); });
-    var box = scrolled('dm-pcards', holder('_pcards', types.length > 0 ? 'cards' : '', function () { return el('div', types.length > 0 ? 'ex-scroll dm-pcards' : 'ex-scroll'); }, [cards]));
-    var note = part('_pnote', '', function () { return el('div', 'ex-soft', say('powerNote')); });
+  function typesTab(setting) {
+    var types = typesWith(setting);
+    var cards = types.length > 0 ? types.map(function (list) { return typeCard(list, setting); }) : part('_no' + setting.field, '', function () { return el('div', 'ex-note', say(setting.none)); });
+    var box = scrolled('dm-pcards', holder('_cards' + setting.field, types.length > 0 ? 'cards' : '', function () { return el('div', types.length > 0 ? 'ex-scroll dm-pcards' : 'ex-scroll'); }, [cards]));
+    var note = part('_note' + setting.field, '', function () { return el('div', 'ex-soft', say(setting.note)); });
 
-    return holder('_ptab', '', function () { return el('div', 'dm-ptab'); }, [note, box]);
+    return holder('_tab' + setting.field, '', function () { return el('div', 'dm-ptab'); }, [note, box]);
   }
 
-  // A type's card is drawn again only when the global mode or something it shows of its defenses changed.
-  function typeCard(list) {
-    var global = state.data.global;
-    var shows = list.map(function (defense) { return [defense.id, defense.name, defense.icon, defense.row, defense.col, defense.power.on, defense.power.own, defense.power.typeOwn]; });
+  // A type's card is drawn again only when the global default or something it shows of its defenses changed.
+  function typeCard(list, setting) {
+    var global = state.data[setting.global];
+    var shows = list.map(function (defense) {
+      var held = defense[setting.field];
+
+      return [defense.id, defense.name, defense.icon, defense.row, defense.col, held.on, held.own, held.typeOwn];
+    });
     var marks = JSON.stringify([global ? global.label : '', state.data.yard != null, shows]);
 
-    return part('t' + list[0].type, marks, function () { return drawTypeCard(list); });
+    return part('t' + setting.field + list[0].type, marks, function () { return drawTypeCard(list, setting); });
   }
 
   // Every defense of one type: the type's own setting, and the ones set on their own with a way back to the type's.
-  function drawTypeCard(list) {
+  function drawTypeCard(list, setting) {
     var first = list[0];
-    var p = first.power;
-    var global = state.data.global;
+    var press = setting.field + 'type';
+    var typeOwn = first[setting.field].typeOwn;
+    var global = state.data[setting.global];
     var card = el('div', 'ex-card dm-ptype');
     var seg = el('div', 'dm-seg');
-    var own = list.filter(function (defense) { return defense.power.own != null; });
-    var on = list.filter(function (defense) { return defense.power.on; }).length;
+    var own = list.filter(function (defense) { return defense[setting.field].own != null; });
+    var on = list.filter(function (defense) { return setting === POWER && defense.power.on; }).length;
+    var pill = setting === POWER ? el('span', on > 0 ? 'ex-pill good' : 'ex-pill', say('onCount', on, list.length)) : null;
 
-    seg.appendChild(option(say('global', global ? global.label : ''), 'powertype', first.id + '|' + NO_MODE, p.typeOwn == null));
+    seg.appendChild(option(say('global', global ? global.label : ''), press, first.id + '|' + NO_MODE, typeOwn == null));
 
-    MODES.forEach(function (name) { seg.appendChild(option(modeWord(name), 'powertype', first.id + '|' + name, p.typeOwn === name)); });
+    setting.names.forEach(function (name) { seg.appendChild(option(choiceWord(setting, name), press, first.id + '|' + name, typeOwn === name)); });
 
-    add(card, add(el('div', 'dm-ihd'), icon(first, 'dm-i56'), add(el('div'), el('div', 'ex-name', first.name), el('div', 'ex-soft', say('placedOnly', list.length))), el('span', on > 0 ? 'ex-pill good' : 'ex-pill', say('onCount', on, list.length))),
+    add(card, add(el('div', 'dm-ihd'), icon(first, 'dm-i56'), add(el('div'), el('div', 'ex-name', first.name), el('div', 'ex-soft', say('placedOnly', list.length))), pill),
       el('div', 'ex-soft', say('everyType', first.name)), seg, heading(say('ownList'), own.length));
 
-    if (own.length === 0) card.appendChild(el('p', 'dm-desc', say('noneOwn')));
+    if (own.length === 0) card.appendChild(el('p', 'dm-desc', say(setting.noneOwn)));
 
     own.forEach(function (defense) {
-      card.appendChild(add(el('div', 'ex-row dm-orow'), el('span', 'ex-gap', where(defense)), el('b', '', modeWord(defense.power.own)), button(say('followType'), 'power', defense.id + '|' + NO_MODE, true)));
+      card.appendChild(add(el('div', 'ex-row dm-orow'), el('span', 'ex-gap', where(defense)), el('b', '', choiceWord(setting, defense[setting.field].own)), button(say('followType'), setting.field, defense.id + '|' + NO_MODE, true)));
     });
 
     return card;
@@ -1850,9 +1880,8 @@
   function settingsGrid(s) {
     var left = el('div', 'dm-col');
     var right = el('div', 'dm-col');
-    var modes = el('div', 'dm-seg');
-
-    MODES.forEach(function (name) { modes.appendChild(option(modeWord(name), 'set', 'defaultmode|' + name, s.mode === name)); });
+    var modes = defaultOptions(POWER, 'defaultmode', s.mode);
+    var targets = defaultOptions(TARGET, 'defaulttarget', s.target);
 
     add(left,
       heading(say('setControls'), null),
@@ -1864,6 +1893,7 @@
       setRow('setRange', 'setRangeDesc', stepper('proximityrange', s.range, function (v) { return say('meters', v); })));
     add(right,
       heading(say('setCombat'), null),
+      setRow('setTarget', 'setTargetDesc', targets),
       setRow('setCrawler', 'setCrawlerDesc', stepper('crawlerdodge', s.crawler, percent)),
       setRow('setArmored', 'setArmoredDesc', stepper('armoredcrawlerdodge', s.armored, percent)),
       setRow('setRate', 'setRateDesc', stepper('attackrate', s.rate, function (v) { return v + 'x'; })),
@@ -1874,6 +1904,14 @@
       setRow('setForts', 'setFortsDesc', onOff('fortunlock', s.forts)));
 
     return add(el('div', 'dm-sgrid'), left, right);
+  }
+
+  function defaultOptions(setting, name, picked) {
+    var seg = el('div', 'dm-seg');
+
+    setting.names.forEach(function (choice) { seg.appendChild(option(choiceWord(setting, choice), 'set', name + '|' + choice, picked === choice)); });
+
+    return seg;
   }
 
   function onOff(name, isOn) {
